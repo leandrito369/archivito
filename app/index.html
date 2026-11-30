@@ -527,7 +527,7 @@ function renderPage(){
   fitPaper(Number.parseFloat($('#paper').style.aspectRatio)||.74);
   syncPaperAspect(selectedFront,current.id,currentPage);
   $('#open-three').disabled=Boolean(current.demo);
-  $('#view-source').disabled=!(page.frontDerived||page.backDerived);
+  $('#view-source').disabled = !(page.frontDerived||page.backDerived);
   $('#view-source').textContent=viewerUseDerived?'Ver fotos originales':'Ver digitalización';
   setView('angled');
 }
