@@ -8,18 +8,21 @@
 <style>
 :root{--bg:#13110f;--panel:#1f1c19;--panel2:#29241e;--panel3:#332c24;--line:#4b4034;--text:#f5ecdc;--muted:#baa995;--gold:#eac99a;--gold2:#a88964;--error:#ffa59a;--ok:#b2e1b2;--paper:#f2dfc1}*{box-sizing:border-box}body{background:radial-gradient(ellipse at 85% -10%,#392a20,transparent 45%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;margin:0;min-height:100vh}button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}button:disabled{opacity:.5;cursor:not-allowed}.hidden{display:none!important}h1,h2,h3,p{margin-top:0}h1,h2,h3{font-family:Georgia,'Times New Roman',serif;font-weight:normal}.app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh;max-width:1800px;margin:auto}.side{border-right:1px solid var(--line);background:#171411c9;padding:31px 17px;display:flex;flex-direction:column;gap:34px}.brand{display:flex;gap:12px;align-items:center;padding:0 8px}.brandmark{border:1px solid #a88659;background:#2a211a;color:var(--gold);width:43px;height:43px;display:grid;place-items:center;font:italic 26px Georgia;border-radius:13px}.brand strong{font:normal 21px Georgia}.brand span{display:block;color:var(--muted);font-size:10px;letter-spacing:.14em;text-transform:uppercase;margin-top:3px}.smalltitle{font-size:10px;letter-spacing:.20em;text-transform:uppercase;color:var(--gold2);font-weight:700;margin:0 12px 13px}.nav{display:flex;flex-direction:column;gap:4px}.nav button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid transparent;border-radius:10px;padding:12px 13px;background:none;color:var(--muted);font-size:14px}.nav button:hover{background:#30271f;color:var(--text)}.nav button.active{background:#3b3026;border-color:#65503a;color:#ffe2bb}.nav button .ico{font-size:17px;width:22px;text-align:center}.side-foot{margin-top:auto;background:#27221d;border:1px solid var(--line);border-radius:12px;padding:15px;color:var(--muted);font-size:12px;line-height:1.6}.side-foot strong{color:var(--gold);font-size:12px}.main{min-width:0;padding:34px clamp(22px,4.3vw,68px) 45px}.topline{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:42px}.breadcrumbs{color:var(--muted);font-size:12px;letter-spacing:.06em}.circlelabel{display:inline-flex;align-items:center;gap:8px;color:var(--gold);font-size:12px;border:1px solid var(--line);padding:9px 12px;border-radius:100px}.dot{height:6px;width:6px;background:#a8bd9a;border-radius:50%}.hero{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:23px}.kicker{font-size:11px;letter-spacing:.24em;color:var(--gold2);font-weight:700;text-transform:uppercase}.hero h1{font-size:clamp(31px,4vw,50px);letter-spacing:-.035em;margin:8px 0 12px}.hero p{max-width:610px;line-height:1.65;color:var(--muted);font-size:14px;margin-bottom:0}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;padding:11px 15px;transition:.18s}.btn:hover{border-color:var(--gold2);background:#40352a}.btn.primary{background:var(--gold);border-color:var(--gold);color:#24190e;font-weight:650}.btn.primary:hover{background:#ffdbac}.btn.ghost{background:transparent}.btn.small{padding:8px 10px;font-size:12px}.btn.danger{color:#ffd1c9}.btn.fill{width:100%}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:27px 0 36px}.stat{background:linear-gradient(135deg,#29231e,#201c18);border:1px solid var(--line);border-radius:13px;padding:17px 19px}.stat strong{display:block;font:normal 30px Georgia;color:var(--gold)}.stat span{display:block;font-size:11px;color:var(--muted);margin-top:6px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.section-head h2{font-size:24px;margin:0}.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.field{border:1px solid var(--line);background:#201c19;color:var(--text);padding:11px 12px;border-radius:9px;width:100%}.controls .field{width:190px;font-size:13px;padding:10px}.controls select{width:145px}.collection{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}.tile{min-width:0;text-align:left;background:#221e1a;border:1px solid #443a31;color:var(--text);border-radius:13px;padding:11px 11px 15px;transition:.18s}.tile:hover{transform:translateY(-3px);border-color:#b49268;box-shadow:0 12px 30px #0004}.thumb{aspect-ratio: 4 / 4.5;background:#c5b49d;display:grid;place-items:center;overflow:hidden;border-radius:6px;position:relative}.thumb img{width:100%;height:100%;object-fit:contain;image-orientation:from-image}.thumb .fauxpaper{width:70%;height:82%;background:linear-gradient(120deg,#f4e9d2,#e2cdb0);box-shadow:9px 10px 21px #382b2373;transform:rotate(-5deg);display:grid;place-items:center;font:italic 28px Georgia;color:#866e53}.tile h3{font:normal 19px Georgia;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin:13px 2px 6px}.tile p{color:var(--muted);font-size:12px;margin:0 2px 8px}.chiprow{display:flex;flex-wrap:wrap;gap:5px;margin:9px 2px 0}.chip{border:1px solid #66503c;border-radius:99px;padding:4px 8px;font-size:10px;color:#dec3a0}.typecap{position:absolute;right:8px;top:8px;background:#241c16dd;color:#f4deb9;border:1px solid #ae8a5a77;border-radius:7px;font-size:10px;padding:5px 7px}.favcap{position:absolute;left:9px;top:6px;color:#eac99a;font-size:19px;text-shadow:0 1px 5px #000b}.empty{border:1px dashed #6c5845;background:#211b16aa;text-align:center;border-radius:14px;padding:50px 20px}.empty .mark{font:normal 70px Georgia;color:var(--gold2)}.empty h3{font-size:25px;margin:4px}.empty p{color:var(--muted);font-size:13px;line-height:1.7}.timeline{display:flex;flex-direction:column;gap:22px}.year-group h3{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:13px;color:var(--gold);font-size:24px}.year-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:15px}.note{color:var(--muted);font-size:12px;line-height:1.65}.status{padding:10px 14px;background:#2c251d;border:1px solid #745539;border-radius:9px;color:var(--gold);font-size:13px;margin:5px 0 19px}.status.error{border-color:#9f5a4c;color:var(--error)}.bottom{border-top:1px solid var(--line);margin-top:45px;padding-top:19px;display:flex;align-items:center;justify-content:space-between;gap:15px}.bottom p{font-size:12px;color:var(--muted);line-height:1.6;margin:0;max-width:610px}.bottom .actions{display:flex;gap:7px;flex-wrap:wrap}.dialogback{position:fixed;inset:0;background:#080706e9;backdrop-filter:blur(11px);z-index:15;display:grid;place-items:center;padding:18px}.dialog{background:#241f1a;border:1px solid #776149;border-radius:16px;width:min(850px,100%);max-height:95vh;overflow-y:auto;box-shadow:0 40px 90px #000a}.dialog-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:20px 25px}.dialog-head h2{margin:0;font-size:28px}.formbody{padding:23px 26px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:15px}.fg{margin-bottom:16px}.fg label{display:block;font-size:12px;color:var(--gold);margin-bottom:6px}.fg textarea{min-height:89px;resize:vertical}input[type=file]{font-size:12px;max-width:100%}.pageshead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0}.pageshead h3{font-size:21px;margin:0}.pageentry{background:#302920;border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:13px}.pageentry-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}.pageentry strong{font-size:13px}.filebox{border:1px dashed #896d4d;border-radius:8px;background:#292219;padding:13px;min-width:0}.filebox small{display:block;color:var(--muted);font-size:11px;line-height:1.5;margin-bottom:7px}.filebox .filename{font-size:11px;color:var(--gold);overflow-wrap:anywhere}.formfoot{display:flex;justify-content:flex-end;gap:9px;border-top:1px solid var(--line);padding:17px 25px}.viewer-back{position:fixed;inset:0;background:#0d0a08f7;z-index:30;backdrop-filter:blur(12px);display:flex;justify-content:center}.viewer{width:min(1600px,100%);height:100%;display:flex;flex-direction:column;overflow:hidden}.viewer-top{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px clamp(14px,2.4vw,37px);border-bottom:1px solid #5b4b3a}.viewer-top h2{font:normal 22px Georgia;margin:4px 0 0}.viewer-main{display:grid;grid-template-columns:minmax(0,1fr) 295px;flex:1;min-height:0}.stage{position:relative;min-height:0;overflow:hidden;display:grid;place-items:center;cursor:grab;touch-action:none;perspective:1300px;background:radial-gradient(ellipse at 43% 40%,#433529 0,#241e19 47%,#14100d 94%)}.stage:active{cursor:grabbing}.stage.reading{cursor:default}.stage.reading:before{opacity:0}.stage:before{content:'';position:absolute;inset:9% 20%;pointer-events:none;background:radial-gradient(ellipse,#eed0a514,transparent 70%);opacity:1}.paper{--fold:.24;position:relative;width:min(48vw,550px);aspect-ratio:.74;transform-style:preserve-3d;transform:rotateX(-9deg) rotateY(-18deg) scale(1);transition:filter .2s;will-change:transform;user-select:none;pointer-events:none}.paper.reading .papersurface{box-shadow:0 8px 12px #0005,inset 0 0 1px 1px #463c2b35}.papersurface{position:absolute;inset:0;background-color:var(--paper);background-size:100% 100%;background-position:center;background-repeat:no-repeat;image-orientation:from-image;backface-visibility:hidden;border-radius:2px;overflow:hidden;box-shadow:0 16px 25px #0009,inset 0 0 1px 1px #463c2b35}.papersurface:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(93deg,#1b120e44 0%,#fff9 8%,transparent 31%,#130d0826 48%,#fff8 51%,transparent 56%,#0e0a0733 100%);opacity:var(--fold);mix-blend-mode:multiply}.papersurface.front{transform:translateZ(1.5px)}.papersurface.back{transform:rotateY(180deg) translateZ(1.5px)}.paperedge{position:absolute;left:0;top:0;width:3px;height:100%;background:#c1a98a;transform:translateX(-1.5px) rotateY(90deg);transform-origin:center}.papersurface.emptyback{display:grid;place-items:center;font:italic 18px Georgia;color:#7d6654}.viewer-info{background:#211c17;border-left:1px solid #584839;padding:22px 19px;min-height:0;overflow-y:auto}.info-label{font-size:10px;color:var(--gold2);text-transform:uppercase;letter-spacing:.2em;margin-bottom:7px}.viewer-info p{font-size:13px;color:var(--muted);line-height:1.65;overflow-wrap:anywhere}.viewer-info section{margin-bottom:24px}.btnrow{display:flex;flex-wrap:wrap;gap:6px}.btnrow .btn{flex:1}.viewtools{display:flex;gap:8px;align-items:center}.viewer-bottom{border-top:1px solid #5b4b3a;padding:13px 24px;display:flex;gap:10px;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}.pagination{display:flex;align-items:center;gap:10px}.pagination span{min-width:83px;text-align:center}.vis-hint{position:absolute;bottom:22px;left:12px;right:12px;color:#c9b9a5;text-align:center;letter-spacing:.16em;font-size:10px;pointer-events:none}.kbd{border:1px solid #584a38;color:#d8bd95;border-radius:4px;padding:2px 4px;font-size:11px}.stack{display:flex;flex-wrap:wrap;gap:7px}.muted{color:var(--muted)}
 @media(max-width:1050px){.app{grid-template-columns:185px minmax(0,1fr)}.side{padding:24px 11px}.main{padding:27px 22px}.collection{grid-template-columns:repeat(auto-fill,minmax(155px,1fr))}.viewer-main{grid-template-columns:minmax(0,1fr) 260px}}@media(max-width:740px){.app{grid-template-columns:1fr}.side{padding:12px 15px;border-right:0;border-bottom:1px solid var(--line);gap:0}.brand{margin-bottom:10px}.side .smalltitle,.side-foot{display:none}.nav{display:flex;flex-direction:row;overflow:auto}.nav button{flex-shrink:0;width:auto;padding:8px 11px;font-size:12px}.nav button .ico{display:none}.topline{margin-bottom:23px}.main{padding:20px 15px 35px}.hero{display:block}.hero .btn{margin-top:19px}.hero h1{font-size:33px}.stats{gap:7px;margin:20px 0 27px}.stat{padding:12px}.stat strong{font-size:22px}.stat span{font-size:10px}.section-head{display:block}.section-head .controls{margin-top:14px}.controls .field{flex:1;width:110px}.collection{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{padding:8px}.tile h3{font-size:16px}.bottom{display:block}.bottom .actions{margin-top:14px}.grid2{grid-template-columns:1fr}.dialogback{padding:5px}.formbody{padding:15px}.dialog-head,.formfoot{padding:15px}.viewer-main{grid-template-columns:1fr;grid-template-rows:minmax(280px,1fr) auto}.viewer-info{border-left:0;border-top:1px solid var(--line);max-height:190px;padding:13px;display:grid;grid-template-columns:1fr 1fr;gap:5px}.viewer-info section{margin:0}.viewer-info section:last-child{grid-column:1/-1}.viewer-info .info-hint{display:none}.paper{width:min(68vw,390px)}.viewer-top h2{font-size:18px}.viewer-bottom{padding:9px 10px}.viewtools{flex-wrap:wrap}.vis-hint{font-size:9px;bottom:8px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+.nav button .badge{margin-left:auto;font-size:11px;padding:1px 7px;border-radius:99px;background:#443426;color:var(--gold);border:1px solid #6b533b}.status.has-action{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.dup-warning{font-size:11px;color:#f3cb87;margin-top:6px;line-height:1.45}.hash-line{font-size:11px;color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin-top:6px;overflow-wrap:anywhere}.trash-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 15px;margin-bottom:16px;background:#261f19;border:1px solid #6b533b;border-radius:12px}.trash-card{display:flex;flex-direction:column;gap:10px;background:#221e1a;border:1px solid #594433;border-radius:13px;padding:11px 11px 14px}.trash-card h3{font:normal 18px Georgia,serif;margin:4px 2px 0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.trash-card p{color:var(--muted);font-size:12px;margin:0 2px}.trash-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}.trash-actions .btn{flex:1;text-align:center}.trash-banner{border:1px solid #8a6443;background:#32241a;border-radius:8px;padding:10px 12px;font-size:12px;color:#f4d8ad;margin-bottom:14px;line-height:1.5}.panel-box{display:flex;flex-direction:column;gap:16px}.int-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.dup-card{background:#221e1a;border:1px solid #584737;border-radius:13px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}.dup-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.dup-thumb{width:54px;height:66px;border-radius:6px;overflow:hidden;background:#c5b49d;flex-shrink:0;display:grid;place-items:center}.dup-thumb img{width:100%;height:100%;object-fit:contain;image-orientation:from-image}.dup-occ{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;border-radius:8px;background:#2a241e;border:1px solid var(--line);font-size:13px}.dup-occ-actions{display:flex;gap:6px;flex-wrap:wrap}
 </style>
 </head>
 <body>
 <div class="app">
 <aside class="side" aria-label="Navegación">
-  <div class="brand"><div class="brandmark">N</div><div><strong>Nuestro Archivo</strong><span>Memorias en papel · 0.3A.2</span></div></div>
+  <div class="brand"><div class="brandmark">N</div><div><strong>Nuestro Archivo</strong><span>Memorias en papel · 0.4B</span></div></div>
   <div><p class="smalltitle">Tu colección</p><nav class="nav" id="navigation">
-    <button data-view="all" class="active"><span class="ico">▦</span> Biblioteca</button>
-    <button data-view="timeline"><span class="ico">◷</span> Línea del tiempo</button>
-    <button data-view="favorites"><span class="ico">♡</span> Favoritos</button>
-    <button data-view="letter"><span class="ico">✉</span> Cartas</button>
-    <button data-view="photo"><span class="ico">▧</span> Fotos</button>
+    <button type="button" data-view="all" class="active"><span class="ico">▦</span> Biblioteca</button>
+    <button type="button" data-view="timeline"><span class="ico">◷</span> Línea del tiempo</button>
+    <button type="button" data-view="favorites"><span class="ico">♡</span> Favoritos</button>
+    <button type="button" data-view="letter"><span class="ico">✉</span> Cartas</button>
+    <button type="button" data-view="photo"><span class="ico">▧</span> Fotos</button>
+    <button type="button" data-view="integrity"><span class="ico">◈</span> Integridad <span class="badge hidden" id="dup-badge">0</span></button>
+    <button type="button" data-view="trash"><span class="ico">⌫</span> Papelera <span class="badge hidden" id="trash-badge">0</span></button>
   </nav></div>
   <div class="side-foot"><strong>Archivo local y privado</strong><div>No hay cuenta ni nube. Las fotografías se guardan en el navegador. Exportá una copia regularmente.</div></div>
 </aside>
@@ -28,8 +31,15 @@
   <div class="hero"><div><div class="kicker">UN ESPACIO PARA LO QUE IMPORTA</div><h1 id="page-title">Nuestra biblioteca de recuerdos</h1><p id="page-desc">Cada carta tiene una historia. Reunilas en un mismo lugar y volvé a ellas cuando quieras, desde cualquier perspectiva.</p></div><div class="actions"><a class="btn small" href="./digitalizar.html" title="Enderezar una fotografía de papel">Digitalizar foto</a><button class="btn primary" id="add-record">+ Guardar recuerdo</button></div></div>
   <div class="stats"><div class="stat"><strong id="stat-count">0</strong><span>Recuerdos guardados</span></div><div class="stat"><strong id="stat-pages">0</strong><span>Páginas digitalizadas</span></div><div class="stat"><strong id="stat-favorites">0</strong><span>Recuerdos favoritos</span></div></div>
   <div id="message" class="status hidden" role="status"></div>
-  <div class="section-head"><h2 id="section-title">Explorar colección</h2><div class="controls"><input class="field" type="search" id="search" placeholder="Buscar recuerdos…" aria-label="Buscar recuerdos"><select class="field" id="sort" aria-label="Ordenar colección"><option value="newest">Más recientes</option><option value="oldest">Más antiguos</option><option value="name">Por nombre</option></select><button class="btn small" id="demo">Ver ejemplo</button></div></div>
-  <div id="collection" class="collection"></div><div id="timeline" class="timeline hidden"></div>
+  <div class="section-head"><h2 id="section-title">Explorar colección</h2><div class="controls" id="list-controls"><input class="field" type="search" id="search" placeholder="Buscar recuerdos…" aria-label="Buscar recuerdos"><select class="field" id="sort" aria-label="Ordenar colección"><option value="newest">Más recientes</option><option value="oldest">Más antiguos</option><option value="name">Por nombre</option></select><button class="btn small" id="demo">Ver ejemplo</button></div></div>
+  <div id="trash-toolbar" class="trash-toolbar hidden"><span class="note" id="trash-info">Los recuerdos en la papelera se conservan localmente hasta que los restaures o los elimines definitivamente.</span><button type="button" class="btn small danger" id="empty-trash">Vaciar papelera</button></div>
+  <div id="collection" class="collection"></div><div id="timeline" class="timeline hidden"></div><div id="trash-list" class="collection hidden"></div>
+  <section id="integrity-panel" class="panel-box hidden" aria-label="Integridad SHA-256 y duplicados">
+    <div class="stats" style="margin:0"><div class="stat"><strong id="int-hashed">0 / 0</strong><span>Originales con SHA-256 persistido</span></div><div class="stat"><strong id="int-dups">0</strong><span>Grupos de originales duplicados</span></div><div class="stat"><strong id="int-verified">Sin comprobar</strong><span>Verificación física de blobs</span></div></div>
+    <div class="int-bar"><button type="button" class="btn primary small" id="run-integrity-check">Verificar SHA-256 ahora</button><button type="button" class="btn small" id="backfill-hashes" disabled>Calcular hashes faltantes</button></div>
+    <p id="integrity-report" class="note" aria-live="polite">Cada original nuevo guarda su huella SHA-256 en IndexedDB para detectar duplicados y verificar integridad sin alterar los bytes.</p>
+    <div id="duplicates-list" class="panel-box"></div>
+  </section>
   <div id="empty" class="empty hidden"><div class="mark">✉</div><h3 id="empty-title">Tu historia empieza con una carta</h3><p id="empty-desc">Agregá el primer recuerdo o probá el visor con una carta de ejemplo.</p><button class="btn primary" id="empty-add">Agregar un recuerdo</button></div>
   <footer class="bottom"><p><strong>Conservación:</strong> mantené también las fotos originales fuera de la app. El almacenamiento del navegador puede borrarse. Usá el respaldo <strong>cifrado v4</strong> para proteger fotos y notas; la exportación v3 heredada sigue disponible pero NO está cifrada.<br><small id="storage-summary" style="color:var(--muted)"></small></p><div class="actions"><a class="btn primary small" href="./respaldo-v4.html" title="Exportar o restaurar una copia cifrada">Respaldo cifrado v4</a><button class="btn small" id="backup-export">Exportar respaldo</button><button class="btn small" id="backup-import">Importar respaldo</button><button class="btn small" id="storage-persist" title="Solicitar que el navegador no elimine los datos automáticamente">Solicitar persistencia</button><input type="file" id="backup-file" class="hidden" accept=".json,application/json"></div></footer>
 </main>
@@ -39,7 +49,7 @@
  <form id="editor-form"><div class="formbody">
  <div class="grid2"><div class="fg"><label for="rec-title">Título *</label><input class="field" id="rec-title" required maxlength="120" placeholder="La primera carta..."></div><div class="fg"><label for="rec-date">Fecha del recuerdo</label><input class="field" id="rec-date" type="date"></div><div class="fg"><label for="rec-kind">Tipo</label><select id="rec-kind" class="field"><option value="letter">Carta</option><option value="postcard">Postal</option><option value="envelope">Sobre</option><option value="photo">Fotografía</option><option value="other">Otro recuerdo</option></select></div><div class="fg"><label for="rec-tags">Etiquetas (separadas por comas)</label><input class="field" id="rec-tags" maxlength="220" placeholder="cumpleaños, viajes, 2026"></div><div class="fg"><label for="rec-from">De</label><input class="field" id="rec-from" maxlength="100" placeholder="Opcional"></div><div class="fg"><label for="rec-to">Para</label><input class="field" id="rec-to" maxlength="100" placeholder="Opcional"></div></div>
  <div class="fg"><label for="rec-note">Lo que querés recordar</label><textarea class="field" id="rec-note" maxlength="4000" placeholder="La historia detrás de esta carta..."></textarea></div>
- <div class="pageshead"><h3>Fotografías de las páginas</h3><button class="btn small" type="button" id="add-page">+ Otra página</button></div><p class="note">Subí el frente y, si existe, el reverso de cada hoja. Se guardarán las fotografías originales. Acepta JPEG, PNG, WebP y GIF (hasta 35 MB por imagen).</p>
+ <div class="pageshead"><h3>Fotografías de las páginas</h3><button class="btn small" type="button" id="add-page">+ Otra página</button></div><p class="note">Subí el frente y, si existe, el reverso de cada hoja. Se guardarán las fotografías originales junto con su huella SHA-256. Acepta JPEG, PNG, WebP y GIF (hasta 35 MB por imagen).</p>
  <div id="page-entries"></div>
  </div><div class="formfoot"><button type="button" class="btn ghost" id="editor-cancel">Cancelar</button><button class="btn primary" type="submit" id="editor-save">Guardar recuerdo</button></div></form></div>
 </div>
@@ -47,9 +57,9 @@
  <div class="viewer"><div class="viewer-top"><div><div class="kicker" id="viewer-kicker">CARTA DIGITALIZADA</div><h2 id="viewer-title">Carta</h2></div><div class="viewtools"><button class="btn small" id="viewer-fav" title="Marcar favorito">♡ Favorito</button><button class="btn small" id="viewer-close">Cerrar ✕</button></div></div>
   <div class="viewer-main"><div id="stage" class="stage" aria-label="Arrastrar para girar la hoja">
    <div id="paper" class="paper"><div class="papersurface front" id="face-front"></div><div class="papersurface back" id="face-back"></div><div class="paperedge"></div></div><div class="vis-hint" id="stage-hint">ARRASTRÁ PARA GIRAR · RUEDA PARA ZOOM · DOBLE CLIC PARA VOLTEAR</div></div>
-   <aside class="viewer-info"><section><div class="info-label">Perspectiva</div><div class="btnrow"><button class="btn small" id="show-front">Frente</button><button class="btn small" id="show-back">Reverso</button></div><div class="btnrow" style="margin-top:6px"><button class="btn small" id="zoom-in">Zoom +</button><button class="btn small" id="zoom-out">Zoom −</button></div><div class="btnrow" style="margin-top:6px"><button class="btn small" id="reading">Modo lectura</button><button class="btn small" id="reset">Reiniciar</button></div><div class="btnrow" style="margin-top:6px"><button class="btn small" id="view-source" disabled>Ver fotos originales</button><button class="btn small" id="open-three" title="Abrir visor experimental Three.js; si falla, hay vista 2D">Abrir visor 3D</button></div></section>
+   <aside class="viewer-info" aria-label="Detalles y controles del recuerdo"><div id="viewer-trash-banner" class="trash-banner hidden">Este recuerdo está en la papelera. Restauralo para volver a editarlo o digitalizarlo.</div><section><div class="info-label">Perspectiva</div><div class="btnrow"><button class="btn small" id="show-front">Frente</button><button class="btn small" id="show-back">Reverso</button></div><div class="btnrow" style="margin-top:6px"><button class="btn small" id="zoom-in">Zoom +</button><button class="btn small" id="zoom-out">Zoom −</button></div><div class="btnrow" style="margin-top:6px"><button class="btn small" id="reading">Modo lectura</button><button class="btn small" id="reset">Reiniciar</button></div><div class="btnrow" style="margin-top:6px"><button class="btn small" id="view-source" disabled>Ver fotos originales</button><button class="btn small" id="open-three" title="Abrir visor experimental Three.js; si falla, hay vista 2D">Abrir visor 3D</button></div></section>
    <section class="info-hint"><div class="info-label">Exploración</div><p>Girás la carta con el mouse o el dedo. Podés verla desde adelante, desde atrás y pasar de una hoja a otra. El modo lectura la mantiene de frente.</p></section>
-   <section><div class="info-label">Detalles</div><p id="viewer-meta"></p><div class="stack" id="viewer-tags"></div></section><section><div class="info-label">Esta historia</div><p id="viewer-note"></p></section><section id="viewer-actions"><div class="info-label">Digitalizar esta hoja</div><div class="btnrow" style="margin-bottom:8px"><button class="btn small" id="capture-front" title="Corregir perspectiva del frente de esta hoja">Digitalizar frente</button><button class="btn small" id="capture-back" title="Digitalizar o agregar foto del reverso">Digitalizar reverso</button></div><div class="btnrow"><button class="btn small" id="edit-record">Editar</button><button class="btn small danger" id="delete-record">Eliminar</button></div></section></aside></div>
+   <section><div class="info-label">Detalles</div><p id="viewer-meta"></p><p id="viewer-hash" class="hash-line"></p><div class="stack" id="viewer-tags"></div></section><section><div class="info-label">Esta historia</div><p id="viewer-note"></p></section><section id="viewer-actions"><div class="info-label">Digitalizar esta hoja</div><div class="btnrow" style="margin-bottom:8px"><button class="btn small" id="capture-front" title="Corregir perspectiva del frente de esta hoja">Digitalizar frente</button><button class="btn small" id="capture-back" title="Digitalizar o agregar foto del reverso">Digitalizar reverso</button></div><div class="btnrow"><button class="btn small" id="edit-record">Editar</button><button class="btn small danger" id="delete-record">Mover a papelera</button></div></section><section id="viewer-trash-actions" class="hidden"><div class="info-label">Papelera</div><div class="btnrow"><button type="button" class="btn primary small" id="viewer-restore">Restaurar</button><button type="button" class="btn small danger" id="viewer-purge">Eliminar definitivamente</button></div></section></aside></div>
   <div class="viewer-bottom"><div class="pagination"><button class="btn small" id="prev-page">← Anterior</button><span id="page-position">Hoja 1 / 1</span><button class="btn small" id="next-page">Siguiente →</button></div><div><span id="zoom-indicator">100%</span> · <span class="kbd">Esc</span> Cerrar</div></div>
  </div>
 </div>
@@ -57,37 +67,305 @@
 <script src="./local-generation.js"></script>
 <script src="./backup-plan.js"></script>
 <script src="./image-mobile.js"></script>
+<script src="./preservation.js"></script>
 <script>
 'use strict';
 const $=(s,root=document)=>root.querySelector(s);
 const $$=(s,root=document)=>Array.from(root.querySelectorAll(s));
 const DB_NAME='nuestro-archivo-cartas-v1', STORE='letters';
 const KINDS={letter:'Carta',postcard:'Postal',envelope:'Sobre',photo:'Fotografía',other:'Recuerdo'};
-const VIEW_NAMES={all:'BIBLIOTECA',timeline:'LÍNEA DEL TIEMPO',favorites:'FAVORITOS',letter:'CARTAS',photo:'FOTOS'};
-let db=null,records=[],view='all',editing=null,pagesDraft=[],current=null,currentPage=0,angle={x:-9,y:-18,z:1},drag=null,reading=false,viewerUseDerived=true;
+const VIEW_NAMES={all:'BIBLIOTECA',timeline:'LÍNEA DEL TIEMPO',favorites:'FAVORITOS',letter:'CARTAS',photo:'FOTOS',integrity:'INTEGRIDAD Y DUPLICADOS',trash:'PAPELERA'};
+const VIEW_TITLES={all:'Nuestra biblioteca de recuerdos',timeline:'Una historia a través del tiempo',favorites:'Nuestros recuerdos favoritos',letter:'Cartas que perduran',photo:'Momentos en fotografías',integrity:'Integridad y duplicados',trash:'Papelera de recuerdos'};
+const VIEW_DESCS={all:'Conservá los detalles del papel y volvé a explorar cada recuerdo desde todos sus ángulos.',timeline:'Recorré en orden temporal las palabras y los momentos que guardaste.',favorites:'Conservá los detalles del papel y volvé a explorar cada recuerdo desde todos sus ángulos.',letter:'Conservá los detalles del papel y volvé a explorar cada recuerdo desde todos sus ángulos.',photo:'Conservá los detalles del papel y volvé a explorar cada recuerdo desde todos sus ángulos.',integrity:'Verificá las huellas SHA-256 de tus originales y revisá si cargaste una misma fotografía más de una vez.',trash:'Los recuerdos eliminados se guardan acá para evitar pérdidas accidentales. Podés restaurarlos o borrarlos definitivamente.'};
+const VIEW_SECTIONS={timeline:'Cronología',integrity:'Verificación SHA-256 y duplicados',trash:'Recuerdos en la papelera'};
+let db=null,records=[],view='all',editing=null,pagesDraft=[],current=null,currentPage=0,angle={x:-9,y:-18,z:1},drag=null,reading=false,viewerUseDerived=true,lastIntegrity=null;
 let galleryUrls=[],viewerUrls=[],editorUrls=[];
-function uuid(){return (crypto.randomUUID&&crypto.randomUUID())||`r-${Date.now()}-${Math.random().toString(36).slice(2)}`;}
-function tell(message,error=false){const el=$('#message');el.textContent=message;el.classList.toggle('error',error);el.classList.remove('hidden');}
+function uuid(){
+  if(typeof crypto==='object'&&typeof crypto.randomUUID==='function'){
+    return crypto.randomUUID();
+  }
+  const bytes=new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  bytes[6]=(bytes[6]&0x0f)|0x40;
+  bytes[8]=(bytes[8]&0x3f)|0x80;
+  const hex=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+  return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+}
+function tell(message,error=false,action=null){
+  const el=$('#message');el.replaceChildren();
+  const span=document.createElement('span');span.textContent=message;el.append(span);
+  const hasAction=Boolean(action&&typeof action.onClick==='function');
+  if(hasAction){
+    const btn=document.createElement('button');btn.type='button';btn.className='btn small';
+    if(action.id){btn.id=action.id;}
+    btn.textContent=action.label;btn.addEventListener('click',()=>{void action.onClick();});
+    el.append(btn);
+  }
+  el.classList.toggle('has-action',hasAction);
+  el.classList.toggle('error',error);el.classList.remove('hidden');
+}
 function dbOpen(){return new Promise((resolve,reject)=>{const q=indexedDB.open(DB_NAME,1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains(STORE))q.result.createObjectStore(STORE,{keyPath:'id'});};q.onerror=()=>reject(q.error);q.onsuccess=()=>resolve(q.result);});}
 function tx(mode,run){return new Promise((resolve,reject)=>{const t=db.transaction(STORE,mode),q=run(t.objectStore(STORE));let result;q.onsuccess=()=>{result=q.result};t.oncomplete=()=>resolve(result);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error);});}
 const all=()=>tx('readonly',s=>s.getAll());const put=(x)=>tx('readwrite',s=>s.put(ArchivitoLocalGeneration.stamp(x)));const del=(id)=>tx('readwrite',s=>s.delete(id));
+function atomicDelete(ids){
+  return new Promise((resolve,reject)=>{
+    const tr=db.transaction(STORE,'readwrite');
+    const store=tr.objectStore(STORE);
+    tr.oncomplete=()=>resolve();
+    tr.onerror=()=>reject(tr.error);
+    tr.onabort=()=>reject(tr.error||new Error('Eliminación abortada'));
+    try{
+      for(const id of ids){store.delete(id);}
+    }catch(e){
+      tr.abort();
+      reject(e);
+    }
+  });
+}
 function normalized(r){return ArchivitoArchiveV3.normalize(r);}
 const objectUrl=(blob)=>URL.createObjectURL(blob);
 function revoke(urls){urls.forEach(x=>URL.revokeObjectURL(x));urls.length=0;}
 function blobImage(blob,urls){const img=new Image();img.alt='Miniatura del recuerdo';img.loading='lazy';const url=objectUrl(blob);urls.push(url);img.src=url;return img;}
-function dateLabel(s){if(!s)return 'Sin fecha';const [y,m,d]=s.split('-');return `${d}/${m}/${y}`;}
+function dateLabel(s){
+  if(!s){return 'Sin fecha';}
+  const [y,m,d]=s.slice(0,10).split('-');
+  return `${d}/${m}/${y}`;
+}
 function pagesOf(x){return normalized(x).pages;}
 function safeFilename(s){return String(s||'archivo').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9-_]+/gi,'-').slice(0,50);}
 function matches(x,term){const text=[x.title,x.date,x.note,x.from,x.to,KINDS[x.kind],...(x.tags||[])].join(' ').toLocaleLowerCase('es');return text.includes(term);}
-function filtered(){const q=$('#search').value.trim().toLocaleLowerCase('es');let list=records.map(normalized).filter(r=>(view==='all'||view==='timeline'||(view==='favorites'&&r.favorite)||(view===r.kind))&&matches(r,q));const sort=$('#sort').value;list.sort((a,b)=>sort==='name'?a.title.localeCompare(b.title,'es'):sort==='oldest'?(a.date||a.createdAt||'').localeCompare(b.date||b.createdAt||''):(b.date||b.createdAt||'').localeCompare(a.date||a.createdAt||''));return list;}
-function makeTile(r){const b=document.createElement('button');b.type='button';b.className='tile';b.setAttribute('aria-label','Abrir '+r.title);const thumb=document.createElement('div');thumb.className='thumb';const first=r.pages[0]?.thumb||r.pages[0]?.front||r.thumb||r.front;if(first instanceof Blob)thumb.append(blobImage(first,galleryUrls));else{const faux=document.createElement('div');faux.className='fauxpaper';faux.textContent='♡';thumb.append(faux);}const typ=document.createElement('span');typ.className='typecap';typ.textContent=KINDS[r.kind];thumb.append(typ);if(r.favorite){const fav=document.createElement('span');fav.className='favcap';fav.textContent='♥';thumb.append(fav);}const title=document.createElement('h3');title.textContent=r.title;const date=document.createElement('p');date.textContent=`${dateLabel(r.date)} · ${r.pages.length} ${r.pages.length===1?'hoja':'hojas'}`;b.append(thumb,title,date);if(r.tags.length){const row=document.createElement('div');row.className='chiprow';r.tags.slice(0,2).forEach(tag=>{const chip=document.createElement('span');chip.className='chip';chip.textContent=tag;row.append(chip);});b.append(row);}b.addEventListener('click',()=>openViewer(r));return b;}
-async function refreshStorageSummary(){const el=$('#storage-summary');if(!el||typeof ArchivitoBackupPlan!=='object')return;try{const bytes=records.reduce((n,r)=>n+ArchivitoBackupPlan.estimateRecordBytes(r),0);let usage=null,quota=null,persisted=null;if(navigator.storage?.estimate){const est=await navigator.storage.estimate();if(Number.isFinite(est?.usage)&&Number.isFinite(est?.quota)){usage=est.usage;quota=est.quota;}}if(navigator.storage?.persisted)persisted=Boolean(await navigator.storage.persisted());let last=null;try{last=localStorage.getItem(ArchivitoBackupPlan.LAST_EXPORT_KEY);}catch{/* almacenamiento local restringido */}const st=ArchivitoBackupPlan.assessStorage({usage,quota,persisted,lastExportAt:last});const qTxt=st.hasQuota?` · Cuota: ${ArchivitoBackupPlan.formatBytes(st.usage)} / ${ArchivitoBackupPlan.formatBytes(st.quota)} (${Math.round(st.usageRatio*100)} %)`:'';const bTxt=st.lastExportAt?` · Último v4: ${st.lastExportAt.slice(0,10)}`:' · Sin respaldo cifrado v4 registrado';el.textContent=`Colección estimada: ~${ArchivitoBackupPlan.formatBytes(bytes)}${qTxt}${bTxt}`;}catch{/* API StorageManager no disponible */}}
-async function refresh(){records=await all();render();void refreshStorageSummary();}
-function render(){const total=records.map(normalized);$('#stat-count').textContent=total.length;$('#stat-pages').textContent=total.reduce((n,r)=>n+r.pages.length,0);$('#stat-favorites').textContent=total.filter(r=>r.favorite).length;$('#location-label').textContent=VIEW_NAMES[view];$('#page-title').textContent=({all:'Nuestra biblioteca de recuerdos',timeline:'Una historia a través del tiempo',favorites:'Nuestros recuerdos favoritos',letter:'Cartas que perduran',photo:'Momentos en fotografías'})[view];$('#page-desc').textContent=view==='timeline'?'Recorré en orden temporal las palabras y los momentos que guardaste.':'Conservá los detalles del papel y volvé a explorar cada recuerdo desde todos sus ángulos.';$('#section-title').textContent=view==='timeline'?'Cronología':'Explorar colección';$$('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));revoke(galleryUrls);const collection=$('#collection'),timeline=$('#timeline');collection.replaceChildren();timeline.replaceChildren();const items=filtered();const isTimeline=view==='timeline';collection.classList.toggle('hidden',isTimeline);timeline.classList.toggle('hidden',!isTimeline);if(!isTimeline){items.forEach(r=>collection.append(makeTile(r)));}else{const years=new Map();for(const r of items){const y=r.date?.slice(0,4)||'Sin fecha';if(!years.has(y))years.set(y,[]);years.get(y).push(r);}for(const [year,recs] of years){const block=document.createElement('section');block.className='year-group';const h=document.createElement('h3');h.textContent=year;const grid=document.createElement('div');grid.className='year-items';recs.forEach(r=>grid.append(makeTile(r)));block.append(h,grid);timeline.append(block);}}
-$('#empty').classList.toggle('hidden',items.length>0);$('#empty-title').textContent=total.length?'No se encontraron recuerdos':'Tu historia empieza con una carta';$('#empty-desc').textContent=total.length?'Probá otra búsqueda o sección de la biblioteca.':'Agregá el primer recuerdo o probá el visor con una carta de ejemplo.';}
-$('#navigation').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;view=b.dataset.view;render();});$('#search').oninput=render;$('#sort').onchange=render;
-function initEditor(record=null){editing=record?normalized(record):null;$('#editor-heading').textContent=editing?'Editar recuerdo':'Guardar un recuerdo';$('#editor-save').textContent=editing?'Guardar cambios':'Guardar recuerdo';$('#editor-form').reset();$('#rec-title').value=editing?.title||'';$('#rec-date').value=editing?.date||'';$('#rec-kind').value=editing?.kind||'letter';$('#rec-tags').value=editing?.tags.join(', ')||'';$('#rec-from').value=editing?.from||'';$('#rec-to').value=editing?.to||'';$('#rec-note').value=editing?.note||'';pagesDraft=editing?editing.pages.map(p=>({...p})):[];if(!pagesDraft.length)pagesDraft=[{id:uuid(),front:null,back:null,thumb:null,caption:''}];buildPageEntries();$('#editor-wrap').classList.remove('hidden');document.body.style.overflow='hidden';$('#rec-title').focus();}
+function compareRecords(a,b,sort){
+  if(sort==='name'){return a.title.localeCompare(b.title,'es');}
+  const left=a.date||a.createdAt||'';
+  const right=b.date||b.createdAt||'';
+  return sort==='oldest'?left.localeCompare(right):right.localeCompare(left);
+}
+function sortRecords(list){
+  const sort=$('#sort').value;
+  return [...list].sort((a,b)=>compareRecords(a,b,sort));
+}
+function filtered(active){
+  const q=$('#search').value.trim().toLocaleLowerCase('es');
+  const list=active.filter(r=>(view==='all'||view==='timeline'||(view==='favorites'&&r.favorite)||(view===r.kind))&&matches(r,q));
+  return sortRecords(list);
+}
+function makeThumbBox(r){
+  const thumb=document.createElement('div');thumb.className='thumb';
+  const first=r.pages[0]?.thumb||r.pages[0]?.front||r.thumb||r.front;
+  if(first instanceof Blob)thumb.append(blobImage(first,galleryUrls));
+  else{const faux=document.createElement('div');faux.className='fauxpaper';faux.textContent='♡';thumb.append(faux);}
+  const typ=document.createElement('span');typ.className='typecap';typ.textContent=KINDS[r.kind];thumb.append(typ);
+  if(r.favorite){const fav=document.createElement('span');fav.className='favcap';fav.textContent='♥';thumb.append(fav);}
+  return thumb;
+}
+function makeTile(r){
+  const b=document.createElement('button');b.type='button';b.className='tile';b.setAttribute('aria-label','Abrir '+r.title);
+  const title=document.createElement('h3');title.textContent=r.title;
+  const date=document.createElement('p');date.textContent=`${dateLabel(r.date)} · ${r.pages.length} ${r.pages.length===1?'hoja':'hojas'}`;
+  b.append(makeThumbBox(r),title,date);
+  if(r.tags.length){const row=document.createElement('div');row.className='chiprow';r.tags.slice(0,2).forEach(tag=>{const chip=document.createElement('span');chip.className='chip';chip.textContent=tag;row.append(chip);});b.append(row);}
+  b.addEventListener('click',()=>openViewer(r));return b;
+}
+function makeTrashCard(r){
+  const card=document.createElement('article');card.className='trash-card';card.dataset.id=r.id;
+  const title=document.createElement('h3');title.textContent=r.title;
+  const meta=document.createElement('p');meta.textContent=`${dateLabel(r.date)} · ${r.pages.length} ${r.pages.length===1?'hoja':'hojas'}`;
+  const deleted=document.createElement('p');deleted.textContent='En papelera desde '+dateLabel(r.deletedAt);
+  const actions=document.createElement('div');actions.className='trash-actions';
+  const openBtn=document.createElement('button');openBtn.type='button';openBtn.className='btn small trash-open';openBtn.textContent='Ver';openBtn.onclick=()=>openViewer(r);
+  const restoreBtn=document.createElement('button');restoreBtn.type='button';restoreBtn.className='btn primary small trash-restore';restoreBtn.textContent='Restaurar';restoreBtn.onclick=()=>{void restoreRecordById(r.id);};
+  const purgeBtn=document.createElement('button');purgeBtn.type='button';purgeBtn.className='btn small danger trash-purge';purgeBtn.textContent='Borrar';purgeBtn.onclick=()=>{void purgeRecord(r);};
+  actions.append(openBtn,restoreBtn,purgeBtn);
+  card.append(makeThumbBox(r),title,meta,deleted,actions);
+  return card;
+}
+function makeDuplicateCard(group,byId){
+  const card=document.createElement('article');card.className='dup-card';card.dataset.sha=group.sha256;
+  const head=document.createElement('div');head.className='dup-head';
+  const firstOcc=group.occurrences[0];const firstRec=byId.get(firstOcc.recordId);
+  const firstPage=firstRec?.pages[firstOcc.pageIndex];const previewBlob=firstPage?.[firstOcc.side]||firstPage?.thumb;
+  const thumb=document.createElement('div');thumb.className='dup-thumb';
+  if(previewBlob instanceof Blob)thumb.append(blobImage(previewBlob,galleryUrls));
+  const heading=document.createElement('div');
+  const strong=document.createElement('strong');strong.textContent=`${group.count} originales idénticos`;
+  const hashLine=document.createElement('div');hashLine.className='hash-line';hashLine.textContent='SHA-256: '+group.shortHash;hashLine.title=group.sha256;
+  heading.append(strong,hashLine);head.append(thumb,heading);card.append(head);
+  const canMove=group.distinctRecordIds.length>1;
+  for(const occ of group.occurrences){
+    const rec=byId.get(occ.recordId);if(!rec)continue;
+    const row=document.createElement('div');row.className='dup-occ';
+    const label=document.createElement('span');
+    const faceLabel=occ.side==='front'?'frente':'reverso';
+    label.textContent=`«${occ.title}» · ${dateLabel(occ.date)} · Hoja ${occ.pageIndex+1} (${faceLabel})`;
+    const btns=document.createElement('div');btns.className='dup-occ-actions';
+    const openBtn=document.createElement('button');openBtn.type='button';openBtn.className='btn small dup-open';openBtn.textContent='Abrir';
+    openBtn.onclick=()=>openViewer(rec,false,occ.pageIndex);
+    btns.append(openBtn);
+    if(canMove){
+      const trashBtn=document.createElement('button');trashBtn.type='button';trashBtn.className='btn small danger dup-trash';trashBtn.textContent='Mover a papelera';
+      trashBtn.onclick=()=>{void moveRecordToTrash(rec);};
+      btns.append(trashBtn);
+    }
+    row.append(label,btns);card.append(row);
+  }
+  return card;
+}
+function renderIntegrityView(allNorm,dupReport){
+  const totalOrig=dupReport.indexedOriginalFaces+dupReport.missingOriginalHashes;
+  $('#int-hashed').textContent=`${dupReport.indexedOriginalFaces} / ${totalOrig}`;
+  $('#int-dups').textContent=String(dupReport.totalGroups);
+  $('#int-verified').textContent=lastIntegrity?lastIntegrity.summary:'Sin comprobar';
+  const needBackfill=allNorm.filter(ArchivitoPreservation.recordNeedsHashBackfill).length;
+  $('#backfill-hashes').disabled=needBackfill===0;
+  $('#backfill-hashes').textContent=needBackfill?`Calcular hashes faltantes (${needBackfill})`:'Todos los hashes guardados';
+  if(lastIntegrity)$('#integrity-report').textContent=lastIntegrity.detail;
+  else if(needBackfill)$('#integrity-report').textContent=`Hay ${needBackfill} recuerdo(s) heredado(s) sin SHA-256 persistido. Pulsá «Calcular hashes faltantes» para completarlos sin alterar sus fotos.`;
+  else $('#integrity-report').textContent='Todos los originales guardan su huella SHA-256 en IndexedDB. Pulsá «Verificar SHA-256 ahora» para comprobar los bytes físicos.';
+  const list=$('#duplicates-list');list.replaceChildren();
+  if(!dupReport.groups.length){
+    const ok=document.createElement('div');ok.className='empty';
+    const mark=document.createElement('div');mark.className='mark';mark.textContent='✓';
+    const h=document.createElement('h3');h.textContent='Sin fotografías originales duplicadas';
+    const p=document.createElement('p');p.textContent=dupReport.missingOriginalHashes?'No se detectaron duplicados entre los originales con SHA-256. Calculá los hashes faltantes para analizar toda la colección.':'Ninguna fotografía original aparece repetida en tus recuerdos activos.';
+    ok.append(mark,h,p);list.append(ok);return;
+  }
+  const byId=new Map(allNorm.map(r=>[r.id,r]));
+  for(const group of dupReport.groups)list.append(makeDuplicateCard(group,byId));
+}
+function renderTrashView(trashed){
+  const q=$('#search').value.trim().toLocaleLowerCase('es');
+  const shown=trashed.filter(r=>matches(r,q));
+  $('#trash-toolbar').classList.toggle('hidden',trashed.length===0);
+  $('#trash-info').textContent=`${trashed.length} ${trashed.length===1?'recuerdo':'recuerdos'} en papelera. Podés restaurarlos o eliminarlos definitivamente.`;
+  const list=$('#trash-list');list.replaceChildren();
+  shown.forEach(r=>list.append(makeTrashCard(r)));
+  $('#trash-list').classList.toggle('hidden',shown.length===0);
+  $('#empty').classList.toggle('hidden',shown.length>0);
+  $('#empty-title').textContent=trashed.length?'No se encontraron recuerdos en la papelera':'La papelera está vacía';
+  $('#empty-desc').textContent=trashed.length?'Probá otro texto de búsqueda.':'Cuando muevas un recuerdo a la papelera, aparecerá acá para que puedas restaurarlo.';
+  $('#empty-add').classList.add('hidden');
+}
+function renderTimeline(items){
+  const timeline=$('#timeline');
+  const years=new Map();
+  for(const r of items){
+    const y=r.date?.slice(0,4)||'Sin fecha';
+    if(!years.has(y)){years.set(y,[]);}
+    years.get(y).push(r);
+  }
+  for(const [year,recs] of years){
+    const block=document.createElement('section');block.className='year-group';
+    const h=document.createElement('h3');h.textContent=year;
+    const grid=document.createElement('div');grid.className='year-items';
+    recs.forEach(r=>grid.append(makeTile(r)));block.append(h,grid);timeline.append(block);
+  }
+}
+function updateBadges(trashedCount,dupCount){
+  const tb=$('#trash-badge');tb.textContent=String(trashedCount);tb.classList.toggle('hidden',trashedCount===0);
+  const dbBadge=$('#dup-badge');dbBadge.textContent=String(dupCount);dbBadge.classList.toggle('hidden',dupCount===0);
+}
+async function refreshStorageSummary(){
+  const el=$('#storage-summary');if(!el||typeof ArchivitoBackupPlan!=='object')return;
+  try{
+    const bytes=records.reduce((n,r)=>n+ArchivitoBackupPlan.estimateRecordBytes(r),0);
+    const {trashed}=ArchivitoPreservation.partitionByTrash(records);
+    const dups=ArchivitoPreservation.findDuplicateOriginals(records);
+    let usage=null,quota=null,persisted=null;
+    if(navigator.storage?.estimate){const est=await navigator.storage.estimate();if(Number.isFinite(est?.usage)&&Number.isFinite(est?.quota)){usage=est.usage;quota=est.quota;}}
+    if(navigator.storage?.persisted)persisted=Boolean(await navigator.storage.persisted());
+    let last=null;try{last=localStorage.getItem(ArchivitoBackupPlan.LAST_EXPORT_KEY);}catch{/* almacenamiento local restringido */}
+    const st=ArchivitoBackupPlan.assessStorage({usage,quota,persisted,lastExportAt:last});
+    const qTxt=st.hasQuota?` · Cuota: ${ArchivitoBackupPlan.formatBytes(st.usage)} / ${ArchivitoBackupPlan.formatBytes(st.quota)} (${Math.round(st.usageRatio*100)} %)`:'';
+    const bTxt=st.lastExportAt?` · Último v4: ${st.lastExportAt.slice(0,10)}`:' · Sin respaldo cifrado v4 registrado';
+    const tTxt=trashed.length?` · Papelera: ${trashed.length}`:'';
+    const dTxt=dups.totalGroups?` · Duplicados: ${dups.totalGroups}`:'';
+    el.textContent=`Colección estimada: ~${ArchivitoBackupPlan.formatBytes(bytes)}${qTxt}${bTxt}${tTxt}${dTxt}`;
+  }catch{/* API StorageManager no disponible */}
+}
+async function refresh(){records=await all();lastIntegrity=null;render();void refreshStorageSummary();}
+function render(){
+  const allNorm=records.map(normalized);
+  const {active,trashed}=ArchivitoPreservation.partitionByTrash(allNorm);
+  const dupReport=ArchivitoPreservation.findDuplicateOriginals(allNorm);
+  updateBadges(trashed.length,dupReport.totalGroups);
+  $('#stat-count').textContent=active.length;
+  $('#stat-pages').textContent=active.reduce((n,r)=>n+r.pages.length,0);
+  $('#stat-favorites').textContent=active.filter(r=>r.favorite).length;
+  $('#location-label').textContent=VIEW_NAMES[view]||VIEW_NAMES.all;
+  $('#page-title').textContent=VIEW_TITLES[view]||VIEW_TITLES.all;
+  $('#page-desc').textContent=VIEW_DESCS[view]||VIEW_DESCS.all;
+  $('#section-title').textContent=VIEW_SECTIONS[view]||'Explorar colección';
+  $$('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+  revoke(galleryUrls);
+  $('#collection').replaceChildren();$('#timeline').replaceChildren();$('#trash-list').replaceChildren();
+  const isIntegrity=view==='integrity',isTrash=view==='trash',isTimeline=view==='timeline';
+  $('#list-controls').classList.toggle('hidden',isIntegrity);
+  $('#integrity-panel').classList.toggle('hidden',!isIntegrity);
+  $('#trash-toolbar').classList.add('hidden');
+  $('#collection').classList.toggle('hidden',isTimeline||isTrash||isIntegrity);
+  $('#timeline').classList.toggle('hidden',!isTimeline);
+  $('#trash-list').classList.toggle('hidden',!isTrash);
+  if(isIntegrity){$('#empty').classList.add('hidden');renderIntegrityView(allNorm,dupReport);return;}
+  if(isTrash){renderTrashView(trashed);return;}
+  const items=filtered(active);
+  if(isTimeline)renderTimeline(items);
+  else items.forEach(r=>$('#collection').append(makeTile(r)));
+  $('#empty').classList.toggle('hidden',items.length>0);
+  $('#empty-add').classList.remove('hidden');
+  $('#empty-title').textContent=active.length?'No se encontraron recuerdos':'Tu historia empieza con una carta';
+  $('#empty-desc').textContent=active.length?'Probá otra búsqueda o sección de la biblioteca.':'Agregá el primer recuerdo o probá el visor con una carta de ejemplo.';
+}
+$('#navigation').addEventListener('click',e=>{
+  const b=e.target.closest('[data-view]');
+  if(!b){return;}
+  view=b.dataset.view;
+  render();
+});
+$('#search').oninput=render;
+$('#sort').onchange=render;
+function initEditor(record=null){
+  editing=record?normalized(record):null;
+  $('#editor-heading').textContent=editing?'Editar recuerdo':'Guardar un recuerdo';
+  $('#editor-save').textContent=editing?'Guardar cambios':'Guardar recuerdo';
+  $('#editor-form').reset();
+  $('#rec-title').value=editing?.title||'';
+  $('#rec-date').value=editing?.date||'';
+  $('#rec-kind').value=editing?.kind||'letter';
+  $('#rec-tags').value=editing?.tags.join(', ')||'';
+  $('#rec-from').value=editing?.from||'';
+  $('#rec-to').value=editing?.to||'';
+  $('#rec-note').value=editing?.note||'';
+  pagesDraft=editing?editing.pages.map(p=>({...p})):[];
+  if(!pagesDraft.length){pagesDraft=[{id:uuid(),front:null,back:null,thumb:null,caption:''}];}
+  buildPageEntries();
+  $('#editor-wrap').classList.remove('hidden');
+  document.body.style.overflow='hidden';
+  $('#rec-title').focus();
+}
 function closeEditor(){editing=null;pagesDraft=[];revoke(editorUrls);$('#editor-wrap').classList.add('hidden');document.body.style.overflow='';}
+function hasSameHashInDraft(page,side,sha){
+  for(const other of pagesDraft){
+    for(const s of ['front','back']){
+      if(!(other===page&&s===side)&&other[s+'Sha256']===sha)return true;
+    }
+  }
+  return false;
+}
+function checkDraftDuplicate(page,side,sha,warnEl){
+  if(!ArchivitoPreservation.isSha256Hex(sha)){warnEl.textContent='';warnEl.classList.add('hidden');return;}
+  const stored=ArchivitoPreservation.findMatchesForHash(records,sha,{excludeRecordId:editing?.id||null,excludePageId:page.id,excludeSide:side});
+  const inDraft=hasSameHashInDraft(page,side,sha);
+  if(!stored.length&&!inDraft){warnEl.textContent='';warnEl.classList.add('hidden');return;}
+  const parts=[];
+  if(stored.length){
+    const first=stored[0];const where=first.inTrash?'en la papelera':'en tu biblioteca';
+    const extra=stored.length>1?` (+${stored.length-1} más)`:'';
+    parts.push(`ya existe ${where}: «${first.title}» (hoja ${first.pageIndex+1}${extra})`);
+  }
+  if(inDraft)parts.push('también fue cargada en otra cara de este mismo recuerdo');
+  warnEl.textContent=`Posible duplicado (SHA-256 ${ArchivitoPreservation.shortHash(sha)}): ${parts.join(' y ')}. Podés guardar igual si lo necesitás.`;
+  warnEl.classList.remove('hidden');
+}
 function buildPageEntries(){
   const container=$('#page-entries');revoke(editorUrls);container.replaceChildren();
   pagesDraft.forEach((p,i)=>{
@@ -104,6 +382,7 @@ function buildPageEntries(){
       const wrapper=document.createElement('label');wrapper.className='filebox';
       const small=document.createElement('small'),filename=document.createElement('div');
       filename.className='filename';
+      const dupWarn=document.createElement('div');dupWarn.className='dup-warning hidden';dupWarn.setAttribute('role','status');
       const preview=document.createElement('img');preview.alt='Vista previa del '+label.toLowerCase();
       preview.style.cssText='width:100%;max-height:170px;object-fit:contain;border-radius:6px;margin:7px auto;pointer-events:none';
       const inp=document.createElement('input');inp.type='file';
@@ -112,62 +391,372 @@ function buildPageEntries(){
         const blob=p[side];
         small.textContent=blob?'Original del '+label.toLowerCase()+' guardado · podés reemplazarlo':'Sin imagen de '+label.toLowerCase()+' · elegí una fotografía';
         filename.style.color=errorMessage?'var(--error)':'';
-        filename.textContent=errorMessage||(blob?'Foto guardada ('+Math.round(blob.size/1024)+' KB)'+(p[side+'Derived']?' · Digitalización vinculada':''):'Sin fotografía guardada');
+        let statusLabel='Sin fotografía guardada';
+        if(errorMessage){
+          statusLabel=errorMessage;
+        }else if(blob){
+          const linked=p[side+'Derived']?' · Digitalización vinculada':'';
+          statusLabel=`Foto guardada (${Math.round(blob.size/1024)} KB)${linked}`;
+        }
+        filename.textContent=statusLabel;
         if(blob instanceof Blob){
           const url=objectUrl(blob);editorUrls.push(url);preview.src=url;preview.hidden=false;preview.style.display='block';
-        }else{preview.removeAttribute('src');preview.hidden=true;preview.style.display='none';}
+        }else{
+          preview.removeAttribute('src');preview.hidden=true;preview.style.display='none';
+        }
       }
       inp.addEventListener('change',()=>{
-        const f=inp.files[0];if(!f)return;
+        const f=inp.files[0];
+        if(!f){return;}
         try{
           validateImage(f);p[side]=f;
-          p[side+'Derived']=null;p[side+'Crop']=null;
-          if(side==='front')p.thumb=null;
+          p[side+'Derived']=null;p[side+'Crop']=null;p[side+'Sha256']=null;p[side+'DerivedSha256']=null;
+          if(side==='front'){p.thumb=null;}
+          dupWarn.textContent='';dupWarn.classList.add('hidden');
           showSaved();
-          void ArchivitoImageMobile.inspectImageBlob(f).then(info=>{
-            if(p[side]===f)p[side]=info.blob;
+          void ArchivitoImageMobile.inspectImageBlob(f).then(async info=>{
+            if(p[side]!==f){return;}
+            p[side]=info.blob;
+            const sha=await ArchivitoPreservation.sha256Blob(info.blob);
+            if(p[side]!==info.blob){return;}
+            p[side+'Sha256']=sha;
+            checkDraftDuplicate(p,side,sha,dupWarn);
           },err=>{
             if(p[side]===f){p[side]=null;inp.value='';showSaved(err.message);tell(err.message,true);}
           });
         }catch(err){inp.value='';showSaved(err.message);tell(err.message,true);alert(err.message);}
       });
-      wrapper.append(small,preview,inp,filename);showSaved();grid.append(wrapper);
+      wrapper.append(small,preview,inp,filename,dupWarn);showSaved();
+      if(p[side+'Sha256']){checkDraftDuplicate(p,side,p[side+'Sha256'],dupWarn);}
+      grid.append(wrapper);
     });
     box.append(header,grid);container.append(box);
   });
 }
 function validateImage(file){ArchivitoImageMobile.quickValidateFile(file);}
 async function thumbnail(file){return ArchivitoImageMobile.createThumbnail(file,540,.78);}
-$('#add-record').onclick=()=>initEditor();$('#empty-add').onclick=()=>initEditor();$('#editor-close').onclick=closeEditor;$('#editor-cancel').onclick=closeEditor;$('#add-page').onclick=()=>{if(pagesDraft.length>=25)return alert('Máximo de 25 hojas por recuerdo en esta versión.');pagesDraft.push({id:uuid(),front:null,back:null,thumb:null,caption:''});buildPageEntries();};
-$('#editor-form').addEventListener('submit',async e=>{e.preventDefault();const title=$('#rec-title').value.trim();if(!title)return alert('Ingresá un título.');if(pagesDraft.some(p=>!p.front))return alert('Cada hoja necesita por lo menos una foto del frente.');const btn=$('#editor-save');btn.disabled=true;btn.textContent='Guardando…';try{const pages=[];for(const page of pagesDraft){const frontInfo=await ArchivitoImageMobile.inspectImageBlob(page.front);const backInfo=page.back?await ArchivitoImageMobile.inspectImageBlob(page.back):null;const prior=editing?.pages.find(p=>p.id===page.id);const newThumb=prior?.front===page.front&&prior?.frontDerived===page.frontDerived?page.thumb:null;pages.push({...page,front:frontInfo.blob,back:backInfo?backInfo.blob:null,thumb:newThumb||await thumbnail(page.frontDerived||frontInfo.blob)});}const time=new Date().toISOString();const data={id:editing?.id||uuid(),schemaVersion:3,kind:$('#rec-kind').value,title,date:$('#rec-date').value,tags:Array.from(new Set($('#rec-tags').value.split(',').map(x=>x.trim()).filter(Boolean))).slice(0,15),from:$('#rec-from').value.trim(),to:$('#rec-to').value.trim(),note:$('#rec-note').value.trim(),favorite:editing?.favorite||false,createdAt:editing?.createdAt||time,updatedAt:time,pages,front:pages[0].front,back:pages[0].back,thumb:pages[0].thumb};await put(data);closeEditor();await refresh();tell('Recuerdo guardado localmente. Hacé una copia de seguridad para conservarlo.');}catch(err){console.error(err);tell('No se pudo guardar: '+err.message,true);}finally{btn.disabled=false;btn.textContent='Guardar recuerdo';}});
-function setPaper(){if(!current)return;$('#paper').style.transform=`rotateX(${angle.x}deg) rotateY(${angle.y}deg) scale(${angle.z})`;$('#zoom-indicator').textContent=Math.round(angle.z*100)+'%';}
-function setView(side='angled'){reading=false;$('#stage').classList.remove('reading');$('#paper').classList.remove('reading');$('#reading').textContent='Modo lectura';angle={x:side==='angled'?-9:0,y:side==='back'?180:side==='front'?0:-18,z:1};setPaper();}
+$('#add-record').onclick=()=>initEditor();
+$('#empty-add').onclick=()=>initEditor();
+$('#editor-close').onclick=closeEditor;
+$('#editor-cancel').onclick=closeEditor;
+$('#add-page').onclick=()=>{
+  if(pagesDraft.length>=25){
+    alert('Máximo de 25 hojas por recuerdo en esta versión.');
+    return;
+  }
+  pagesDraft.push({id:uuid(),front:null,back:null,thumb:null,caption:''});
+  buildPageEntries();
+};
+async function preparePageForSave(page){
+  const frontInfo=await ArchivitoImageMobile.inspectImageBlob(page.front);
+  const backInfo=page.back?await ArchivitoImageMobile.inspectImageBlob(page.back):null;
+  const prior=editing?.pages.find(p=>p.id===page.id)||null;
+  const newThumb=prior?.front===page.front&&prior?.frontDerived===page.frontDerived?page.thumb:null;
+  const thumb=newThumb||await thumbnail(page.frontDerived||frontInfo.blob);
+  const prepared={...page,front:frontInfo.blob,back:backInfo?backInfo.blob:null,thumb};
+  return ArchivitoPreservation.stampPageHashes(prepared,prior);
+}
+$('#editor-form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const title=$('#rec-title').value.trim();
+  if(!title){alert('Ingresá un título.');return;}
+  if(pagesDraft.some(p=>!p.front)){alert('Cada hoja necesita por lo menos una foto del frente.');return;}
+  const btn=$('#editor-save');btn.disabled=true;btn.textContent='Guardando…';
+  try{
+    const pages=await Promise.all(pagesDraft.map(preparePageForSave));
+    const time=new Date().toISOString();
+    const data={id:editing?.id||uuid(),schemaVersion:3,kind:$('#rec-kind').value,title,date:$('#rec-date').value,tags:Array.from(new Set($('#rec-tags').value.split(',').map(x=>x.trim()).filter(Boolean))).slice(0,15),from:$('#rec-from').value.trim(),to:$('#rec-to').value.trim(),note:$('#rec-note').value.trim(),favorite:editing?.favorite||false,deletedAt:editing?.deletedAt||null,createdAt:editing?.createdAt||time,updatedAt:time,pages,front:pages[0].front,back:pages[0].back,thumb:pages[0].thumb};
+    await put(data);closeEditor();await refresh();
+    tell('Recuerdo guardado localmente con huella SHA-256. Hacé una copia de seguridad para conservarlo.');
+  }catch(err){console.error(err);tell('No se pudo guardar: '+err.message,true);}
+  finally{btn.disabled=false;btn.textContent='Guardar recuerdo';}
+});
+function setPaper(){
+  if(!current){return;}
+  $('#paper').style.transform=`rotateX(${angle.x}deg) rotateY(${angle.y}deg) scale(${angle.z})`;
+  $('#zoom-indicator').textContent=Math.round(angle.z*100)+'%';
+}
+function angleForView(side){
+  if(side==='back'){return {x:0,y:180,z:1};}
+  if(side==='front'){return {x:0,y:0,z:1};}
+  return {x:-9,y:-18,z:1};
+}
+function setView(side='angled'){
+  reading=false;
+  $('#stage').classList.remove('reading');
+  $('#paper').classList.remove('reading');
+  $('#reading').textContent='Modo lectura';
+  angle=angleForView(side);
+  setPaper();
+}
 function zoom(factor){angle.z=Math.max(.35,Math.min(4,angle.z*factor));setPaper();}
 function frontBack(side){angle.x=0;angle.y=side==='back'?180:0;setPaper();}
 function pageImage(blob,face,placeholder){if(blob instanceof Blob){const url=objectUrl(blob);viewerUrls.push(url);face.style.backgroundImage=`url("${url}")`;face.classList.remove('emptyback');face.textContent='';}else{face.style.backgroundImage='none';face.classList.add('emptyback');face.textContent=placeholder;}}
 function fitPaper(aspect){const stage=$('#stage'),width=stage.clientWidth,height=stage.clientHeight;const w=Math.min(560,width*.76,height*.86*aspect);$('#paper').style.width=Math.max(110,Math.floor(w))+'px';}
-function renderPage(){if(!current)return;revoke(viewerUrls);const page=current.pages[currentPage];pageImage(viewerUseDerived&&page.frontDerived?page.frontDerived:page.front,$('#face-front'),'Sin fotografía');pageImage(viewerUseDerived&&page.backDerived?page.backDerived:page.back,$('#face-back'),'Reverso no fotografiado');$('#page-position').textContent=`Hoja ${currentPage+1} / ${current.pages.length}`;$('#prev-page').disabled=currentPage===0;$('#next-page').disabled=currentPage===current.pages.length-1;const selectedFront=viewerUseDerived&&page.frontDerived?page.frontDerived:page.front;fitPaper(parseFloat($('#paper').style.aspectRatio)||.74);if(selectedFront instanceof Blob){const id=current.id,idx=currentPage;void ArchivitoImageMobile.orientedSize(selectedFront).then(({width,height})=>{if(current?.id!==id||currentPage!==idx)return;const safeAspect=Math.max(.38,Math.min(2.5,width/height));$('#paper').style.aspectRatio=String(safeAspect);fitPaper(safeAspect);}).catch(()=>{/* tamaño orientado no disponible */});}$('#open-three').disabled=!!current.demo;$('#view-source').disabled=!(page.frontDerived||page.backDerived);$('#view-source').textContent=viewerUseDerived?'Ver fotos originales':'Ver digitalización';setView('angled');}
-function openViewer(raw,demo=false){closeViewer();current={...normalized(raw),demo};currentPage=0;viewerUseDerived=true;$('#viewer-title').textContent=current.title;$('#viewer-kicker').textContent=`${KINDS[current.kind].toUpperCase()} · NUESTRO ARCHIVO`;$('#viewer-meta').textContent=[current.date?dateLabel(current.date):'Sin fecha',current.from?`De: ${current.from}`:'',current.to?`Para: ${current.to}`:''].filter(Boolean).join(' · ');$('#viewer-note').textContent=current.note||'Este recuerdo todavía no tiene una anotación.';$('#viewer-tags').replaceChildren();current.tags.forEach(t=>{const span=document.createElement('span');span.className='chip';span.textContent=t;$('#viewer-tags').append(span);});$('#viewer-actions').classList.toggle('hidden',demo);$('#viewer-fav').disabled=demo;$('#viewer-fav').textContent=current.favorite?'♥ Favorito':'♡ Favorito';$('#viewer-wrap').classList.remove('hidden');document.body.style.overflow='hidden';renderPage();$('#viewer-close').focus();}
+function renderPageHash(page){
+  const el=$('#viewer-hash');
+  if(!el){return;}
+  if(current?.demo){el.textContent='';el.title='';return;}
+  if(!page.frontSha256){el.textContent='SHA-256: pendiente (calculable en Integridad)';el.title='';return;}
+  const parts=['SHA-256 frente: '+ArchivitoPreservation.shortHash(page.frontSha256)];
+  const full=['Frente: '+page.frontSha256];
+  if(page.back&&page.backSha256){parts.push('reverso: '+ArchivitoPreservation.shortHash(page.backSha256));full.push('Reverso: '+page.backSha256);}
+  el.textContent=parts.join(' · ');el.title=full.join('\n');
+}
+function syncPaperAspect(selectedFront,recordId,pageIdx){
+  if(!(selectedFront instanceof Blob)){return;}
+  void ArchivitoImageMobile.orientedSize(selectedFront).then(({width,height})=>{
+    if(current?.id!==recordId||currentPage!==pageIdx){return;}
+    const safeAspect=Math.max(.38,Math.min(2.5,width/height));
+    $('#paper').style.aspectRatio=String(safeAspect);
+    fitPaper(safeAspect);
+  }).catch(()=>{/* tamaño orientado no disponible */});
+}
+function renderPage(){
+  if(!current){return;}
+  revoke(viewerUrls);
+  const page=current.pages[currentPage];
+  const selectedFront=viewerUseDerived&&page.frontDerived?page.frontDerived:page.front;
+  const selectedBack=viewerUseDerived&&page.backDerived?page.backDerived:page.back;
+  pageImage(selectedFront,$('#face-front'),'Sin fotografía');
+  pageImage(selectedBack,$('#face-back'),'Reverso no fotografiado');
+  $('#page-position').textContent=`Hoja ${currentPage+1} / ${current.pages.length}`;
+  $('#prev-page').disabled=currentPage===0;
+  $('#next-page').disabled=currentPage===current.pages.length-1;
+  renderPageHash(page);
+  fitPaper(Number.parseFloat($('#paper').style.aspectRatio)||.74);
+  syncPaperAspect(selectedFront,current.id,currentPage);
+  $('#open-three').disabled=Boolean(current.demo);
+  $('#view-source').disabled = !(page.frontDerived||page.backDerived);
+  $('#view-source').textContent=viewerUseDerived?'Ver fotos originales':'Ver digitalización';
+  setView('angled');
+}
+function openViewer(raw,demo=false,pageIndex=0){
+  closeViewer();current={...normalized(raw),demo};
+  currentPage=Number.isInteger(pageIndex)&&pageIndex>=0&&pageIndex<current.pages.length?pageIndex:0;
+  viewerUseDerived=true;
+  const trashed=!demo&&ArchivitoPreservation.isTrashed(current);
+  $('#viewer-title').textContent=current.title;
+  $('#viewer-kicker').textContent=`${KINDS[current.kind].toUpperCase()} · ${trashed?'PAPELERA':'NUESTRO ARCHIVO'}`;
+  $('#viewer-meta').textContent=[current.date?dateLabel(current.date):'Sin fecha',current.from?`De: ${current.from}`:'',current.to?`Para: ${current.to}`:''].filter(Boolean).join(' · ');
+  $('#viewer-note').textContent=current.note||'Este recuerdo todavía no tiene una anotación.';
+  $('#viewer-tags').replaceChildren();current.tags.forEach(t=>{const span=document.createElement('span');span.className='chip';span.textContent=t;$('#viewer-tags').append(span);});
+  $('#viewer-trash-banner').classList.toggle('hidden',!trashed);
+  $('#viewer-actions').classList.toggle('hidden',demo||trashed);
+  $('#viewer-trash-actions').classList.toggle('hidden',demo||!trashed);
+  $('#viewer-fav').disabled=demo||trashed;
+  $('#viewer-fav').textContent=current.favorite?'♥ Favorito':'♡ Favorito';
+  $('#viewer-wrap').classList.remove('hidden');document.body.style.overflow='hidden';renderPage();$('#viewer-close').focus();
+}
 function closeViewer(){current=null;drag=null;revoke(viewerUrls);$('#viewer-wrap').classList.add('hidden');document.body.style.overflow='';$('#face-front').style.backgroundImage='none';$('#face-back').style.backgroundImage='none';}
-$('#view-source').onclick=()=>{viewerUseDerived=!viewerUseDerived;renderPage();};$('#open-three').onclick=()=>{if(!current||current.demo)return;const dest=new URL('./visor-3d.html',location.href);dest.searchParams.set('recuerdo',current.id);dest.searchParams.set('hoja',String(currentPage));location.assign(dest.href);};$('#viewer-close').onclick=closeViewer;$('#show-front').onclick=()=>frontBack('front');$('#show-back').onclick=()=>frontBack('back');$('#reset').onclick=()=>setView();$('#zoom-in').onclick=()=>zoom(1.18);$('#zoom-out').onclick=()=>zoom(1/1.18);
-$('#reading').onclick=()=>{if(!current)return;reading=!reading;$('#stage').classList.toggle('reading',reading);$('#paper').classList.toggle('reading',reading);$('#reading').textContent=reading?'Modo explorar':'Modo lectura';if(reading){angle.x=0;angle.y=0;setPaper();}};
-$('#prev-page').onclick=()=>{if(current&&currentPage>0){currentPage--;renderPage();}};$('#next-page').onclick=()=>{if(current&&currentPage+1<current.pages.length){currentPage++;renderPage();}};
-window.addEventListener('resize',()=>{if(current)fitPaper(parseFloat($('#paper').style.aspectRatio)||.74);});
-$('#stage').addEventListener('pointerdown',e=>{if(!current||reading)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};$('#stage').setPointerCapture(e.pointerId);});$('#stage').addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;angle.y+=(e.clientX-drag.x)*.55;angle.x-=(e.clientY-drag.y)*.55;drag.x=e.clientX;drag.y=e.clientY;setPaper();});['pointerup','pointercancel','lostpointercapture'].forEach(name=>$('#stage').addEventListener(name,()=>drag=null));$('#stage').addEventListener('wheel',e=>{if(!current)return;e.preventDefault();zoom(e.deltaY<0?1.1:1/1.1);},{passive:false});$('#stage').addEventListener('dblclick',()=>{if(current&&!reading)frontBack(Math.cos(angle.y*Math.PI/180)>0?'back':'front');});
-document.addEventListener('keydown',e=>{if(current){if(e.key==='Escape')closeViewer();if(e.key==='ArrowRight'&&currentPage+1<current.pages.length){currentPage++;renderPage();}if(e.key==='ArrowLeft'&&currentPage>0){currentPage--;renderPage();}}else if(!$('#editor-wrap').classList.contains('hidden')&&e.key==='Escape')closeEditor();});
-$('#viewer-fav').onclick=async()=>{if(!current||current.demo)return;const changed={...current,favorite:!current.favorite,updatedAt:new Date().toISOString()};delete changed.demo;await put(changed);current.favorite=changed.favorite;$('#viewer-fav').textContent=changed.favorite?'♥ Favorito':'♡ Favorito';await refresh();};
-function openCaptureForSide(side){if(!current||current.demo)return;const p=current.pages[currentPage];if(!p)return;const dest=new URL('./digitalizar.html',location.href);dest.searchParams.set('recuerdo',current.id);dest.searchParams.set('hoja',p.id);dest.searchParams.set('cara',side);location.assign(dest.href);}
-$('#capture-front').onclick=()=>openCaptureForSide('front');$('#capture-back').onclick=()=>openCaptureForSide('back');
-$('#edit-record').onclick=()=>{if(!current||current.demo)return;const r=current;closeViewer();initEditor(r);};$('#delete-record').onclick=async()=>{if(!current||current.demo)return;const r=current;if(!confirm(`¿Eliminar «${r.title}»? Esta operación no se puede deshacer. Exportá un respaldo si querés conservarlo.`))return;await del(r.id);closeViewer();await refresh();tell('Recuerdo eliminado de este navegador.');};
-function demoBlob(back=false,second=false){const text=second?'Hay días que merecen repetirse':back?'Lo importante siempre vuelve':'Un recuerdo entre nosotros';const sub=second?'Y hay palabras que viajan con nosotros.':back?'Gracias por estar en mi historia.':'Las palabras pueden quedarse para siempre.';const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="720" height="970" viewBox="0 0 720 970"><rect width="720" height="970" fill="#f0dec0"/><path d="M75 65H645V905H75Z" fill="none" stroke="#bba080" stroke-width="2"/><path d="M365 10v950" stroke="#e2c8a6" stroke-width="3" opacity=".4"/>${Array.from({length:12},(_,i)=>`<line x1="99" y1="${300+i*43}" x2="625" y2="${300+i*43}" stroke="#cbb89e" opacity=".7"/>`).join('')}<g fill="#66513f" font-family="Georgia,serif" font-style="italic"><text x="100" y="145" font-size="32">${text}</text><text x="100" y="225" font-size="23">${sub}</text><text x="100" y="850" font-size="23">Con cariño, una carta de prueba.</text></g></svg>`;return new Blob([svg],{type:'image/svg+xml'});}
+async function moveRecordToTrash(r){
+  if(!confirm(`¿Mover «${r.title}» a la papelera? Podrás restaurarlo desde la sección Papelera.`)){return;}
+  const clean={...normalized(r)};delete clean.demo;
+  await put(ArchivitoPreservation.moveToTrash(clean));
+  if(current?.id===r.id){closeViewer();}
+  await refresh();
+  tell(`«${r.title}» se movió a la papelera.`,false,{id:'undo-trash',label:'Deshacer',onClick:()=>restoreRecordById(r.id)});
+}
+async function restoreRecordById(id){
+  const found=records.find(x=>x.id===id);
+  if(!found){return;}
+  const restored=ArchivitoPreservation.restoreFromTrash(normalized(found));
+  await put(restored);
+  if(current?.id===id){closeViewer();}
+  await refresh();
+  tell(`«${restored.title}» se restauró a tu biblioteca.`);
+}
+async function purgeRecord(r){
+  if(!confirm(`¿Eliminar definitivamente «${r.title}»? Esta operación no se puede deshacer. Exportá un respaldo si querés conservarlo.`)){return;}
+  await del(r.id);
+  if(current?.id===r.id){closeViewer();}
+  await refresh();
+  tell(`«${r.title}» se eliminó definitivamente de este navegador.`);
+}
+async function emptyTrash(){
+  const {trashed}=ArchivitoPreservation.partitionByTrash(records);
+  if(!trashed.length){return;}
+  if(!confirm(`¿Eliminar definitivamente ${trashed.length} recuerdo(s) de la papelera? Esta operación no se puede deshacer.`)){return;}
+  await atomicDelete(trashed.map(r=>r.id));
+  await refresh();
+  tell(`Papelera vaciada (${trashed.length} recuerdos eliminados definitivamente).`);
+}
+async function runIntegrityCheck(){
+  const btn=$('#run-integrity-check');btn.disabled=true;btn.textContent='Verificando…';
+  try{
+    const res=await ArchivitoPreservation.verifyLibraryIntegrity(records);
+    if(res.ok){
+      const miss=res.missingCount?` · ${res.missingCount} pendiente(s)`:'';
+      lastIntegrity={summary:`OK (${res.verifiedCount})`,detail:`Verificación completada sin inconsistencias: ${res.verifiedCount} imagen(es) coinciden con su SHA-256 persistido${miss}.`};
+      tell(lastIntegrity.detail);
+    }else{
+      const sample=res.mismatches.slice(0,3).map(m=>`${m.title} (hoja ${m.pageIndex+1}, ${m.side})`).join(', ');
+      lastIntegrity={summary:`${res.mismatches.length} error(es)`,detail:`Se detectaron ${res.mismatches.length} inconsistencia(s) SHA-256: ${sample}.`};
+      tell(lastIntegrity.detail,true);
+    }
+    render();
+  }catch(err){tell('No se pudo verificar integridad: '+err.message,true);}
+  finally{btn.disabled=false;btn.textContent='Verificar SHA-256 ahora';}
+}
+async function backfillMissingHashes(){
+  const btn=$('#backfill-hashes');btn.disabled=true;btn.textContent='Calculando…';
+  try{
+    const pending=records.map(normalized).filter(ArchivitoPreservation.recordNeedsHashBackfill);
+    if(!pending.length){tell('Todos los recuerdos ya tienen sus hashes SHA-256 guardados.');return;}
+    const updated=await Promise.all(pending.map(rec=>ArchivitoPreservation.stampRecordHashes(rec)));
+    await atomicPut(updated);await refresh();
+    tell(`Se calcularon y guardaron los hashes SHA-256 de ${updated.length} recuerdo(s) sin modificar sus fotografías.`);
+  }catch(err){tell('No se pudieron calcular los hashes: '+err.message,true);}
+  finally{btn.disabled=false;}
+}
+$('#view-source').onclick=()=>{viewerUseDerived=!viewerUseDerived;renderPage();};
+$('#open-three').onclick=()=>{
+  if(!current||current.demo){return;}
+  const dest=new URL('./visor-3d.html',location.href);
+  dest.searchParams.set('recuerdo',current.id);
+  dest.searchParams.set('hoja',String(currentPage));
+  location.assign(dest.href);
+};
+$('#viewer-close').onclick=closeViewer;
+$('#show-front').onclick=()=>frontBack('front');
+$('#show-back').onclick=()=>frontBack('back');
+$('#reset').onclick=()=>setView();
+$('#zoom-in').onclick=()=>zoom(1.18);
+$('#zoom-out').onclick=()=>zoom(1/1.18);
+$('#reading').onclick=()=>{
+  if(!current){return;}
+  reading=!reading;
+  $('#stage').classList.toggle('reading',reading);
+  $('#paper').classList.toggle('reading',reading);
+  $('#reading').textContent=reading?'Modo explorar':'Modo lectura';
+  if(reading){angle.x=0;angle.y=0;setPaper();}
+};
+$('#prev-page').onclick=()=>{if(current&&currentPage>0){currentPage--;renderPage();}};
+$('#next-page').onclick=()=>{if(current&&currentPage+1<current.pages.length){currentPage++;renderPage();}};
+window.addEventListener('resize',()=>{if(current){fitPaper(Number.parseFloat($('#paper').style.aspectRatio)||.74);}});
+$('#stage').addEventListener('pointerdown',e=>{
+  if(!current||reading){return;}
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+  $('#stage').setPointerCapture(e.pointerId);
+});
+$('#stage').addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id){return;}
+  angle.y+=(e.clientX-drag.x)*.55;
+  angle.x-=(e.clientY-drag.y)*.55;
+  drag.x=e.clientX;drag.y=e.clientY;
+  setPaper();
+});
+['pointerup','pointercancel','lostpointercapture'].forEach(name=>$('#stage').addEventListener(name,()=>{drag=null;}));
+$('#stage').addEventListener('wheel',e=>{
+  if(!current){return;}
+  e.preventDefault();
+  zoom(e.deltaY<0?1.1:1/1.1);
+},{passive:false});
+$('#stage').addEventListener('dblclick',()=>{
+  if(current&&!reading){frontBack(Math.cos(angle.y*Math.PI/180)>0?'back':'front');}
+});
+document.addEventListener('keydown',e=>{
+  if(current){
+    if(e.key==='Escape'){closeViewer();}
+    if(e.key==='ArrowRight'&&currentPage+1<current.pages.length){currentPage++;renderPage();}
+    if(e.key==='ArrowLeft'&&currentPage>0){currentPage--;renderPage();}
+  }else if(!$('#editor-wrap').classList.contains('hidden')&&e.key==='Escape'){
+    closeEditor();
+  }
+});
+$('#viewer-fav').onclick=async()=>{
+  if(!current||current.demo||ArchivitoPreservation.isTrashed(current)){return;}
+  const changed={...current,favorite:!current.favorite,updatedAt:new Date().toISOString()};
+  delete changed.demo;
+  await put(changed);
+  current.favorite=changed.favorite;
+  $('#viewer-fav').textContent=changed.favorite?'♥ Favorito':'♡ Favorito';
+  await refresh();
+};
+function openCaptureForSide(side){
+  if(!current||current.demo||ArchivitoPreservation.isTrashed(current)){return;}
+  const p=current.pages[currentPage];
+  if(!p){return;}
+  const dest=new URL('./digitalizar.html',location.href);
+  dest.searchParams.set('recuerdo',current.id);
+  dest.searchParams.set('hoja',p.id);
+  dest.searchParams.set('cara',side);
+  location.assign(dest.href);
+}
+$('#capture-front').onclick=()=>openCaptureForSide('front');
+$('#capture-back').onclick=()=>openCaptureForSide('back');
+$('#edit-record').onclick=()=>{
+  if(!current||current.demo||ArchivitoPreservation.isTrashed(current)){return;}
+  const r=current;closeViewer();initEditor(r);
+};
+$('#delete-record').onclick=()=>{if(!current||current.demo){return;}void moveRecordToTrash(current);};
+$('#viewer-restore').onclick=()=>{if(!current||current.demo){return;}void restoreRecordById(current.id);};
+$('#viewer-purge').onclick=()=>{if(!current||current.demo){return;}void purgeRecord(current);};
+$('#empty-trash').onclick=()=>{void emptyTrash();};
+$('#run-integrity-check').onclick=()=>{void runIntegrityCheck();};
+$('#backfill-hashes').onclick=()=>{void backfillMissingHashes();};
+function demoCopy(back,second){
+  if(second){return {text:'Hay días que merecen repetirse',sub:'Y hay palabras que viajan con nosotros.'};}
+  if(back){return {text:'Lo importante siempre vuelve',sub:'Gracias por estar en mi historia.'};}
+  return {text:'Un recuerdo entre nosotros',sub:'Las palabras pueden quedarse para siempre.'};
+}
+function demoBlob(back=false,second=false){
+  const {text,sub}=demoCopy(back,second);
+  const lines=Array.from({length:12},(_,i)=>`<line x1="99" y1="${300+i*43}" x2="625" y2="${300+i*43}" stroke="#cbb89e" opacity=".7"/>`).join('');
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="720" height="970" viewBox="0 0 720 970"><rect width="720" height="970" fill="#f0dec0"/><path d="M75 65H645V905H75Z" fill="none" stroke="#bba080" stroke-width="2"/><path d="M365 10v950" stroke="#e2c8a6" stroke-width="3" opacity=".4"/>${lines}<g fill="#66513f" font-family="Georgia,serif" font-style="italic"><text x="100" y="145" font-size="32">${text}</text><text x="100" y="225" font-size="23">${sub}</text><text x="100" y="850" font-size="23">Con cariño, una carta de prueba.</text></g></svg>`;
+  return new Blob([svg],{type:'image/svg+xml'});
+}
 $('#demo').onclick=()=>openViewer({id:'demo',title:'Carta de demostración',kind:'letter',date:'2026-11-22',tags:['ejemplo','recuerdos'],note:'Una carta inventada para probar el visor. No se guarda y no contiene fotografías personales.',pages:[{id:'one',front:demoBlob(),back:demoBlob(true)},{id:'two',front:demoBlob(false,true),back:demoBlob(true,true)}]},true);
 async function blobToData(blob){return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(reader.error);reader.onload=()=>resolve(reader.result);reader.readAsDataURL(blob);});}
-function dataToBlob(uri){if(typeof uri!=='string'||!/^data:image\/(jpeg|png|webp|gif);base64,/i.test(uri))throw Error('Imagen no admitida en el respaldo');const comma=uri.indexOf(','),type=uri.slice(5,uri.indexOf(';')),base=uri.slice(comma+1);const raw=atob(base),buf=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)buf[i]=raw.charCodeAt(i);return new Blob([buf],{type});}
+function dataToBlob(uri){
+  if(typeof uri!=='string'||!/^data:image\/(jpeg|png|webp|gif);base64,/i.test(uri)){
+    throw new Error('Imagen no admitida en el respaldo');
+  }
+  const comma=uri.indexOf(','),type=uri.slice(5,uri.indexOf(';')),base=uri.slice(comma+1);
+  const raw=atob(base),buf=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++){buf[i]=raw.codePointAt(i);}
+  return new Blob([buf],{type});
+}
 function downloadBlob(blob,name){const url=objectUrl(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000);}
-$('#backup-export').onclick=async()=>{const btn=$('#backup-export');btn.disabled=true;btn.textContent='Preparando…';try{const out=[];for(const source of records)out.push(await ArchivitoArchiveV3.encode(source,blobToData));const data={format:ArchivitoArchiveV3.FORMAT,version:3,exportedAt:new Date().toISOString(),records:out};downloadBlob(new Blob([JSON.stringify(data)],{type:'application/json'}),'nuestro-archivo-'+new Date().toISOString().slice(0,10)+'-v3.json');tell('Se generó el respaldo v3 de '+out.length+' recuerdos, con originales y derivados. NO está cifrado.');}catch(e){tell('Error al exportar: '+e.message,true);}finally{btn.disabled=false;btn.textContent='Exportar respaldo';}};
-function atomicPut(items){return new Promise((resolve,reject)=>{const tr=db.transaction(STORE,'readwrite');const store=tr.objectStore(STORE);tr.oncomplete=()=>resolve();tr.onerror=()=>reject(tr.error);tr.onabort=()=>reject(tr.error||Error('Importación abortada'));try{for(const item of items)store.put(ArchivitoLocalGeneration.stamp(item));}catch(e){tr.abort();reject(e);}});}
-$('#backup-import').onclick=()=>$('#backup-file').click();$('#backup-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>300*1024*1024)throw new Error('Respaldo demasiado grande para importar en una sola operación.');const {format,records:items}=ArchivitoArchiveV3.validateBackup(JSON.parse(await file.text()));const decoded=[];for(const item of items)decoded.push(await ArchivitoArchiveV3.decode(item,format,dataToBlob,validateImage,thumbnail));const plan=ArchivitoBackupPlan.classifyImport(records,decoded);const conflictText=plan.conflictCount?` ${plan.conflictCount} ID(s) ya existen y serán reemplazados (${plan.conflicts.slice(0,3).map(c=>c.incomingTitle).join(', ')}).`:' Sin conflictos con recuerdos existentes.';if(!confirm(`¿Importar ${plan.totalIncoming} recuerdos (${plan.newCount} nuevos, ~${ArchivitoBackupPlan.formatBytes(plan.estimatedBytes)})?${conflictText}`))return;await atomicPut(decoded);await refresh();tell('Se importaron '+decoded.length+' recuerdos. La importación es atómica; hacé una copia de respaldo.');}catch(error){console.error(error);tell('No se pudo importar el respaldo: '+error.message+'. No se realizaron escrituras si falló la validación.',true);}finally{e.target.value='';}};
+$('#backup-export').onclick=async()=>{
+  const btn=$('#backup-export');btn.disabled=true;btn.textContent='Preparando…';
+  try{
+    const out=await Promise.all(records.map(source=>ArchivitoArchiveV3.encode(source,blobToData)));
+    const data={format:ArchivitoArchiveV3.FORMAT,version:3,exportedAt:new Date().toISOString(),records:out};
+    downloadBlob(new Blob([JSON.stringify(data)],{type:'application/json'}),'nuestro-archivo-'+new Date().toISOString().slice(0,10)+'-v3.json');
+    tell('Se generó el respaldo v3 de '+out.length+' recuerdos, con originales y derivados. NO está cifrado.');
+  }catch(e){tell('Error al exportar: '+e.message,true);}
+  finally{btn.disabled=false;btn.textContent='Exportar respaldo';}
+};
+function atomicPut(items){
+  return new Promise((resolve,reject)=>{
+    const tr=db.transaction(STORE,'readwrite');const store=tr.objectStore(STORE);
+    tr.oncomplete=()=>resolve();tr.onerror=()=>reject(tr.error);
+    tr.onabort=()=>reject(tr.error||new Error('Importación abortada'));
+    try{for(const item of items){store.put(ArchivitoLocalGeneration.stamp(item));}}
+    catch(e){tr.abort();reject(e);}
+  });
+}
+$('#backup-import').onclick=()=>$('#backup-file').click();
+$('#backup-file').onchange=async e=>{
+  const file=e.target.files[0];
+  if(!file){return;}
+  try{
+    if(file.size>300*1024*1024){throw new Error('Respaldo demasiado grande para importar en una sola operación.');}
+    const {format,records:items}=ArchivitoArchiveV3.validateBackup(JSON.parse(await file.text()));
+    const decoded=await Promise.all(items.map(async item=>{
+      const rec=await ArchivitoArchiveV3.decode(item,format,dataToBlob,validateImage,thumbnail);
+      return ArchivitoPreservation.stampRecordHashes(rec);
+    }));
+    const plan=ArchivitoBackupPlan.classifyImport(records,decoded);
+    const conflictText=plan.conflictCount?` ${plan.conflictCount} ID(s) ya existen y serán reemplazados (${plan.conflicts.slice(0,3).map(c=>c.incomingTitle).join(', ')}).`:' Sin conflictos con recuerdos existentes.';
+    if(!confirm(`¿Importar ${plan.totalIncoming} recuerdos (${plan.newCount} nuevos, ~${ArchivitoBackupPlan.formatBytes(plan.estimatedBytes)})?${conflictText}`)){return;}
+    await atomicPut(decoded);await refresh();
+    tell('Se importaron '+decoded.length+' recuerdos con huella SHA-256. La importación es atómica; hacé una copia de respaldo.');
+  }catch(error){console.error(error);tell('No se pudo importar el respaldo: '+error.message+'. No se realizaron escrituras si falló la validación.',true);}
+  finally{e.target.value='';}
+};
 $('#storage-persist').onclick=async()=>{if(!navigator.storage?.persist){tell('Este navegador no ofrece la solicitud de almacenamiento persistente.',true);return;}try{const granted=await navigator.storage.persist();void refreshStorageSummary();tell(granted?'Persistencia concedida por el navegador. Aun así, mantené respaldos.':'El navegador no concedió persistencia. Conservá respaldos en otro lugar.');}catch{tell('No se pudo solicitar persistencia.',true);}};
-(async()=>{try{db=await dbOpen();await refresh();const query=new URLSearchParams(location.search);const recordId=query.get('recuerdo');if(recordId){const selected=records.find(r=>r.id===recordId);if(selected){openViewer(selected);const index=Number(query.get('hoja')||0);if(Number.isInteger(index)&&index>=0&&index<current.pages.length){currentPage=index;renderPage();}}}}catch(e){console.error(e);tell('No se pudo abrir el almacenamiento local. Usá Chrome o Edge actualizado y, preferentemente, localhost.',true);$('#add-record').disabled=true;$('#empty-add').disabled=true;}})();
+(async()=>{try{db=await dbOpen();await refresh();const query=new URLSearchParams(location.search);const recordId=query.get('recuerdo');if(recordId){const selected=records.find(r=>r.id===recordId);if(selected){const index=Number(query.get('hoja')||0);openViewer(selected,false,Number.isInteger(index)?index:0);}}}catch(e){console.error(e);tell('No se pudo abrir el almacenamiento local. Usá Chrome o Edge actualizado y, preferentemente, localhost.',true);$('#add-record').disabled=true;$('#empty-add').disabled=true;}})();
 </script>
 </body></html>

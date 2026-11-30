@@ -6,9 +6,19 @@
   const FORMAT = "nuestro-archivo-v3";
   const COPY_FIELDS = ["id","kind","title","date","from","to","note","tags",
     "favorite","createdAt","updatedAt"];
+  const HEX64 = /^[0-9a-f]{64}$/;
+  function shaOrNull(value) {
+    return typeof value === "string" && HEX64.test(value) ? value : null;
+  }
+  function deletedAtOrNull(value) {
+    return typeof value === "string" && value.length >= 10 && value.length <= 40 &&
+      Number.isFinite(Date.parse(value)) ? value : null;
+  }
   function copyMeta(record) {
     const result = {};
     for (const key of COPY_FIELDS) if (record[key] !== undefined) result[key] = record[key];
+    const deletedAt = deletedAtOrNull(record.deletedAt);
+    if (deletedAt) result.deletedAt = deletedAt;
     return result;
   }
   function asPage(page, i) {
@@ -21,14 +31,18 @@
       frontDerived: page.frontDerived || null,
       backDerived: page.backDerived || null,
       frontCrop: page.frontCrop || null,
-      backCrop: page.backCrop || null
+      backCrop: page.backCrop || null,
+      frontSha256: shaOrNull(page.frontSha256),
+      backSha256: shaOrNull(page.backSha256),
+      frontDerivedSha256: shaOrNull(page.frontDerivedSha256),
+      backDerivedSha256: shaOrNull(page.backDerivedSha256)
     };
   }
   function normalize(record) {
     const pages = Array.isArray(record.pages) && record.pages.length
       ? record.pages.map(asPage)
       : [asPage({id:"legacy",front:record.front,back:record.back,thumb:record.thumb},0)];
-    return {...record,schemaVersion:record.schemaVersion>=3?3:2,pages};
+    return {...record,schemaVersion:record.schemaVersion>=3?3:2,deletedAt:deletedAtOrNull(record.deletedAt),pages};
   }
   async function encode(record, blobToDataURL) {
     const normalized=normalize(record);
@@ -71,6 +85,7 @@
         front,back,frontDerived,backDerived,
         frontCrop:format===FORMAT&&frontDerived?(p.frontCrop||null):null,
         backCrop:format===FORMAT&&backDerived?(p.backCrop||null):null,
+        frontSha256:null,backSha256:null,frontDerivedSha256:null,backDerivedSha256:null,
         thumb
       });
     }
@@ -82,7 +97,8 @@
       date:boundedText(item.date,10),from:boundedText(item.from),
       to:boundedText(item.to),note:boundedText(item.note,4000),
       tags:Array.isArray(item.tags)?item.tags.slice(0,15).map(x=>boundedText(x,60)):[],
-      favorite:!!item.favorite,createdAt:item.createdAt||now,updatedAt:now,
+      favorite:!!item.favorite,deletedAt:format===FORMAT?deletedAtOrNull(item.deletedAt):null,
+      createdAt:item.createdAt||now,updatedAt:now,
       pages,front:pages[0].front,back:pages[0].back,thumb:pages[0].thumb
     };
   }

@@ -206,7 +206,11 @@
       const records = await readRecordsIfPresent();
       const pages = records.reduce((sum, r) => sum + (Array.isArray(r.pages) && r.pages.length ? r.pages.length : 1), 0);
       const bytes = records.reduce((sum, r) => sum + PLAN.estimateRecordBytes(r), 0);
-      $("#diag-collection").textContent = `${records.length} recuerdos · ${pages} hojas (~${PLAN.formatBytes(bytes)})`;
+      const trashedCount = typeof ArchivitoPreservation === "object"
+        ? ArchivitoPreservation.partitionByTrash(records).trashed.length
+        : 0;
+      const trashNote = trashedCount > 0 ? ` (${trashedCount} en papelera)` : "";
+      $("#diag-collection").textContent = `${records.length} recuerdos · ${pages} hojas${trashNote} (~${PLAN.formatBytes(bytes)})`;
 
       const state = await inspectStorage(0);
       $("#diag-quota").textContent = state.hasQuota
@@ -315,7 +319,10 @@
       if (ids.has(record.id)) throw new Error("El respaldo contiene IDs duplicados.");
       ids.add(record.id);
       await CRYPTO.verifyManifest(record, payload.manifest[i]);
-      restored.push(record);
+      const withHashes = typeof ArchivitoPreservation === "object"
+        ? ArchivitoPreservation.applyVerifiedManifestHashes(record, payload.manifest[i])
+        : record;
+      restored.push(withHashes);
     }
     return restored;
   }
