@@ -2,15 +2,16 @@
 
 - **Proyecto:** `leandrito369/archivito`
 - **Organización SonarCloud:** `leandrolobayan` (`projectKey: leandrito369_archivito`)
-- **Línea base de referencia:** `main` — `5dacb047eeccdea1f4422b459cc36a0b26ea2030`
-- **Fecha de adopción:** 30/11/2026
+- **Línea base inicial (pre-migración):** `main` — `5dacb047eeccdea1f4422b459cc36a0b26ea2030`
+- **Línea base definitiva post-0.4B (CI + LCOV):** `main` — `90ec57b89ae2aaf17ecf49dac8fb1d0540300847` (análisis SonarCloud `1599a6bc-97af-42db-8d55-8c7923ee9cd3`)
+- **Fecha de actualización:** 30/11/2026
 - **Naturaleza:** mantenimiento correctivo, preventivo y mejora de calidad interna (sin nuevas funcionalidades de negocio).
 
 ---
 
 ## 1. Objetivo general
 
-Reducir la deuda técnica acumulada durante el desarrollo y la consolidación de Archivito, establecer mecanismos confiables y reproducibles de medición de calidad (análisis estático + cobertura real en CI), y garantizar que las futuras funcionalidades del roadmap (`0.4B` complemento, `0.5A`, `0.5B`) se construyan sobre una arquitectura mantenible, segura y verificable.
+Reducir la deuda técnica acumulada durante el desarrollo y la consolidación de Archivito, establecer mecanismos confiables y reproducibles de medición de calidad (análisis estático + cobertura real en CI), y garantizar que las futuras funcionalidades del roadmap (`0.5A`, `0.5B` y `1.0`) se construyan sobre una arquitectura mantenible, segura y verificable.
 
 > **Alcance estricto:** `QA-01` no incorpora nuevas funcionalidades de producto ni modifica los contratos funcionales o de seguridad ya certificados.
 
@@ -18,88 +19,52 @@ Reducir la deuda técnica acumulada durante el desarrollo y la consolidación de
 
 ## 2. Invariantes no negociables
 
-1. **Sin atajos cosméticos:** prohibido resolver incidencias mediante `NOSONAR`, exclusiones amplias de código productivo, desactivación de reglas o aceptación masiva de deuda sin justificación técnica individual.
+1. **Sin atajos cosméticos:** prohibido resolver incidencias mediante `NOSONAR`, exclusiones amplias de código productivo, desactivación de reglas, rebaja de umbrales del Quality Gate o aceptación masiva de deuda sin justificación técnica individual.
 2. **Integridad de recuerdos:** ninguna refactorización puede alterar los bytes originales de las fotografías, romper la apertura de recuerdos existentes ni introducir migraciones destructivas de IndexedDB.
-3. **Gate remoto y despliegues intactos:** no desplegar ni modificar Supabase Hosted ni Cloudflare Pages durante `QA-01`; el gate de sincronización remota permanece `hard-closed`.
+3. **Gate remoto y despliegues intactos:** no desplegar ni modificar Supabase Hosted ni Cloudflare durante `QA-01` (despliegues automáticos de Cloudflare verificados desactivados sobre `main` desde `90ec57b`); el gate de sincronización remota permanece `hard-closed`.
 4. **Contrato SQL `E.5.6` protegido:** no modificar `docs/sql/cloud_03_5c3b2a_closed_rpc.sql` por cosmética de estilo (`plsql:S1192`), dado que las pruebas de certificación `E.5.6` verifican el hash MD5 exacto de `prosrc` (`2ba9746fdc9d7ae955832f7c07bf1ead`).
 5. **Privacidad y secretos:** jamás versionar fotos privadas, respaldos, correos, UIDs reales ni `SONAR_TOKEN`; nunca exponer secretos en logs ni en código del cliente.
 6. **Gobernanza de ramas:** ningún PR se fusiona en `main` sin aprobación explícita.
 
 ---
 
-## 3. Situación de partida verificada en `main` (`5dacb047`)
+## 3. Línea base verificada en `main` (`90ec57b` — incluye `0.4B` completo)
 
-| Indicador | Referencia histórica (PR #62) | Línea base verificada en `main` (`5dacb047`) |
+| Indicador | Pre-migración (`5dacb047`, Automático) | Post-migración + `0.4B` (`90ec57b`, CI + LCOV) |
 | --- | --- | --- |
-| Método de análisis SonarCloud | Análisis automático | Análisis automático (`sonar.autoscan.enabled=true`) |
-| Quality Gate (`Sonar way`) | — | **ERROR** (`new_security_rating = 3` vs umbral `<= 1`) |
-| Incidencias abiertas totales | 244 | **272** (210 en código/config + 62 en `tests/` mal indexado como `FIL`) |
-| Vulnerabilidades | — | **4** (`3` en `.github/workflows/browser-smoke.yml`, `1` en `app/digitalizar.html`) |
-| Bugs | — | **9** (`8` `css:S4649` + `1` `Web:InputWithoutLabelCheck` en `app/index.html`) |
-| Code Smells | — | **259** |
-| Security Hotspots | — | **0** |
-| Cobertura reportada en SonarCloud | 0,0 % | No reportada (**0,0 %**) |
-| Duplicación global | — | **1,3 %** (2 bloques duplicados) |
-| Tamaño y complejidad | — | 8.793 NCLOC / 2.513 complejidad / 1.682 complejidad cognitiva |
-| Pruebas E2E de navegador | 27/27 aprobadas | 27/27 aprobadas (Chromium + Firefox) |
-| Gate de sincronización remoto | Hard-closed | Hard-closed |
-
-> **Nota sobre PR #66 (`0.4B` complemento):** el PR #66 (`feat/04b-sha256-duplicados-y-papelera`) se encuentra abierto y en verde con 0 incidencias nuevas en SonarCloud, a la espera de decisión explícita de fusión. `QA-01.0` se desarrolla sobre una rama limpia desde `main` (`5dacb047`) para no acoplar la migración de CI a cambios de producto.
+| Método de análisis SonarCloud | Análisis automático (`autoscan=true`) | **CI con `SONAR_TOKEN`** (`sonarcloud.yml`, `autoscan=false`) |
+| Quality Gate (`Sonar way`) | `ERROR` (`new_security_rating = 3`) | `OK` en New Code (`93,3 %` cob., `0` issues); **Overall Security/Reliability siguen en `C`** |
+| Incidencias abiertas totales | 272 _(62 en `tests/` mal indexado como `FIL`)_ | **216** (`-55` por reclasificación `FIL→UTS`, `-1` fix real `Web:S5255` en PR #66) |
+| Vulnerabilidades (`security_rating`) | 4 (`C / 3.0`) | **4** (`C / 3.0`) — `.github/workflows/browser-smoke.yml` (3) y `app/digitalizar.html:277` (1) |
+| Bugs (`reliability_rating`) | 9 (`C / 3.0`) | **9** (`C / 3.0`) — `app/index.html:9` (8) y `app/index.html:44` (1) |
+| Code Smells (`sqale_rating`) | 259 (`A / 1.0`) | **203** (`A / 1.0` · `sqale_index = 1.160 min`) |
+| Security Hotspots | 0 | **0** |
+| Cobertura global / líneas / ramas | No reportada (`0,0 %`) | **`78,5 %`** (`78,0 %` líneas · `79,5 %` ramas · `93,3 %` New Code) |
+| Duplicación global | 1,3 % (2 bloques) | **2,1 %** (2 bloques SQL en `docs/sql/`; `0,0 %` en JS/TS/HTML/CSS/Py) |
+| Archivos indexados (`FIL` / `UTS`) | `100 FIL` / `0 UTS` | **`60 FIL` / `47 UTS`** |
+| Pruebas E2E de navegador (`main`) | 27/27 aprobadas | **PASS** (Chromium + Firefox, incluye `tests/test_preservation_trash.py`) |
+| Gate remoto / Cloudflare auto-deploy | Hard-closed / Activo | **Hard-closed / Desactivado en `main`** |
 
 ---
 
-## 4. Estructura reorganizada de cortes (`QA-01.0` → `QA-01.6`)
-
-La incorporación de **`QA-01.0`** adelanta la migración de SonarCloud a análisis basado en CI (`SONAR_TOKEN`) e instrumentación inicial de cobertura JavaScript LCOV, de modo que todo el saneamiento posterior se mida de forma reproducible y trazable contra cada SHA.
+## 4. Estructura y estado de cortes (`QA-01.0` → `QA-01.6`)
 
 | Corte | Prioridad | Responsabilidad principal | Estado |
 | --- | --- | --- | --- |
-| **`QA-01.0`** | P0 — Habilitante | Migrar SonarCloud de Análisis Automático a CI (`SONAR_TOKEN`), versionar `sonar-project.properties` e instrumentar cobertura JS LCOV inicial. | **Validado en PR #67** (`Quality Gate OK`, `95,5 %` `new_coverage`; pendiente fusión a `main` para `QA-01.0I`–`0J`) |
-| **`QA-01.1`** | P0 — Bloqueante | Diagnóstico e inventario completo de deuda técnica sobre el análisis CI estabilizado, clasificación por riesgo/módulo y matriz de trazabilidad. | Pendiente de cierre de `QA-01.0` |
-| **`QA-01.2`** | P0 — Crítico | Corrección de vulnerabilidades (`browser-smoke.yml`, `app/digitalizar.html`), bugs (`app/index.html`), permisos de workflows y fiabilidad de almacenamiento/OAuth. | Pendiente |
-| **`QA-01.3`** | P1 — Alto | Reducción de complejidad cognitiva (`S3776` en `app/sync-*.mjs`, `supabase/functions/...`) y modularización de páginas extensas (`index.html`, `digitalizar.html`). | Pendiente |
-| **`QA-01.4`** | P1 — Medio | Reducción de duplicación (`1,3 %`), limpieza de patrones obsoletos (`S2681`, `S7723`, `S9382`) y tratamiento documentado del perfil SQL sin romper `E.5.6`. | Pendiente |
-| **`QA-01.5`** | P1 — Alto | Ampliación de cobertura real de pruebas (módulos JS no cubiertos en `app/`, pruebas Python/SQL con reporte de cobertura y verificación de regresiones). | Pendiente |
-| **`QA-01.6`** | P1 — Cierre | Certificación integral en `main`, Quality Gate en `PASS` estable y gobernanza preventiva para el roadmap `0.5A` / `0.5B`. | Pendiente |
+| **`QA-01.0`** | P0 — Habilitante | Migrar SonarCloud de Análisis Automático a CI (`SONAR_TOKEN`), versionar `sonar-project.properties` e instrumentar cobertura JS LCOV inicial. | **Cerrado (`2026-11-30`)** — PR #67 en `main` (`eb7b490`) y verificado en `90ec57b` *(exclusivamente infraestructura de medición)* |
+| **`QA-01.1`** | P0 — Bloqueante | Diagnóstico e inventario exhaustivo paginado de `main` (`90ec57b`), auditoría de SonarCloud y matriz de trazabilidad. | **Completado en PR documental independiente** (`QA_01_1_DIAGNOSTICO.md`, `INVENTARIO_SONARCLOUD.csv`, `MATRIZ_DEUDA_TECNICA.md`) |
+| **`QA-01.2`** | P0 — Crítico | Corrección de las **4 vulnerabilidades** y **9 bugs** confirmados (`browser-smoke.yml`, `app/digitalizar.html:277`, `app/index.html:9,44`) para llevar Overall Security y Reliability a **`A`**. | **Siguiente corte (pendiente de autorización)** |
+| **`QA-01.3`** | P1 — Alto | Reducción de las **14 alertas `S3776`** (complejidad cognitiva hasta `54`), **4 `S3358`** y **1 `S1788`** en `app/sync-*.mjs`, `supabase/functions/...` y `app/digitalizar.html`. | Pendiente |
+| **`QA-01.4`** | P1 — Medio | Saneamiento de los **184 code smells** restantes (`S2681`, `S7723`, `S9382`, `Web:S6819`, `python:S9073`, etc.) y gobierno de los 25 `plsql:S1192` respetando el MD5 `E.5.6`. | Pendiente |
+| **`QA-01.5`** | P1 — Alto | Cobertura real `>= 80 %` en módulos JS/TS hoy en `0 %` y evaluación controlada de `sonar.javascript.detectBundles=false` (11 archivos `app/*.js`). | Pendiente |
+| **`QA-01.6`** | P1 — Cierre | Certificación integral en `main`, Overall `A/A/A`, Quality Gate `PASS` y reactivación controlada del roadmap `0.5A` / `0.5B`. | Pendiente |
 
 ---
 
-## 5. Detalle operativo de los cortes
+## 5. Entregables vigentes de `QA-01`
 
-### `QA-01.0` — Migración de SonarCloud a CI (`SONAR_TOKEN`)
-
-- **Documentación y runbook:** [QA_01_0_MIGRACION_SONARCLOUD.md](./QA_01_0_MIGRACION_SONARCLOUD.md)
-- **Línea base cuantitativa:** [LINEA_BASE_CALIDAD.md](./LINEA_BASE_CALIDAD.md)
-- **Entregables de repositorio:** `sonar-project.properties`, `.github/workflows/sonarcloud.yml`, `scripts/coverage/`, `tests/test_coverage_lcov.mjs`, `package.json`, `docs/qa/*.md`.
-- **Criterio de cierre:** primer análisis CI exitoso con importación LCOV real, comparación documentada antes/después sin pérdidas ocultas de alcance y confirmación de ausencia de conflicto con Análisis Automático.
-
-### `QA-01.1` — Diagnóstico e inventario de deuda técnica
-
-- **Subcortes:** `QA-01.1A` (inventario Overall + New Code en CI), `QA-01.1B` (clasificación por regla/severidad/archivo/lenguaje/categoría), `QA-01.1C` (mapa de módulos críticos), `QA-01.1D` (auditoría de perfiles y Quality Gate), `QA-01.1E` (línea base de cobertura, duplicación y complejidad), `QA-01.1F` (backlog priorizado y matriz de trazabilidad).
-- **Entregables previstos:** `docs/qa/QA_01_1_DIAGNOSTICO.md`, `docs/qa/INVENTARIO_SONARCLOUD.csv`, `docs/qa/MATRIZ_DEUDA_TECNICA.md`.
-
-### `QA-01.2` — Seguridad y fiabilidad
-
-- Precedencia absoluta sobre mejoras estéticas.
-- Foco inicial verificado en `main`:
-  - `githubactions:S8541`, `githubactions:S8543`, `githubactions:S8544` en `.github/workflows/browser-smoke.yml` + fijación por SHA completo de todas las GitHub Actions en los workflows existentes.
-  - `javascript:S2245` (`Math.random()`) en `app/digitalizar.html:270`.
-  - 8 bugs `css:S4649` y 1 bug de accesibilidad `Web:InputWithoutLabelCheck` en `app/index.html`.
-
-### `QA-01.3` — Complejidad y mantenibilidad
-
-- Reducir las 16 alertas de complejidad cognitiva (`javascript:S3776` × 15 + `typescript:S3776` × 1) concentradas en `app/sync-*.mjs` y `supabase/functions/archivito-sync-incremental/index.ts`.
-- Extraer lógica inline extensa de `app/index.html` y `app/digitalizar.html` con pruebas de regresión E2E (Chromium + Firefox) en cada paso.
-
-### `QA-01.4` — Duplicación y código innecesario
-
-- Sanear code smells sistemáticos (`javascript:S2681`, `S7723`, `S9382`, `S6582`, `S3358`, `Web:S6819`, `python:S9073`) preservando contratos públicos y sin alterar el hash SQL certificado por `E.5.6`.
-
-### `QA-01.5` — Cobertura real de pruebas
-
-- Extender la cobertura real medida hacia los módulos del producto en `app/` hoy ejercitados solo vía E2E (`archive-v3.js`, `backup-v4.js`, `capture-existing.js`, `crypto-v4.js`, `visor-3d-data.js`, `auth-return.js`, `local-generation.js`) y evaluar integración de cobertura Python cuando aporte señal real sin acoplar Supabase al pipeline liviano.
-
-### `QA-01.6` — Certificación integral y gobernanza
-
-- Verificación completa: `sonarcloud.yml`, `pages-build.yml`, `browser-smoke.yml` (Chromium + Firefox) y workflows de certificación incremental en verde.
-- Quality Gate en `PASS` sobre `main`, reporte final de cierre y reactivación controlada del roadmap funcional (`0.5A`, `0.5B`).
+- [QA_01_0_MIGRACION_SONARCLOUD.md](./QA_01_0_MIGRACION_SONARCLOUD.md) — auditoría, configuración CI, gestión `SONAR_TOKEN`, rollback y cierre de `QA-01.0`.
+- [LINEA_BASE_CALIDAD.md](./LINEA_BASE_CALIDAD.md) — evolución `5dacb047 → eb7b490 → 90ec57b`, reclasificación `FIL`/`UTS` y advertencias PL/SQL.
+- [QA_01_1_DIAGNOSTICO.md](./QA_01_1_DIAGNOSTICO.md) — diagnóstico completo de las 216 incidencias, vulnerabilidades, bugs, punto ciego `detectBundles` y dialecto PostgreSQL.
+- [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv) — inventario reproducible de las 216 incidencias abiertas en `90ec57b`.
+- [MATRIZ_DEUDA_TECNICA.md](./MATRIZ_DEUDA_TECNICA.md) — lotes `L1`–`L10`, prioridades, restricciones y pruebas de regresión requeridas.

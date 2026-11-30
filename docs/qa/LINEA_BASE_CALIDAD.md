@@ -1,137 +1,109 @@
-# Línea base de calidad — Archivito (`QA-01.0B` / `QA-01.0E`)
+# Línea base de calidad — Archivito (`QA-01.0` cerrado / `QA-01.1`)
 
-- **Commit de referencia (`main`):** `5dacb047eeccdea1f4422b459cc36a0b26ea2030`
 - **Organización / Proyecto SonarCloud:** `leandrolobayan` / `leandrito369_archivito`
-- **Análisis pre-migración capturado:** `84a3b920-5ccd-4e93-ae5e-70e4a4959840` (`2026-11-30T01:39:33+0000`, Análisis Automático)
-- **Propósito:** congelar una fotografía reproducible y exacta de la calidad antes de desactivar el Análisis Automático, y habilitar la comparación directa antes/después en `QA-01.0I`.
+- **Infraestructura de medición (`QA-01.0`):** **Cerrada y certificada** (análisis basado en CI con `SONAR_TOKEN`, `sonar-project.properties` y cobertura JS LCOV nativa en `.github/workflows/sonarcloud.yml`; `sonar.autoscan.enabled = false`).
+- **Línea base definitiva post-0.4B (`main`):** `90ec57b89ae2aaf17ecf49dac8fb1d0540300847` (`feat(0.4B): SHA-256 persistido, detector de duplicados y papelera recuperable (#66)`).
+- **Análisis SonarCloud de referencia:** `1599a6bc-97af-42db-8d55-8c7923ee9cd3` (`2026-11-30T13:59:32+0000`, workflow `46433986991`).
+
+> **Alcance del cierre de `QA-01.0`:** el cierre de `QA-01.0` certifica **exclusivamente la infraestructura reproducible de medición** (CI + LCOV + trazabilidad por SHA). **No** certifica saneamiento de la deuda histórica (`QA-01.2`–`QA-01.4`), donde persisten 4 vulnerabilidades y 9 bugs en Overall Code.
 
 ---
 
-## 1. Comparativa de métricas globales (Antes vs. Después de `QA-01.0`)
+## 1. Comparativa evolutiva de la línea base (`5dacb047` → `eb7b490` → `90ec57b`)
 
-| Métrica | Antes — Análisis Automático (`5dacb047`) | Después — CI + LCOV (`QA-01.0I`) |
-| --- | --- | --- |
-| Estado Quality Gate (`Sonar way`) | **ERROR** (`new_security_rating = 3`, umbral `<= 1`) | _Pendiente de `QA-01.0H`_ |
-| Incidencias abiertas totales | **272** (210 prod/config + 62 en `tests/`) | _Pendiente de `QA-01.0H`_ |
-| Vulnerabilidades | **4** (`security_rating = C / 3.0`) | _Pendiente de `QA-01.0H`_ |
-| Bugs | **9** (`reliability_rating = C / 3.0`) | _Pendiente de `QA-01.0H`_ |
-| Code Smells | **259** (`sqale_rating = A / 1.0`) | _Pendiente de `QA-01.0H`_ |
-| Security Hotspots | **0** | _Pendiente de `QA-01.0H`_ |
-| Cobertura reportada en SonarCloud | **No reportada (0,0 %)** | _Pendiente de `QA-01.0H`_ |
-| Duplicación global (`duplicated_lines_density`) | **1,3 %** (2 bloques duplicados) | _Pendiente de `QA-01.0H`_ |
-| Líneas de código (`ncloc`) | **8.793** (`py=3792; js=2687; plsql=1087; web=767; yaml=415; ts=45`) | _Pendiente de `QA-01.0H`_ |
-| Complejidad ciclomática / cognitiva | **2.513** / **1.682** | _Pendiente de `QA-01.0H`_ |
-| Archivos indexados (`FIL` / `UTS`) | **100 `FIL`** / **0 `UTS`** | _Esperado: ~58 `FIL` / ~45 `UTS`_ |
-
-> **Evidencia del primer análisis CI (`QA-01.0H`, PR #67 — run `46356758523`):**
-> - Quality Gate `Sonar way`: **`OK`** (`new_security_rating = A`, `new_reliability_rating = A`, `new_maintainability_rating = A`, `new_duplicated_lines_density = 0,0 %`, `new_security_hotspots_reviewed = 100,0 %`).
-> - Cobertura importada desde `coverage/lcov.info` (`31 ms`, 0 advertencias de rutas): **`95,5 %` de `new_coverage`** (`scripts/coverage/lcov-validator.mjs`: `99,06 %` sobre 244 líneas / 76 condiciones; `scripts/coverage/run-js-coverage.mjs`: `85,83 %` sobre 97 líneas / 23 condiciones; `tests/test_coverage_lcov.mjs` clasificado como `UTS` con `0` líneas a cubrir).
-> - La columna **Después — CI + LCOV (`QA-01.0I`)** sobre el árbol completo de `main` se completará inmediatamente tras fusionar el PR #67 y ejecutar el primer análisis `push` en `main`.
-
----
-
-## 2. Detalle del Quality Gate pre-migración (`main`)
-
-Período de New Code: `previous_version` desde `2026-11-22T19:20:07+0000`.
-
-| Condición | Umbral | Valor observado | Estado |
+| Indicador | Pre-migración — Automático (`5dacb047`) | Post-migración CI — Pre-PR #66 (`eb7b490`) | Definitiva CI + `0.4B` (`90ec57b`) |
 | --- | --- | --- | --- |
-| `new_security_rating` | `<= 1` (A) | `3` (C) | **ERROR** |
-| `new_reliability_rating` | `<= 1` (A) | `1` (A) | OK |
-| `new_maintainability_rating` | `<= 1` (A) | `1` (A) | OK |
-| `new_duplicated_lines_density` | `<= 3,0 %` | `1,5 %` | OK |
-| `new_security_hotspots_reviewed` | `>= 100 %` | `100,0 %` | OK |
-| `new_coverage` | `>= 80 %` | _Sin datos en Análisis Automático_ | N/A |
+| **Análisis SonarCloud ID** | `84a3b920-5ccd-4e93-ae5e-70e4a4959840` | `cb84ce9d-9142-4af0-9b5b-d744f9111157` | `1599a6bc-97af-42db-8d55-8c7923ee9cd3` |
+| **Workflow CI (`sonarcloud.yml`)** | N/A (Análisis Automático) | Run `46424774008` (`1m09s`) | Run `46433986991` (`1m16s`) |
+| **Workflows adicionales en `main`** | `pages-build` `46336175165`, `browser-smoke` `46336175176` | `pages-build` `46424773918`, `browser-smoke` `46424773990` | `pages-build` `46433987458` ✅, `browser-smoke` `46433987151` ✅ |
+| **Despliegue Cloudflare en `main`** | Activo (`Version 02a3c904...`) | Activo (`Version 563cb774...`) | **Desactivado** (`Workers Builds` no disparado; `Supabase Preview`: `skipped`) |
+| **Versión detectada (`projectVersion`)** | `not provided` | `0.3.1` (desde `package.json`) | `0.3.1` |
+| **Estado Quality Gate (`Sonar way`)** | **ERROR** (`new_security_rating = 3`) | **ERROR** (`new_security_rating = 3`, `new_coverage = 76,8 %`) | **OK** _(solo New Code desde `2026-11-30T01:39:33Z`; ver §3)_ |
+| **Cobertura global (`coverage`)** | No reportada (`0,0 %`) | **77,5 %** | **78,5 %** |
+| **Cobertura de líneas (`line_coverage`)** | No reportada | **76,4 %** (2.076 / 2.719; 643 sin cubrir) | **78,0 %** (2.492 / 3.196; 704 sin cubrir) |
+| **Cobertura de ramas (`branch_coverage`)** | No reportada | **79,7 %** (1.085 / 1.362; 277 sin cubrir) | **79,5 %** (1.212 / 1.525; 313 sin cubrir) |
+| **Cobertura código nuevo (`new_coverage`)** | Sin datos | **76,8 %** (umbral `>= 80 %`) | **93,3 %** (PR #67 + PR #66 combinados) |
+| **Incidencias abiertas totales** | **272** | **217** (`-55` por reclasificación `FIL → UTS`) | **216** (`-1` corrección real `Web:S5255` en PR #66) |
+| **Vulnerabilidades (`security_rating`)** | **4** (`C / 3.0`) | **4** (`C / 3.0`) | **4** (`C / 3.0`) |
+| **Bugs (`reliability_rating`)** | **9** (`C / 3.0`) | **9** (`C / 3.0`) | **9** (`C / 3.0`) |
+| **Code Smells (`sqale_rating` / deuda)** | **259** (`A / 1.0`) | **204** (`A / 1.0`) | **203** (`A / 1.0` · `sqale_index = 1.160 min` / `19h 20m`) |
+| **Security Hotspots** | **0** | **0** | **0** |
+| **Esfuerzo total de remediación (216)** | — | — | **1.363 min** (`22h 43m`: `1.160` smells + `190` vulns + `13` bugs) |
+| **Duplicación global** | **1,3 %** (2 bloques) | **2,4 %** (2 bloques) | **2,1 %** (2 bloques, `146` líneas — 100 % en SQL `docs/sql/`) |
+| **Líneas productivas (`ncloc`)** | 8.793 _(incluía `tests/` como `FIL`)_ | 3.982 | **4.582** (`js=1962; web=1365; plsql=754; yaml=456; ts=45`) |
+| **Complejidad ciclomática / cognitiva** | 2.513 / 1.682 _(incluía `tests/`)_ | 1.616 / 1.143 | **1.616 / 1.143** |
+| **Archivos indexados (`FIL` / `UTS`)** | **100 `FIL`** / **0 `UTS`** | **59 `FIL`** / **45 `UTS`** | **60 `FIL`** / **47 `UTS`** |
 
 ---
 
-## 3. Inventario crítico pre-migración (`4` Vulnerabilidades y `9` Bugs)
+## 2. Reclasificación `FIL` / `UTS` y justificación exacta de las 55 incidencias retiradas
 
-### 3.1 Vulnerabilidades abiertas (4) — Objetivo `QA-01.2`
+> **Regla de contabilidad estricta:** las **55 incidencias** que dejaron de aparecer entre `5dacb047` (`272`) y `eb7b490` (`217`) **NO se contabilizan como correcciones de código**.
 
-| Issue Key | Regla | Severidad | Archivo y línea | Descripción |
-| --- | --- | --- | --- | --- |
-| `AaIEs9gOzNNCcgBTX7TK` | `githubactions:S8541` | MAJOR | `.github/workflows/browser-smoke.yml:26` | `pip install` sin `--only-binary :all:` |
-| `AaIEs9gOzNNCcgBTX7TL` | `githubactions:S8544` | MAJOR | `.github/workflows/browser-smoke.yml:26` | Dependencias Python sin lock de versiones resueltas |
-| `AaIE5IkeMDFofecq4Q0e` | `githubactions:S8543` | MAJOR | `.github/workflows/browser-smoke.yml:32` | `npm install` sin lock estricto (`npm ci`) |
-| `AaIEtAyrOxTf-myh2C6y` | `javascript:S2245` | MAJOR | `app/digitalizar.html:270` | Uso de PRNG no criptográfico (`Math.random()`) |
-
-### 3.2 Bugs abiertos (9) — Objetivo `QA-01.2`
-
-| Issue Key | Regla | Severidad | Archivo y línea | Descripción |
-| --- | --- | --- | --- | --- |
-| `AaIEs9hzzNNCcgBTX7TU` .. `AaIEs9hzzNNCcgBTX7Tb` (×8) | `css:S4649` | MAJOR | `app/index.html:9` | Falta familia tipográfica genérica en `font-family` |
-| `AaIEs9hzzNNCcgBTX7TQ` | `Web:InputWithoutLabelCheck` | MAJOR | `app/index.html:34` | Campo `<input>` sin `<label>` asociado |
+| Directorio raíz | Pre-migración (`5dacb047`, Automático) | Post-migración (`eb7b490`, CI) | Post-0.4B (`90ec57b`, CI) | Causa exacta de variación |
+| --- | ---: | ---: | ---: | --- |
+| `app/` | 145 | 145 | **144** | Paridad 100 % en `eb7b490`; `-1` en `90ec57b` por corrección legítima de `Web:S5255` (`aria-label` en `<aside>` de `app/index.html` en PR #66) |
+| `docs/` | 25 | 25 | **25** | Paridad 100 % |
+| `server/` | 15 | 15 | **15** | Paridad 100 % |
+| `supabase/` | 13 | 13 | **13** | Paridad 100 % |
+| `scripts/` | 9 | 9 | **9** | Paridad 100 % (`scripts/coverage/` aportó 0 incidencias) |
+| `.github/` | 3 | 3 | **3** | Paridad 100 % (`sonarcloud.yml` aportó 0 incidencias) |
+| `tests/` | 62 | **7** | **7** | **Reclasificación de `tests/` de `FIL` (código fuente) a `UTS` (pruebas):** 55 incidencias correspondían a reglas de código productivo (`javascript:*` y `plsql:S1192` sobre `tests/*.mjs` y `tests/sql/*.sql`) que no aplican a archivos clasificados como `UTS`; permanecen 7 incidencias Python de alcance `UTS` (`python:S9073` × 6, `python:S5899` × 1). |
+| **Total** | **272** | **217** | **216** | **0 incidencias productivas ocultadas** |
 
 ---
 
-## 4. Distribución total de las 272 incidencias pre-migración
+## 3. Análisis del Quality Gate en `main` (condiciones incumplidas y cambio de período New Code)
 
-### 4.1 Por severidad, categoría y calidad de software
+1. **En `eb7b490` (inmediatamente tras migrar a CI):** el Quality Gate `Sonar way` (ID `9`) permaneció en **`ERROR`** con dos condiciones incumplidas sobre el período `previous_version` iniciado el `2026-11-22T19:20:07+0000`:
+   - `new_security_rating`: **`3` (`C`)** vs umbral `<= 1` (`A`) — causada por las 4 vulnerabilidades abiertas (`.github/workflows/browser-smoke.yml:26,32` y `app/digitalizar.html`).
+   - `new_coverage`: **`76,8 %`** vs umbral `>= 80 %` — primera medición real disponible tras activar LCOV.
+2. **En `90ec57b` (tras integrar PR #66):** el Quality Gate pasó a **`OK` (`Green (was Red)`)** con `new_coverage = 93,3 %`, `new_duplicated_lines_density = 0,0 %` y `A/A/A` en New Code.
+   - **Causa comprobada del cambio de período:** al migrar de Análisis Automático (`projectVersion = "not provided"`) a CI Scanner (`projectVersion = "0.3.1"` leído desde `package.json`), SonarCloud registró el evento `VERSION: 0.3.1` y desplazó la fecha de inicio de `previous_version` de `2026-11-22T19:20:07+0000` a **`2026-11-30T01:39:33+0000`**.
+   - **Advertencia de gobernanza:** el estado `OK` en `90ec57b` refleja fielmente que los cambios nuevos recientes (PR #67 + PR #66) tienen `0` incidencias y `93,3 %` de cobertura, **pero NO significa que la rama `main` esté libre de deuda crítica**: en Overall Code siguen abiertas **4 vulnerabilidades (`security_rating = C / 3.0`)** y **9 bugs (`reliability_rating = C / 3.0`)**, cuya corrección obligatoria corresponde a **`QA-01.2`**.
 
-| Dimensión | Desglose |
-| --- | --- |
-| **Tipo** | `CODE_SMELL`: 259 · `BUG`: 9 · `VULNERABILITY`: 4 |
-| **Severidad** | `CRITICAL`: 56 · `MAJOR`: 93 · `MINOR`: 123 |
-| **Impacto Clean Code** | `MAINTAINABILITY`: 259 · `RELIABILITY`: 72 · `SECURITY`: 4 _(una incidencia puede impactar más de una dimensión)_ |
-| **Lenguaje / analizador** | `javascript`: 188 · `plsql`: 40 · `typescript`: 13 · `css`: 12 · `Web`: 9 · `python`: 7 · `githubactions`: 3 |
-| **Directorio raíz** | `app`: 145 · `tests`: 62 · `docs`: 25 · `server`: 15 · `supabase`: 13 · `scripts`: 9 · `.github`: 3 |
+---
 
-### 4.2 Distribución completa por regla (30 reglas, 272 incidencias)
+## 4. Hallazgos de infraestructura y analizadores registrados en `90ec57b`
 
-| Regla | Cantidad | Corte previsto | Observaciones |
+### 4.1 Advertencias del analizador PL/SQL sobre código PostgreSQL (`51` advertencias en `7` archivos)
+
+SonarCloud asocia la extensión `.sql` al perfil Oracle `PL/SQL` (`Sonar way comprehensive`) y emite:
+- `WARN The Data Dictionary is not configured for the PLSQL analyzer...`
+- **`51` advertencias `Unable to fully parse`** ante sintaxis nativa de PostgreSQL (`DO $$`, `SECURITY DEFINER`, `SET search_path`, `ON CONFLICT`, `CREATE POLICY`, `RETURNING`, `pg_proc`):
+
+| Archivo SQL (`docs/sql/`) | Advertencias de parseo | Líneas afectadas | Restricción |
 | --- | ---: | --- | --- |
-| `javascript:S2681` | 52 | `QA-01.4` | Bloques multilínea / llaves omitidas |
-| `javascript:S7723` | 51 | `QA-01.4` | `Error(...)` sin `new` |
-| `javascript:S9382` | 47 | `QA-01.4` | Patrones modernos JS / declaraciones |
-| `plsql:S1192` | 40 | `QA-01.1` / `QA-01.4` | SQL PostgreSQL analizado con perfil Oracle PL/SQL; **no alterar `docs/sql/cloud_03_5c3b2a_closed_rpc.sql`** (hash MD5 `E.5.6`) |
-| `javascript:S3776` | 15 | `QA-01.3` | Complejidad cognitiva (concentrada en `app/sync-*.mjs` y tests de sync) |
-| `css:S4649` | 8 | `QA-01.2` | Bugs de `font-family` en `app/index.html:9` |
-| `javascript:S6582` | 7 | `QA-01.4` | Optional chaining |
-| `typescript:S7723` | 7 | `QA-01.4` | `supabase/functions/archivito-sync-incremental/index.ts` |
-| `Web:S6819` | 7 | `QA-01.3` / `QA-01.4` | Semántica HTML / roles ARIA |
-| `python:S9073` | 6 | `QA-01.4` | Pruebas Python (`tests/`) |
-| `javascript:S3358` | 5 | `QA-01.3` | Operadores ternarios anidados |
-| `typescript:S2681` | 4 | `QA-01.4` | `supabase/functions/archivito-sync-incremental/index.ts` |
-| `javascript:S7758` | 3 | `QA-01.4` | `codePointAt` / string APIs |
-| `javascript:S7781` | 2 | `QA-01.4` | `replaceAll` |
-| `css:S7924` | 2 | `QA-01.2` / `QA-01.4` | Contraste / CSS |
-| `css:S9449` | 2 | `QA-01.4` | CSS moderno |
-| Otras 14 reglas (×1 c/u) | 14 | `QA-01.2`–`QA-01.4` | `githubactions:S8541`, `S8543`, `S8544`, `javascript:S2245`, `Web:InputWithoutLabelCheck`, `Web:S5255`, `typescript:S3776`, `typescript:S9382`, `python:S5899`, `javascript:S1788`, `S6353`, `S7721`, `S7776`, `S7784` |
+| `docs/sql/cloud_03_5c3b3d3_http_acl_candidate.sql` | 20 | 35 (×2), 63, 65, 77, 96, 101, 120, 123, 124, 144, 146, 147, 159, 164, 166, 206, 207, 211, 218 | Contrato ACL `E.5.6` |
+| `docs/sql/cloud_03_5c3b3d_cert_fence_candidate.sql` | 9 | 38, 42, 43, 59, 64, 66, 100, 105, 106 | Certificación fencing |
+| `docs/sql/cloud_03_5c3b3d_fenced_rpc_candidate.sql` | 9 | 7, 10, 11, 32, 34, 35, 43, 47, 48 | RPC fenced |
+| `docs/sql/cloud_03_5c3b2a_closed_rpc.sql` | 5 | 74 (×2), 94, 96, 99 | **MD5 `prosrc` bloqueado por `E.5.6` (`2ba9746fdc9d7ae955832f7c07bf1ead`)** |
+| `docs/sql/cloud_03_5c3b2b_storage_catalog.sql` | 3 | 4, 6, 7 | Catálogo Storage |
+| `docs/sql/cloud_03_5c3b3d4_closed_fixture_provision.sql` | 3 | 8, 14, 17 | Provisión fixture local |
+| `docs/sql/cloud_03_5c3b1_candidate.sql` | 2 | 74 (×2) | Esquema candidato |
 
-### 4.3 Archivos con mayor concentración de incidencias (Top 15)
+### 4.2 Punto ciego de `sonar.javascript.detectBundles=true` (11 archivos `app/*.js`)
 
-| Archivo | Incidencias |
-| --- | ---: |
-| `app/sync-incremental-remote.mjs` | 21 |
-| `app/sync-incremental-local.mjs` | 19 |
-| `app/sync-incremental.mjs` | 19 |
-| `app/index.html` | 16 |
-| `tests/test_sync_incremental_remote.mjs` | 14 |
-| `supabase/functions/archivito-sync-incremental/index.ts` | 13 |
-| `app/sync-v3-contract.mjs` | 13 |
-| `app/session-key.mjs` | 12 |
-| `docs/sql/cloud_03_5c3b2a_closed_rpc.sql` _(MD5 bloqueado por `E.5.6`)_ | 10 |
-| `tests/test_sync_incremental_service.mjs` | 9 |
-| `scripts/build-pages.mjs` | 9 |
-| `docs/sql/cloud_03_5c3b3d3_http_acl_candidate.sql` | 8 |
-| `server/sync-incremental-fenced-service.mjs` | 8 |
-| `tests/sql/cloud_03_5c3a2_incremental_transaction_lab.sql` | 8 |
-| `server/sync-incremental-service.mjs` | 7 |
+En el log del scanner (`run 46433986991`) quedó comprobado:
+- `INFO Some of the project files were automatically excluded because they looked like generated code... You can disable bundle detection by setting sonar.javascript.detectBundles=false`
+- `11 source file(s) without a UDG`: SonarJS omite el análisis estático (`ncloc = null`, `violations = 0`) en 11 archivos escritos a mano con envoltorio UMD/IIFE (`app/archive-v3.js`, `app/backup-plan.js`, `app/backup-v4.js`, `app/capture-existing.js`, `app/crypto-v4.js`, `app/image-mobile.js`, `app/local-generation.js`, `app/paper-math.js`, `app/perspective.js`, `app/preservation.js`, `app/visor-3d-data.js`).
+- Los 6 módulos cubiertos por LCOV sí importan su cobertura (`archive-v3`, `backup-plan`, `image-mobile`, `paper-math`, `perspective`, `preservation`), pero los otros 5 (`backup-v4`, `capture-existing`, `crypto-v4`, `local-generation`, `visor-3d-data`) no suman líneas ejecutables al denominador global ni reciben reglas estáticas. Su evaluación controlada queda documentada en [QA_01_1_DIAGNOSTICO.md](./QA_01_1_DIAGNOSTICO.md) para decisión explícita antes de `QA-01.2` / `QA-01.5`.
 
 ---
 
-## 5. Línea base local de cobertura JavaScript (`QA-01.0E`)
+## 5. Cobertura JavaScript LCOV local (`90ec57b`, `npm run test:coverage`)
 
-Ejecutado con `npm run test:coverage` (Node.js `v22.23.5`, 16 archivos de prueba unitaria JS, **81/81 pruebas aprobadas**, reporte validado en `coverage/lcov.info` de 53 KiB):
+Ejecutado sobre `main` (`90ec57b`) con 17 archivos de prueba unitaria JS (incluyendo `tests/test_preservation.mjs` de `0.4B`):
 
 | Archivo | Líneas | Ramas | Funciones |
 | --- | ---: | ---: | ---: |
+| `app/archive-v3.js` | 67/116 (57,76 %) | 19/26 (73,08 %) | 7/10 (70,00 %) |
 | `app/auth-access.mjs` | 15/15 (100,00 %) | 13/14 (92,86 %) | 1/1 (100,00 %) |
 | `app/backup-plan.js` | 242/265 (91,32 %) | 56/84 (66,67 %) | 13/13 (100,00 %) |
 | `app/image-mobile.js` | 264/368 (71,74 %) | 104/150 (69,33 %) | 17/23 (73,91 %) |
 | `app/paper-math.js` | 61/61 (100,00 %) | 25/27 (92,59 %) | 10/10 (100,00 %) |
 | `app/perspective.js` | 119/123 (96,75 %) | 40/48 (83,33 %) | 16/16 (100,00 %) |
+| `app/preservation.js` | 349/361 (96,68 %) | 107/136 (78,68 %) | 32/33 (96,97 %) |
 | `app/session-key.mjs` | 60/67 (89,55 %) | 33/39 (84,62 %) | 12/13 (92,31 %) |
 | `app/shared-crypto.mjs` | 92/92 (100,00 %) | 40/48 (83,33 %) | 16/16 (100,00 %) |
 | `app/sync-incremental-remote.mjs` | 117/117 (100,00 %) | 90/135 (66,67 %) | 19/23 (82,61 %) |
@@ -145,20 +117,30 @@ Ejecutado con `npm run test:coverage` (Node.js `v22.23.5`, 16 archivos de prueba
 | `scripts/coverage/run-js-coverage.mjs` | 87/97 (89,69 %) | 16/23 (69,57 %) | 8/8 (100,00 %) |
 | `server/sync-incremental-fenced-service.mjs` | 61/61 (100,00 %) | 49/56 (87,50 %) | 14/14 (100,00 %) |
 | `server/sync-incremental-service.mjs` | 100/100 (100,00 %) | 57/88 (64,77 %) | 22/22 (100,00 %) |
-| **Total (18 archivos instrumentados)** | **2.076/2.227 (93,22 %)** | **1.086/1.363 (79,68 %)** | **287/305 (94,10 %)** |
+| **Total LCOV (20 archivos)** | **2.492/2.704 (92,16 %)** | **1.212/1.525 (79,48 %)** | **326/348 (93,68 %)** |
 
 ---
 
-## 6. Comandos de reproducción
+## 6. Procedimiento de rollback de la infraestructura de medición
 
-Los datos de esta línea base se pueden reproducir en cualquier momento contra la API pública de SonarCloud y la suite local:
+Si el flujo CI de SonarCloud debiera revertirse por indisponibilidad del token o incidencia del scanner:
+
+1. En SonarQube Cloud (`leandrolobayan` → `leandrito369_archivito` → **Administration → Analysis Method**), reactivar **Automatic Analysis (`ON`)**.
+2. Deshabilitar o revertir `.github/workflows/sonarcloud.yml` para evitar colisión con Automatic Analysis (SonarCloud prohíbe ambos modos simultáneos).
+3. El rollback no impacta `pages-build.yml`, `browser-smoke.yml`, los workflows de certificación SQL/Supabase ni el almacenamiento IndexedDB del usuario.
+
+---
+
+## 7. Referencias y reproducibilidad
+
+- Inventario completo de 216 incidencias (`90ec57b`): [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv)
+- Diagnóstico detallado (`QA-01.1`): [QA_01_1_DIAGNOSTICO.md](./QA_01_1_DIAGNOSTICO.md)
+- Matriz de deuda y prioridades: [MATRIZ_DEUDA_TECNICA.md](./MATRIZ_DEUDA_TECNICA.md)
 
 ```bash
-# Métricas y estado del Quality Gate en SonarCloud
-curl -s "https://sonarcloud.io/api/measures/component?component=leandrito369_archivito&metricKeys=alert_status,bugs,vulnerabilities,code_smells,security_hotspots,security_rating,reliability_rating,sqale_rating,coverage,duplicated_lines_density,ncloc,complexity,cognitive_complexity,files"
+# Reproducir consulta completa de la línea base en main (90ec57b)
+curl -s "https://sonarcloud.io/api/measures/component?component=leandrito369_archivito&metricKeys=alert_status,bugs,vulnerabilities,code_smells,security_hotspots,security_rating,reliability_rating,sqale_rating,sqale_index,coverage,line_coverage,branch_coverage,lines_to_cover,uncovered_lines,conditions_to_cover,uncovered_conditions,duplicated_lines_density,duplicated_blocks,ncloc,complexity,cognitive_complexity,files"
 curl -s "https://sonarcloud.io/api/qualitygates/project_status?projectKey=leandrito369_archivito"
 curl -s "https://sonarcloud.io/api/issues/search?componentKeys=leandrito369_archivito&statuses=OPEN,CONFIRMED,REOPENED&ps=500&p=1"
-
-# Cobertura JavaScript LCOV local + validación estricta
 npm run test:coverage
 ```

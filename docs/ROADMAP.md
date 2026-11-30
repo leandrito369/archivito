@@ -1,14 +1,14 @@
 # Hoja de ruta y plan de ejecución — Archivito
 
-**Línea base:** 2026-11-22 · **Última actualización de estado:** 2026-11-29.  
+**Línea base:** 2026-11-22 · **Última actualización de estado:** 2026-11-30 (`main` `90ec57b`).  
 Los estados expresan sólo avances comprobados en este repositorio, pruebas automatizadas en CI o validaciones manuales explícitamente confirmadas.
 
-> **Actualización de estado (29/11/2026):**
-> - **En `main`:** Iteración 0 (`0.2`, PR #5–#6), Iteración 1 (`0.3A`, PR #7–#9, Issue #2 cerrado), Iteración 2 (`0.3B.1` visor Three.js, PR #11, Issue #3 cerrado), Iteración 3 — preservación (`0.4A.1` respaldo cifrado v4 en PR #18 y `0.4A.2` vista previa/conflictos/cuota en PR #63, Issue #4 cerrado) y la base técnica Cloud (`ADR-0003` PR #17, build Pages `dist/` PR #19 y consolidación `E.5.6` + retiro de laboratorios + SonarCloud A/A/A en PR #62).
-> - **En PR abierto (pendiente de merge):** `0.4B` — soporte de imágenes móviles (`RF-19`: orientación EXIF `1..8` sin alterar originales y detección HEIC/HEIF por *magic bytes*) en [PR #64](https://github.com/leandrito369/archivito/pull/64), con CI y SonarCloud en verde.
-> - **Pendiente:** integrar la sincronización cifrada en la UI de la biblioteca y habilitar despliegue controlado en Cloudflare Pages + Supabase Hosted (cuando el propietario lo decida), además de mejoras locales (`RF-14` hashes persistidos en IndexedDB, `RF-24` papelera recuperable, `RF-29` duplicados por hash, `0.5A` colecciones/sobres y PWA).
+> **Actualización de estado (30/11/2026):**
+> - **En `main`:** Iteración 0 (`0.2`, PR #5–#6), Iteración 1 (`0.3A`, PR #7–#9, Issue #2 cerrado), Iteración 2 (`0.3B.1` visor Three.js, PR #11, Issue #3 cerrado), **Iteración 3 — preservación completa**: `0.4A.1` (PR #18), `0.4A.2` (PR #63, Issue #4 cerrado) y **`0.4B` completo** (`RF-19` EXIF móvil + HEIC/HEIF en PR #64; `RF-14` SHA-256 persistido en IndexedDB, `RF-29` detector de duplicados y `RF-24` papelera recuperable en PR #66), la base técnica Cloud (`ADR-0003` PR #17, build Pages `dist/` PR #19 y consolidación `E.5.6` PR #62) y la infraestructura de medición **QA-01.0** (SonarCloud CI con `SONAR_TOKEN` + cobertura JS LCOV en PR #67).
+> - **En ejecución (calidad interna — Plan Rector QA-01):** **QA-01.0 cerrado** (infraestructura de medición certificada en `90ec57b`, cobertura global `78,5 %`), **QA-01.1** (diagnóstico e inventario de 216 incidencias abiertas) en PR documental independiente; despliegues automáticos de Cloudflare pausados sobre `main` y gate de sincronización remoto `hard-closed`.
+> - **Pendiente (tras completar el saneamiento QA-01):** línea local `0.5A` (PWA offline `RF-30`, colecciones `RF-22`, sobre→carta `RF-21`, procedencia `RF-23`) y `0.5B` (transcripción por cara `RF-27`, cámara/lote y detección asistida de bordes `RF-25`/`RF-26`), además de la línea compartida `1.0` (UI de sincronización cifrada + despliegue controlado Cloudflare Pages / Supabase Hosted cuando el propietario lo decida).
 >
-> El detalle completo de requisitos, brechas y próximos cortes está en [Mapa funcional y prioridades](MAPA_FUNCIONAL_Y_PRIORIDADES.md) y [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMPARTIDO.md).
+> El detalle completo está en [Mapa funcional y prioridades](MAPA_FUNCIONAL_Y_PRIORIDADES.md), [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMPARTIDO.md) y [Plan Rector QA-01](qa/PLAN_RECTOR_QA_01.md).
 
 ---
 
@@ -44,16 +44,24 @@ Los estados expresan sólo avances comprobados en este repositorio, pruebas auto
 
 ---
 
-## Iteración 3 — 0.4: preservación (**0.4A.1 y 0.4A.2 en `main` — PR #18, #62, #63 · Issue #4 cerrado; 0.4B en curso**)
+## Iteración 3 — 0.4: preservación (**Completada en `main` — `0.4A.1`, `0.4A.2` y `0.4B` · PR #18, #62, #63, #64, #66 · Issue #4 cerrado**)
 
 **Entregables verificados en `main`**
 - **0.4A.1 (PR #18):** respaldo cifrado autenticado **v4** (PBKDF2 600k + AES-GCM-256 + manifiesto SHA-256 de originales y derivados), probado en Chromium y Firefox reales (`app/respaldo-v4.html`, `app/crypto-v4.js`, `app/backup-v4.js`, `tests/test_backup_v4.py`).
 - **Interoperabilidad (PR #62):** `backup-v4` sella `ArchivitoLocalGeneration` al restaurar.
 - **0.4A.2 (PR #63):** vista previa de importación sin escrituras, políticas explícitas ante conflictos de ID (`abort`, `skip`, `duplicate`, `replace`), bloqueo preventivo si excede cuota libre y panel de diagnóstico local de cuota/persistencia/último respaldo (`app/backup-plan.js`, `tests/test_backup_plan.mjs`).
+- **0.4B.1 (PR #64):** soporte confiable de imágenes móviles (`RF-19`): orientación EXIF `1..8` en visualización/derivados sin alterar bytes originales, detección HEIC/HEIF por *magic bytes* y manejo de MIME vacío móvil (`app/image-mobile.js`, `tests/test_image_mobile.mjs`, `tests/test_mobile_exif.py`).
+- **0.4B.2 (PR #66):** persistencia de SHA-256 por original en IndexedDB (`RF-14`), panel de verificación física y detector de duplicados por hash (`RF-29`), y papelera / borrado recuperable con restauración y vaciado explícito (`RF-24`), manteniendo compatibilidad v3/v4 (`app/preservation.js`, `tests/test_preservation.mjs`, `tests/test_preservation_trash.py`).
 
-**En revisión / pendiente dentro de 0.4B**
-- **Orientación EXIF móvil y detección HEIC/HEIF (`RF-19`):** implementado en [PR #64](https://github.com/leandrito369/archivito/pull/64) (CI y SonarCloud verdes, pendiente de merge).
-- **Complementos pendientes de 0.4B:** persistencia de SHA-256 por original en IndexedDB (`RF-14`), detección de duplicados por hash (`RF-29`), papelera / borrado recuperable (`RF-24`) y eventual separación física de stores con migración reversible (`RF-17`).
+**Pendiente opcional para evaluación futura:** separación física de stores en IndexedDB con migración reversible (`RF-17`).
+
+---
+
+## Plan Rector de calidad — QA-01 (**`QA-01.0` cerrado en `main` PR #67; `QA-01.1` completado en PR documental**)
+
+- **QA-01.0 (cerrado en `main`, PR #67, verificado en `90ec57b`):** migración de SonarCloud a CI con `SONAR_TOKEN`, configuración versionada (`sonar-project.properties`), cobertura JS LCOV nativa (`scripts/coverage/`, `78,5 %` global en `main`) y workflow independiente (`.github/workflows/sonarcloud.yml`).
+- **QA-01.1 (PR documental independiente):** diagnóstico completo de las **216 incidencias abiertas** en `90ec57b`, auditoría de SonarCloud y backlog priorizado ([Plan Rector QA-01](qa/PLAN_RECTOR_QA_01.md), [Diagnóstico](qa/QA_01_1_DIAGNOSTICO.md), [Matriz](qa/MATRIZ_DEUDA_TECNICA.md)).
+- **Siguiente corte inmediato:** **`QA-01.2`** (corrección de las 4 vulnerabilidades y 9 bugs confirmados), seguido de `QA-01.3`–`QA-01.6` antes de abrir nuevas funcionalidades.
 
 ---
 
@@ -75,10 +83,11 @@ Ver detalle de criterios en [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMP
 
 ## Próxima secuencia sugerida
 
-1. **Cerrar PR #64 (`0.4B` — EXIF móvil y formatos)** tras confirmación final y autorización de merge.
-2. **Elegir el siguiente bloque principal:**
-   - **Línea local (0.4B complemento / 0.5A):** papelera recuperable (`RF-24`) + SHA-256 persistido y detector de duplicados (`RF-14`/`RF-29`), seguido de PWA offline (`RF-30`) y colecciones/sobres (`RF-21`/`RF-22`).
-   - **Línea compartida (`CLOUD-02` / `CLOUD-03`, Issues #14 y #15):** conectar el motor incremental certificado `E.5.6` con la UI de la biblioteca, antes de habilitar despliegue Hosted (`CLOUD-01`, Issue #13) y migración/PWA (`CLOUD-04`, Issue #16).
+1. **Completar saneamiento QA-01 (`QA-01.2` → `QA-01.6`):** eliminar las 4 vulnerabilidades y 9 bugs (`QA-01.2`), reducir complejidad cognitiva (`QA-01.3`), limpiar duplicación/code smells respetando el MD5 `E.5.6` (`QA-01.4`), consolidar cobertura real `>= 80 %` (`QA-01.5`) y certificar `main` (`QA-01.6`).
+2. **Retomar producto local (`0.5A` → `0.5B`):**
+   - **0.5A:** PWA instalable con caché offline real (`RF-30`), colecciones temáticas (`RF-22`), relación sobre → carta → hojas (`RF-21`) y metadatos de procedencia (`RF-23`).
+   - **0.5B:** transcripción manual por cara buscable (`RF-27`), captura por cámara/lote (`RF-26`) y detección asistida de bordes corregible (`RF-25`).
+3. **Línea compartida (`CLOUD-02` / `CLOUD-03`, Issues #14 y #15):** conectar el motor incremental certificado `E.5.6` con la UI de la biblioteca, antes de habilitar despliegue Hosted (`CLOUD-01`, Issue #13) y migración/PWA (`CLOUD-04`, Issue #16).
 
 ## Regla de avance
 

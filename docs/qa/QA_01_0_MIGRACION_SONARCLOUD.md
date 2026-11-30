@@ -104,16 +104,19 @@ Consultado en vivo contra la API pública de SonarCloud el 30/11/2026 sobre el �
 
 1. En **SonarQube Cloud** → `Administration → Analysis Method`, se desactivó **Automatic Analysis** (`sonar.autoscan.enabled = false`).
 
-### Paso 3 — Ejecutar y certificar el primer análisis CI (`QA-01.0H`–`QA-01.0J`)
+### Paso 3 — Ejecutar y certificar el primer análisis CI (`QA-01.0H`–`QA-01.0J`) — Completado
 
-1. **Validación en PR #67 (`QA-01.0H`):** completada el `2026-11-30` (`run 46356758523`), con importación limpia de `coverage/lcov.info` (`31 ms`), **`95,5 %` de `new_coverage`**, `0` incidencias nuevas y Quality Gate **`OK`**.
-2. **Validación global en `main` (`QA-01.0I` y `QA-01.0J`):** tras fusionar PR #67 en `main`, verificar la corrida `push` sobre `main` y completar la columna **Después — CI + LCOV** en [LINEA_BASE_CALIDAD.md](./LINEA_BASE_CALIDAD.md).
+1. **Validación en PR #67 (`QA-01.0H`):** completada el `2026-11-30` (`run 46356758523` / `46360795308`), con importación limpia de `coverage/lcov.info` (`31 ms`), **`95,5 %` de `new_coverage`**, `0` incidencias nuevas y Quality Gate **`OK`**.
+2. **Validación global en `main` pre-PR #66 (`QA-01.0I`, `eb7b490`, run `46424774008`, análisis `cb84ce9d-9142-4af0-9b5b-d744f9111157`):** cobertura global pasó de `0,0 %` a **`77,5 %`** (`76,4 %` líneas, `79,7 %` ramas, `76,8 %` código nuevo), `100 %` de paridad en los 6 directorios productivos (`app:145`, `docs:25`, `server:15`, `supabase:13`, `scripts:9`, `.github:3`), `tests/` reclasificado de `FIL` a `UTS` (`59 FIL / 45 UTS`) explicando las 55 incidencias retiradas sin contabilizarlas como correcciones.
+3. **Validación definitiva post-0.4B en `main` (`QA-01.0J`, `90ec57b`, run `46433986991`, análisis `1599a6bc-97af-42db-8d55-8c7923ee9cd3`):** cobertura global **`78,5 %`** (`78,0 %` líneas, `79,5 %` ramas, `93,3 %` código nuevo), `60 FIL / 47 UTS`, `216` incidencias abiertas (`-1` corrección legítima `Web:S5255` en PR #66), `0` despliegues automáticos de Cloudflare en `main`.
+
+> **Dictamen de cierre de `QA-01.0`:** **CERRADO exclusivamente como certificación de la infraestructura de medición.** La deuda técnica histórica (`4` vulnerabilidades, `9` bugs, `203` code smells en Overall Code) queda inventariada y asignada en `QA-01.1` para corrección a partir de `QA-01.2`.
 
 ---
 
 ## 6. Plan de rollback
 
-Si surgiera algún bloqueo operativo durante el corte:
+Si surgiera algún bloqueo operativo en la infraestructura de análisis:
 
 1. En SonarQube Cloud (`Administration → Analysis Method`), volver a activar **Automatic Analysis (`ON`)**.
 2. Pausar o revertir el workflow `.github/workflows/sonarcloud.yml` para evitar ejecuciones duplicadas contra Automatic Analysis.
@@ -128,10 +131,10 @@ Si surgiera algún bloqueo operativo durante el corte:
 | `QA-01.0A` | Auditar configuración actual de SonarCloud | Repositorio / Agente | Completado (`2026-11-30`) |
 | `QA-01.0B` | Exportar métricas e inventario pre-migración en `main` (`5dacb047`) | Repositorio / Agente | Completado (`LINEA_BASE_CALIDAD.md`) |
 | `QA-01.0C` | Crear `SONAR_TOKEN` y guardarlo en GitHub Actions Secrets | Usuario | Completado (`2026-11-30T05:32:53Z`) |
-| `QA-01.0D` | Versionar `sonar-project.properties` | Repositorio / Agente | Completado |
-| `QA-01.0E` | Instrumentar cobertura JS LCOV (`scripts/coverage/`, `package.json`, tests) | Repositorio / Agente | Completado (`81/81` tests, `93,22 %` en módulos unitarios) |
-| `QA-01.0F` | Crear workflow independiente `.github/workflows/sonarcloud.yml` | Repositorio / Agente | Completado |
+| `QA-01.0D` | Versionar `sonar-project.properties` | Repositorio / Agente | Completado (PR #67 en `main`) |
+| `QA-01.0E` | Instrumentar cobertura JS LCOV (`scripts/coverage/`, `package.json`, tests) | Repositorio / Agente | Completado (`92,16 %` en 20 módulos unitarios en `90ec57b`) |
+| `QA-01.0F` | Crear workflow independiente `.github/workflows/sonarcloud.yml` | Repositorio / Agente | Completado (PR #67 en `main`) |
 | `QA-01.0G` | Desactivar Automatic Analysis en SonarCloud | Usuario | Completado (`sonar.autoscan.enabled=false`) |
-| `QA-01.0H` | Ejecutar primer análisis SonarCloud desde GitHub Actions | CI / Agente | Completado en PR #67 (`Quality Gate OK`, `95,5 %` `new_coverage`) |
-| `QA-01.0I` | Comparar inventario global en `main`, archivos indexados y cobertura antes/después | Agente | Pendiente de fusión de PR #67 a `main` |
-| `QA-01.0J` | Certificar línea base post-migración en `main` y cerrar `QA-01.0` | Agente + Usuario | Pendiente de `QA-01.0I` |
+| `QA-01.0H` | Ejecutar primer análisis SonarCloud desde GitHub Actions | CI / Agente | Completado (PR #67 `46360795308` y `main` `46424774008`) |
+| `QA-01.0I` | Comparar inventario global en `main`, archivos `FIL`/`UTS` y cobertura antes/después | Agente | Completado (`eb7b490` y `90ec57b` en `LINEA_BASE_CALIDAD.md`) |
+| `QA-01.0J` | Certificar línea base post-migración y cerrar `QA-01.0` (solo infraestructura de medición) | Agente + Usuario | **Cerrado (`2026-11-30`)** |
