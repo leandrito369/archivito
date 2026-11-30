@@ -46,6 +46,23 @@
       q.onsuccess=()=>resolve(q.result);
     });
   }
+  function isRecordTrashed(record) {
+    if (typeof root.ArchivitoPreservation === "object" &&
+        typeof root.ArchivitoPreservation.isTrashed === "function") {
+      return root.ArchivitoPreservation.isTrashed(record);
+    }
+    return typeof record?.deletedAt === "string" && Number.isFinite(Date.parse(record.deletedAt));
+  }
+  async function hashBlobOrNull(blob) {
+    if (!(blob instanceof Blob)) return null;
+    if (typeof root.ArchivitoPreservation === "object" &&
+        typeof root.ArchivitoPreservation.sha256Blob === "function") {
+      return root.ArchivitoPreservation.sha256Blob(blob);
+    }
+    if (!root.crypto?.subtle) return null;
+    const digest = new Uint8Array(await root.crypto.subtle.digest("SHA-256", await blob.arrayBuffer()));
+    return Array.from(digest, n => n.toString(16).padStart(2, "0")).join("");
+  }
   async function load(target) {
     const db=await openDB();
     try {
@@ -56,6 +73,7 @@
         get.onsuccess=()=>{
           const record=get.result;
           if(!record) {reject(new Error("No se encontró la carta. Comprobá el origen y el navegador."));return;}
+          if(isRecordTrashed(record)){reject(new Error("Este recuerdo está en la papelera. Restauralo antes de digitalizarlo."));return;}
           const r=root.ArchivitoArchiveV3.normalize(record);
           const index=r.pages.findIndex(p=>p.id===target.pageId);
           if(index<0){reject(new Error("La hoja seleccionada ya no existe."));return;}
@@ -73,61 +91,79 @@
       });
     } finally {db.close();}
   }
-  function save({target,expectedUpdatedAt,expectedGeneration=null,derived,crop,thumb,newBackOriginal=null}) {
+  function validateSaveParams({target,derived,crop,thumb,newBackOriginal}) {
     if(!target||!["front","back"].includes(target.side))
-      return Promise.reject(new Error("Destino de captura inválido."));
+      throw new Error("Destino de captura inválido.");
     if(!(derived instanceof Blob)||derived.type!=="image/png"||derived.size===0)
-      return Promise.reject(new Error("El derivado PNG no es válido."));
+      throw new Error("El derivado PNG no es válido.");
     if(!crop||crop.algorithm!=="homography-js-v1"||
        !root.ArchivitoPerspective?.valid(crop.points))
-      return Promise.reject(new Error("No se puede guardar un recorte inválido."));
+      throw new Error("No se puede guardar un recorte inválido.");
     if(target.side==="front" && !(thumb instanceof Blob))
-      return Promise.reject(new Error("No se pudo generar la miniatura del frente."));
+      throw new Error("No se pudo generar la miniatura del frente.");
     if(newBackOriginal!==null) checkSource(newBackOriginal);
-    return openDB().then(db=>new Promise((resolve,reject)=>{
-      let failure=null, saved=false;
+  }
+  function applyCaptureToPage(page, params) {
+    const {target,derived,crop,thumb,newBackOriginal,derivedSha256,newBackSha256,validOrigSha}=params;
+    const existing=page[target.side]||null;
+    if(existing){
+      checkSource(existing);
+      if(newBackOriginal) throw new Error("El reverso ya contiene una foto original. No se reemplazó.");
+      if(!page[target.side+"Sha256"]&&validOrigSha)page[target.side+"Sha256"]=validOrigSha;
+    }else{
+      if(target.side!=="back"||!newBackOriginal) throw new Error("Falta una fotografía original del reverso.");
+      page.back=newBackOriginal;
+      page.backSha256=newBackSha256;
+    }
+    page[target.side+"Derived"]=derived;
+    page[target.side+"DerivedSha256"]=derivedSha256;
+    page[target.side+"Crop"]=crop;
+    if(target.side==="front")page.thumb=thumb;
+  }
+  function buildUpdatedRecord(current, params) {
+    const {target,expectedUpdatedAt,expectedGeneration}=params;
+    if(isRecordTrashed(current)) throw new Error("Este recuerdo está en la papelera. Restauralo antes de digitalizarlo.");
+    if((current.updatedAt??null)!==(expectedUpdatedAt??null)||
+       root.ArchivitoLocalGeneration.generation(current)!==expectedGeneration){
+      throw new Error("Esta carta cambió en otra pestaña. Volvé a abrirla antes de digitalizar.");
+    }
+    const r=root.ArchivitoArchiveV3.normalize(current);
+    const page=r.pages.find(p=>p.id===target.pageId);
+    if(!page) throw new Error("La hoja ya no existe.");
+    applyCaptureToPage(page, params);
+    if(r.pages[0].id===target.pageId){
+      // Mantener los espejos legacy sincronizados sin cambiar los originales.
+      r.front=r.pages[0].front;
+      r.back=r.pages[0].back||null;
+      r.thumb=r.pages[0].thumb||null;
+    }
+    r.schemaVersion=3;
+    r.updatedAt=new Date().toISOString();
+    return root.ArchivitoLocalGeneration.stamp(r);
+  }
+  async function save({target,expectedUpdatedAt,expectedGeneration=null,derived,crop,thumb,newBackOriginal=null,originalSha256=null}) {
+    validateSaveParams({target,derived,crop,thumb,newBackOriginal});
+    // Calcular hashes fuera de la transacción IndexedDB para evitar TransactionInactiveError.
+    const derivedSha256=await hashBlobOrNull(derived);
+    const newBackSha256=newBackOriginal!==null?await hashBlobOrNull(newBackOriginal):null;
+    const validOrigSha=typeof originalSha256==="string"&&/^[0-9a-f]{64}$/.test(originalSha256)?originalSha256:null;
+    const params={target,expectedUpdatedAt,expectedGeneration,derived,crop,thumb,newBackOriginal,derivedSha256,newBackSha256,validOrigSha};
+    const db=await openDB();
+    return new Promise((resolve,reject)=>{
+      let failure=null;
       const tx=db.transaction(STORE,"readwrite"), store=tx.objectStore(STORE);
       const fail=(message)=>{failure=message instanceof Error?message:new Error(message);tx.abort();};
-      tx.oncomplete=()=>{saved=true;db.close();resolve();};
+      tx.oncomplete=()=>{db.close();resolve();};
       tx.onerror=()=>{failure??=tx.error;};
       tx.onabort=()=>{db.close();reject(failure||tx.error||new Error("No se pudo guardar."));};
       const req=store.get(target.id);
       req.onsuccess=()=>{
         try {
           if(!req.result){fail("La carta ya no existe.");return;}
-          const current=req.result;
-          if((current.updatedAt??null)!==(expectedUpdatedAt??null)||root.ArchivitoLocalGeneration.generation(current)!==expectedGeneration){
-            fail("Esta carta cambió en otra pestaña. Volvé a abrirla antes de digitalizar.");return;
-          }
-          const r=root.ArchivitoArchiveV3.normalize(current);
-          const page=r.pages.find(p=>p.id===target.pageId);
-          if(!page){fail("La hoja ya no existe.");return;}
-          let original=page[target.side]||null;
-          if(original){
-            checkSource(original);
-            if(newBackOriginal){fail("El reverso ya contiene una foto original. No se reemplazó.");return;}
-          }else{
-            if(target.side!=="back"||!newBackOriginal){
-              fail("Falta una fotografía original del reverso.");return;
-            }
-            original=newBackOriginal;
-            page.back=original;
-          }
-          page[target.side+"Derived"]=derived;
-          page[target.side+"Crop"]=crop;
-          if(target.side==="front")page.thumb=thumb;
-          if(r.pages[0].id===target.pageId){
-            // Mantener los espejos legacy sincronizados sin cambiar los originales.
-            r.front=r.pages[0].front;
-            r.back=r.pages[0].back||null;
-            r.thumb=r.pages[0].thumb||null;
-          }
-          r.schemaVersion=3;
-          r.updatedAt=new Date().toISOString();
-          store.put(root.ArchivitoLocalGeneration.stamp(r));
+          store.put(buildUpdatedRecord(req.result, params));
         }catch(error){fail(error);}
       };
-    }));
+    });
   }
   root.ArchivitoCaptureExisting={parseQuery,load,save,cropMeta};
   if(typeof module!=="undefined"&&module.exports)module.exports=root.ArchivitoCaptureExisting;

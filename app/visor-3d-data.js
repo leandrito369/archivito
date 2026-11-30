@@ -90,7 +90,8 @@ async function loadRecord(){
  if(!pages.length)throw Error("Esta carta no tiene hojas.");
  index=Number.isInteger(desired)?Math.min(pages.length-1,Math.max(0,desired)):0;
  $("#title").textContent=item.title;
- $("#detail").textContent="Archivo local · "+pages.length+" hojas · volumen aproximado, no escaneo 3D exacto";
+ const trashPrefix=item.deletedAt?"En papelera · ":"";
+ $("#detail").textContent=trashPrefix+"Archivo local · "+pages.length+" hojas · volumen aproximado, no escaneo 3D exacto";
  update();report("Carta cargada. Podés verla en modo 2D sin dependencias.");
  if(!force2d)await enable3D();
 }

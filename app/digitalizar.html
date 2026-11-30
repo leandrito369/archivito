@@ -94,6 +94,7 @@
   <script src="./archive-v3.js"></script>
   <script src="./local-generation.js"></script>
   <script src="./image-mobile.js"></script>
+  <script src="./preservation.js"></script>
   <script src="./capture-existing.js"></script>
   <script>
     "use strict";
@@ -251,26 +252,33 @@
         if(existingTarget){
           const crop=ArchivitoCaptureExisting.cropMeta(processedPoints,photo,result);
           const thumb=existingTarget.target.side==="front"?await thumbBlob():null;
+          const originalSha256=existingTarget.original
+            ?await ArchivitoPreservation.sha256Blob(existingTarget.original)
+            :null;
           await ArchivitoCaptureExisting.save({
             target:existingTarget.target,
             expectedUpdatedAt:existingTarget.expectedUpdatedAt,
             expectedGeneration:existingTarget.expectedGeneration,
             derived,crop,thumb,
-            newBackOriginal:existingTarget.original?null:original
+            newBackOriginal:existingTarget.original?null:original,
+            originalSha256
           });
           savedExisting=true;
           button.textContent="Guardada ✓";
           $("#process").disabled=true;$("#reset").disabled=true;$("#file").disabled=true;
           $("#rec-title").disabled=true;
-          setStatus("Digitalización vinculada a la hoja y cara seleccionadas. El original sigue intacto. Volvé a la biblioteca y exportá un respaldo v3.");
+          setStatus("Digitalización vinculada a la hoja y cara seleccionadas. El original sigue intacto. Volvé a la biblioteca y exportá un respaldo v4.");
           return;
         }
         const thumb=await thumbBlob();
+        const frontSha256=await ArchivitoPreservation.sha256Blob(original);
+        const frontDerivedSha256=await ArchivitoPreservation.sha256Blob(derived);
         const now=new Date().toISOString();
         const id=(crypto.randomUUID?crypto.randomUUID():("rec-"+Date.now()+"-"+Math.random().toString(36).slice(2)));
         const page={
           id:"p-"+id,caption:"",front:original,back:null,thumb,
           frontDerived:derived,backDerived:null,
+          frontSha256,backSha256:null,frontDerivedSha256,backDerivedSha256:null,
           frontCrop:{algorithm:"homography-js-v1",points:processedPoints.map(p=>({...p})),
             input:{width:photo.width,height:photo.height},
             output:{width:result.width,height:result.height},createdAt:now},
@@ -278,13 +286,13 @@
         };
         const record={
           id,schemaVersion:3,title:$("#rec-title").value.trim().slice(0,120)||
-            original.name.replace(/\.[^.]+$/,"").slice(0,120)||"Carta digitalizada",
-          kind:"letter",date:"",from:"",to:"",tags:[],note:"",favorite:false,
+            (original.name||"").replace(/\.[^.]+$/,"").slice(0,120)||"Carta digitalizada",
+          kind:"letter",date:"",from:"",to:"",tags:[],note:"",favorite:false,deletedAt:null,
           createdAt:now,updatedAt:now,pages:[page],
           front:original,back:null,thumb
         };
         await persistNewRecord(record);
-        setStatus("Carta guardada en la biblioteca local con original y derivado. Exportá un respaldo v3.");
+        setStatus("Carta guardada en la biblioteca local con original, derivado y SHA-256. Exportá un respaldo v4.");
         button.textContent="Guardada ✓";
         $("#rec-title").disabled=true;
       }catch(error){

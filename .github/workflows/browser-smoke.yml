@@ -47,6 +47,7 @@ jobs:
           node --check app/local-generation.js
           node --check app/backup-plan.js
           node --check app/image-mobile.js
+          node --check app/preservation.js
           node --check app/capture-existing.js
           node --check app/perspective.js
           node --check app/paper-math.js
