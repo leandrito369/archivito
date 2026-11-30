@@ -42,14 +42,12 @@ Consultado en vivo contra la API pública de SonarCloud el 30/11/2026 sobre el �
 
 ### 3.1 Configuración versionada (`sonar-project.properties`)
 
-- Fija explícitamente `sonar.organization=leandrolobayan`, `sonar.projectKey=leandrito369_archivito` y `sonar.sourceEncoding=UTF-8`.
-- Separa de forma disjunta el código productivo y la suite de pruebas:
-  - `sonar.sources=app,server,scripts,supabase,docs,.github`
-  - `sonar.tests=tests`
+- Fija explícitamente `sonar.organization=leandrolobayan`, `sonar.projectKey=leandrito369_archivito`, `sonar.sourceEncoding=UTF-8` y `sonar.python.version=3.12`.
+- Opera junto a SonarCloud Autoconfig (`sonar.scanner.autoconfig.enabled=true`), que analiza el proyecto completo por defecto y clasifica automáticamente los archivos de `tests/` como `UTS` sin duplicar propiedades obsoletas (`sonar.sources` / `sonar.tests`).
 - Excluye **únicamente** dependencias y artefactos generados (`node_modules/**`, `dist/**`, `build/**`, `coverage/**`, `**/package-lock.json`). No se excluye código fuente, SQL ni workflows.
 - Configura `sonar.javascript.lcov.reportPaths=coverage/lcov.info`.
 
-> **Efecto esperado y documentado al separar `sonar.tests=tests`:** los 44 archivos de `tests/` pasarán de `FIL` (fuente productivo) a `UTS` (pruebas unitarias). En la línea base pre-migración existían **62 incidencias** dentro de `tests/` (sobre 272 totales); el inventario post-migración (`QA-01.0I`) verificará que las **210 incidencias** de código productivo, SQL y workflows permanezcan íntegras y visibles, mientras que `tests/` deje de penalizar `new_coverage`.
+> **Efecto verificado en el primer análisis CI (`PR #67`):** `tests/test_coverage_lcov.mjs` fue clasificado como `UTS` (`new_lines_to_cover = 0`), mientras que `scripts/coverage/lcov-validator.mjs` (`99,06 %`) y `scripts/coverage/run-js-coverage.mjs` (`85,83 %`) importaron su cobertura exacta desde `coverage/lcov.info` en `31 ms`, alcanzando **`95,5 %` de cobertura en New Code** y Quality Gate `OK`.
 
 ### 3.2 Instrumentación de cobertura JavaScript (`scripts/coverage/`)
 
@@ -97,28 +95,19 @@ Consultado en vivo contra la API pública de SonarCloud el 30/11/2026 sobre el �
 
 > **Importante:** SonarCloud **no permite** ejecutar Análisis basado en CI mientras el Análisis Automático siga activado; el scanner devolverá error hasta desactivar Automatic Analysis.
 
-### Paso 1 — Crear y registrar `SONAR_TOKEN` (`QA-01.0C`)
+### Paso 1 — Crear y registrar `SONAR_TOKEN` (`QA-01.0C`) — Completado
 
-1. En **SonarQube Cloud** (`https://sonarcloud.io`), ingresar a la organización `leandrolobayan` → proyecto `leandrito369_archivito` (o `My Account → Security`).
-2. Generar un nuevo token de análisis (por ejemplo `archivito-github-actions-ci`) con el menor alcance disponible para ejecutar análisis.
-3. En **GitHub** (`https://github.com/leandrito369/archivito/settings/secrets/actions`), pulsar **New repository secret**:
-   - **Name:** `SONAR_TOKEN`
-   - **Secret:** pegar el token generado.
-4. No pegar ni guardar el valor del token en código, issues ni chats.
+1. En **SonarQube Cloud** (`https://sonarcloud.io`), organización `leandrolobayan` → proyecto `leandrito369_archivito`, se generó el token de análisis.
+2. En **GitHub** (`Settings → Secrets and variables → Actions`), quedó registrado el secreto de repositorio **`SONAR_TOKEN`** (`2026-11-30T05:32:53Z`).
 
-### Paso 2 — Desactivar Análisis Automático (`QA-01.0G`)
+### Paso 2 — Desactivar Análisis Automático (`QA-01.0G`) — Completado
 
-1. En **SonarQube Cloud**, abrir `leandrolobayan` → `leandrito369_archivito` → **Administration → Analysis Method**.
-2. Desactivar el interruptor **Automatic Analysis** (`OFF`).
-3. Confirmar que el método activo pasa a **GitHub Actions** (CI-based analysis).
+1. En **SonarQube Cloud** → `Administration → Analysis Method`, se desactivó **Automatic Analysis** (`sonar.autoscan.enabled = false`).
 
 ### Paso 3 — Ejecutar y certificar el primer análisis CI (`QA-01.0H`–`QA-01.0J`)
 
-1. Re-ejecutar el workflow **SonarCloud — análisis estático y cobertura JS (CI)** en el PR de `QA-01.0` (o dispararlo vía `workflow_dispatch` tras fusionar).
-2. Verificar en los logs de `SonarSource/sonarqube-scan-action`:
-   - `coverage/lcov.info` fue leído e importado sin warnings de rutas no resueltas.
-   - `Quality Gate` evaluado sobre el SHA exacto del commit.
-3. Registrar las métricas post-migración en la tabla comparativa de [LINEA_BASE_CALIDAD.md](./LINEA_BASE_CALIDAD.md) (`QA-01.0I`) y marcar `QA-01.0J` como cerrado.
+1. **Validación en PR #67 (`QA-01.0H`):** completada el `2026-11-30` (`run 46356758523`), con importación limpia de `coverage/lcov.info` (`31 ms`), **`95,5 %` de `new_coverage`**, `0` incidencias nuevas y Quality Gate **`OK`**.
+2. **Validación global en `main` (`QA-01.0I` y `QA-01.0J`):** tras fusionar PR #67 en `main`, verificar la corrida `push` sobre `main` y completar la columna **Después — CI + LCOV** en [LINEA_BASE_CALIDAD.md](./LINEA_BASE_CALIDAD.md).
 
 ---
 
@@ -138,11 +127,11 @@ Si surgiera algún bloqueo operativo durante el corte:
 | --- | --- | --- | --- |
 | `QA-01.0A` | Auditar configuración actual de SonarCloud | Repositorio / Agente | Completado (`2026-11-30`) |
 | `QA-01.0B` | Exportar métricas e inventario pre-migración en `main` (`5dacb047`) | Repositorio / Agente | Completado (`LINEA_BASE_CALIDAD.md`) |
-| `QA-01.0C` | Crear `SONAR_TOKEN` y guardarlo en GitHub Actions Secrets | Usuario (manual) | **Pendiente** |
+| `QA-01.0C` | Crear `SONAR_TOKEN` y guardarlo en GitHub Actions Secrets | Usuario | Completado (`2026-11-30T05:32:53Z`) |
 | `QA-01.0D` | Versionar `sonar-project.properties` | Repositorio / Agente | Completado |
-| `QA-01.0E` | Instrumentar cobertura JS LCOV (`scripts/coverage/`, `package.json`, tests) | Repositorio / Agente | Completado (`81/81` tests, `93,22%` en módulos unitarios) |
+| `QA-01.0E` | Instrumentar cobertura JS LCOV (`scripts/coverage/`, `package.json`, tests) | Repositorio / Agente | Completado (`81/81` tests, `93,22 %` en módulos unitarios) |
 | `QA-01.0F` | Crear workflow independiente `.github/workflows/sonarcloud.yml` | Repositorio / Agente | Completado |
-| `QA-01.0G` | Desactivar Automatic Analysis en SonarCloud | Usuario (manual) | **Pendiente** |
-| `QA-01.0H` | Ejecutar primer análisis SonarCloud desde GitHub Actions | CI / Agente | Bloqueado por `0C` + `0G` |
-| `QA-01.0I` | Comparar inventario, archivos indexados y cobertura antes/después | Agente | Bloqueado por `0H` |
-| `QA-01.0J` | Certificar línea base post-migración y cerrar `QA-01.0` | Agente + Usuario | Bloqueado por `0I` |
+| `QA-01.0G` | Desactivar Automatic Analysis en SonarCloud | Usuario | Completado (`sonar.autoscan.enabled=false`) |
+| `QA-01.0H` | Ejecutar primer análisis SonarCloud desde GitHub Actions | CI / Agente | Completado en PR #67 (`Quality Gate OK`, `95,5 %` `new_coverage`) |
+| `QA-01.0I` | Comparar inventario global en `main`, archivos indexados y cobertura antes/después | Agente | Pendiente de fusión de PR #67 a `main` |
+| `QA-01.0J` | Certificar línea base post-migración en `main` y cerrar `QA-01.0` | Agente + Usuario | Pendiente de `QA-01.0I` |

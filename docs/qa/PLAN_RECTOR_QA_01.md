@@ -54,7 +54,7 @@ La incorporación de **`QA-01.0`** adelanta la migración de SonarCloud a análi
 
 | Corte | Prioridad | Responsabilidad principal | Estado |
 | --- | --- | --- | --- |
-| **`QA-01.0`** | P0 — Habilitante | Migrar SonarCloud de Análisis Automático a CI (`SONAR_TOKEN`), versionar `sonar-project.properties` e instrumentar cobertura JS LCOV inicial. | **En curso** (pendiente `QA-01.0C` y `QA-01.0G` manuales para ejecutar `QA-01.0H`–`QA-01.0J`) |
+| **`QA-01.0`** | P0 — Habilitante | Migrar SonarCloud de Análisis Automático a CI (`SONAR_TOKEN`), versionar `sonar-project.properties` e instrumentar cobertura JS LCOV inicial. | **Validado en PR #67** (`Quality Gate OK`, `95,5 %` `new_coverage`; pendiente fusión a `main` para `QA-01.0I`–`0J`) |
 | **`QA-01.1`** | P0 — Bloqueante | Diagnóstico e inventario completo de deuda técnica sobre el análisis CI estabilizado, clasificación por riesgo/módulo y matriz de trazabilidad. | Pendiente de cierre de `QA-01.0` |
 | **`QA-01.2`** | P0 — Crítico | Corrección de vulnerabilidades (`browser-smoke.yml`, `app/digitalizar.html`), bugs (`app/index.html`), permisos de workflows y fiabilidad de almacenamiento/OAuth. | Pendiente |
 | **`QA-01.3`** | P1 — Alto | Reducción de complejidad cognitiva (`S3776` en `app/sync-*.mjs`, `supabase/functions/...`) y modularización de páginas extensas (`index.html`, `digitalizar.html`). | Pendiente |

@@ -23,9 +23,10 @@
 | Complejidad ciclomática / cognitiva | **2.513** / **1.682** | _Pendiente de `QA-01.0H`_ |
 | Archivos indexados (`FIL` / `UTS`) | **100 `FIL`** / **0 `UTS`** | _Esperado: ~58 `FIL` / ~45 `UTS`_ |
 
-> **Nota sobre la comparación `QA-01.0I`:**
-> 1. Al definir `sonar.tests=tests`, los 44 archivos de `tests/` (que concentran 62 incidencias y la mayor parte de `py=3792`) dejarán de contarse como código fuente productivo (`FIL`) y pasarán a `UTS`. La comparación `QA-01.0I` deberá contrastar las **210 incidencias productivas/config** por separado para certificar que no desapareció deuda oculta.
-> 2. La cobertura global reportada por SonarCloud en CI dividirá las líneas cubiertas del LCOV entre el total de líneas JS ejecutables de `sonar.sources` (incluyendo páginas HTML/JS del navegador aún cubiertas solo por E2E), por lo que será menor al `93,22 %` observado dentro del subconjunto de 18 módulos unitarios; expandir esa cobertura real corresponde a `QA-01.5`.
+> **Evidencia del primer análisis CI (`QA-01.0H`, PR #67 — run `46356758523`):**
+> - Quality Gate `Sonar way`: **`OK`** (`new_security_rating = A`, `new_reliability_rating = A`, `new_maintainability_rating = A`, `new_duplicated_lines_density = 0,0 %`, `new_security_hotspots_reviewed = 100,0 %`).
+> - Cobertura importada desde `coverage/lcov.info` (`31 ms`, 0 advertencias de rutas): **`95,5 %` de `new_coverage`** (`scripts/coverage/lcov-validator.mjs`: `99,06 %` sobre 244 líneas / 76 condiciones; `scripts/coverage/run-js-coverage.mjs`: `85,83 %` sobre 97 líneas / 23 condiciones; `tests/test_coverage_lcov.mjs` clasificado como `UTS` con `0` líneas a cubrir).
+> - La columna **Después — CI + LCOV (`QA-01.0I`)** sobre el árbol completo de `main` se completará inmediatamente tras fusionar el PR #67 y ejecutar el primer análisis `push` en `main`.
 
 ---
 
