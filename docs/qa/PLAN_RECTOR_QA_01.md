@@ -1,70 +1,152 @@
-# Plan Rector QA-01 — Saneamiento de deuda técnica de Archivito
+# Plan Rector QA-01 — Revisión 02
+## Saneamiento integral de deuda técnica de Archivito
 
-- **Proyecto:** `leandrito369/archivito`
-- **Organización SonarCloud:** `leandrolobayan` (`projectKey: leandrito369_archivito`)
-- **Línea base inicial (pre-migración):** `main` — `5dacb047eeccdea1f4422b459cc36a0b26ea2030`
-- **Línea base definitiva post-0.4B (CI + LCOV):** `main` — `90ec57b89ae2aaf17ecf49dac8fb1d0540300847` (análisis SonarCloud `1599a6bc-97af-42db-8d55-8c7923ee9cd3`)
-- **Fecha de actualización:** 30/11/2026
+- **Repositorio:** `leandrito369/archivito`
+- **Organización / Proyecto SonarCloud:** `leandrolobayan` / `leandrito369_archivito`
+- **Línea base documental adoptada:** `main` — `2a7009e7cdb439c787dad1896b5a271dafc53c2a` (integración PR #68, análisis SonarCloud `da366be1-4b10-445c-ad7c-e987515263a8`)
+- **Línea base técnica auditada (QA-01.1):** `90ec57b89ae2aaf17ecf49dac8fb1d0540300847` (análisis SonarCloud `1599a6bc-97af-42db-8d55-8c7923ee9cd3`)
+- **Línea base pre-migración (histórica):** `5dacb047eeccdea1f4422b459cc36a0b26ea2030` (análisis `84a3b920-5ccd-4e93-ae5e-70e4a4959840`)
+- **Fecha de adopción de Revisión 02:** 30/11/2026
 - **Naturaleza:** mantenimiento correctivo, preventivo y mejora de calidad interna (sin nuevas funcionalidades de negocio).
 
 ---
 
-## 1. Objetivo general
+## 1. Objetivo general y principios rectores
 
-Reducir la deuda técnica acumulada durante el desarrollo y la consolidación de Archivito, establecer mecanismos confiables y reproducibles de medición de calidad (análisis estático + cobertura real en CI), y garantizar que las futuras funcionalidades del roadmap (`0.5A`, `0.5B` y `1.0`) se construyan sobre una arquitectura mantenible, segura y verificable.
+Reducir la deuda técnica de Archivito mediante intervenciones sustentadas en evidencia, preservando el comportamiento funcional, la integridad de los recuerdos, la seguridad y los contratos certificados de sincronización incremental (`E.3`–`E.5.6`).
 
-> **Alcance estricto:** `QA-01` no incorpora nuevas funcionalidades de producto ni modifica los contratos funcionales o de seguridad ya certificados.
-
----
-
-## 2. Invariantes no negociables
-
-1. **Sin atajos cosméticos:** prohibido resolver incidencias mediante `NOSONAR`, exclusiones amplias de código productivo, desactivación de reglas, rebaja de umbrales del Quality Gate o aceptación masiva de deuda sin justificación técnica individual.
-2. **Integridad de recuerdos:** ninguna refactorización puede alterar los bytes originales de las fotografías, romper la apertura de recuerdos existentes ni introducir migraciones destructivas de IndexedDB.
-3. **Gate remoto y despliegues intactos:** no desplegar ni modificar Supabase Hosted ni Cloudflare durante `QA-01` (despliegues automáticos de Cloudflare verificados desactivados sobre `main` desde `90ec57b`); el gate de sincronización remota permanece `hard-closed`.
-4. **Contrato SQL `E.5.6` protegido:** no modificar `docs/sql/cloud_03_5c3b2a_closed_rpc.sql` por cosmética de estilo (`plsql:S1192`), dado que las pruebas de certificación `E.5.6` verifican el hash MD5 exacto de `prosrc` (`2ba9746fdc9d7ae955832f7c07bf1ead`).
-5. **Privacidad y secretos:** jamás versionar fotos privadas, respaldos, correos, UIDs reales ni `SONAR_TOKEN`; nunca exponer secretos en logs ni en código del cliente.
-6. **Gobernanza de ramas:** ningún PR se fusiona en `main` sin aprobación explícita.
+- **SonarCloud es una herramienta de diagnóstico y validación, no el único criterio de calidad.**
+- **No se persigue la reducción artificial** del número de incidencias ni de la complejidad cognitiva mediante cambios que empeoren la arquitectura, debiliten pruebas o comprometan la seguridad.
+- **Verificación continua:** antes de cada lote se comprueba el estado real de `main`, la CI vigente, la ausencia de despliegues automáticos y el estado `hard-closed` del gate incremental.
 
 ---
 
-## 3. Línea base verificada en `main` (`90ec57b` — incluye `0.4B` completo)
+## 2. Línea base histórica pre-recalibración (referencia QA-01.1 — `90ec57b` / `2a7009e7`)
 
-| Indicador | Pre-migración (`5dacb047`, Automático) | Post-migración + `0.4B` (`90ec57b`, CI + LCOV) |
-| --- | --- | --- |
-| Método de análisis SonarCloud | Análisis automático (`autoscan=true`) | **CI con `SONAR_TOKEN`** (`sonarcloud.yml`, `autoscan=false`) |
-| Quality Gate (`Sonar way`) | `ERROR` (`new_security_rating = 3`) | `OK` en New Code (`93,3 %` cob., `0` issues); **Overall Security/Reliability siguen en `C`** |
-| Incidencias abiertas totales | 272 _(62 en `tests/` mal indexado como `FIL`)_ | **216** (`-55` por reclasificación `FIL→UTS`, `-1` fix real `Web:S5255` en PR #66) |
-| Vulnerabilidades (`security_rating`) | 4 (`C / 3.0`) | **4** (`C / 3.0`) — `.github/workflows/browser-smoke.yml` (3) y `app/digitalizar.html:277` (1) |
-| Bugs (`reliability_rating`) | 9 (`C / 3.0`) | **9** (`C / 3.0`) — `app/index.html:9` (8) y `app/index.html:44` (1) |
-| Code Smells (`sqale_rating`) | 259 (`A / 1.0`) | **203** (`A / 1.0` · `sqale_index = 1.160 min`) |
-| Security Hotspots | 0 | **0** |
-| Cobertura global / líneas / ramas | No reportada (`0,0 %`) | **`78,5 %`** (`78,0 %` líneas · `79,5 %` ramas · `93,3 %` New Code) |
-| Duplicación global | 1,3 % (2 bloques) | **2,1 %** (2 bloques SQL en `docs/sql/`; `0,0 %` en JS/TS/HTML/CSS/Py) |
-| Archivos indexados (`FIL` / `UTS`) | `100 FIL` / `0 UTS` | **`60 FIL` / `47 UTS`** |
-| Pruebas E2E de navegador (`main`) | 27/27 aprobadas | **PASS** (Chromium + Firefox, incluye `tests/test_preservation_trash.py`) |
-| Gate remoto / Cloudflare auto-deploy | Hard-closed / Activo | **Hard-closed / Desactivado en `main`** |
+> Estos valores se conservan como referencia histórica inmutable (inventario preservado en [INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv](./INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv)). **No se consideran definitivos hasta completar la reconciliación post-fusión de `QA-01.1R` en `main`.**
+
+| Indicador | Valor pre-recalibración (`90ec57b` / `2a7009e7`) |
+| --- | ---: |
+| Incidencias abiertas | 216 |
+| Vulnerabilidades reportadas | 4 |
+| Bugs reportados | 9 |
+| Code smells | 203 |
+| Security Hotspots | 0 |
+| Cobertura global | 78,5 % |
+| Cobertura New Code | 93,3 % |
+| Duplicación global | 2,1 % |
+| Security Rating global | C (`3.0`) |
+| Reliability Rating global | C (`3.0`) |
+| Maintainability Rating global | A (`1.0`) |
+| Quality Gate New Code | PASS (`OK`) |
+| Módulos JavaScript omitidos por `detectBundles` | 11 |
+| Advertencias de parseo PostgreSQL (`plsql`) | 51 |
+| Incidencias SQL restringidas por MD5 (`E.5.6`) | 10 |
 
 ---
 
-## 4. Estructura y estado de cortes (`QA-01.0` → `QA-01.6`)
+## 3. Secuencia de ejecución obligatoria (Revisión 02)
 
-| Corte | Prioridad | Responsabilidad principal | Estado |
+```text
+QA-01.0 — Migración CI (Cerrado en PR #67)
+    │
+QA-01.1 — Diagnóstico inicial (Cerrado en PR #68)
+    │
+    ├── QA-01.1R — Recalibración SonarJS (`sonar.javascript.detectBundles=false`)
+    │
+    └── QA-01.2A — Seguridad de cadena de suministro CI (en paralelo, sin superposición)
+              │
+    Reconciliación definitiva del inventario en `main`
+              │
+    QA-01.2 restante (`01.2B`, `01.2C`, `01.2D`) — Seguridad y fiabilidad
+              │
+    ├── QA-01.3 (`01.3A`–`01.3D`) — Complejidad cognitiva y mantenibilidad
+    │
+    └── QA-01.4 (`01.4A`–`01.4E`) — Saneamiento semántico y estructural
+              │
+    QA-01.5B — Ampliación final y certificación de cobertura
+              │
+    QA-01.6 — Certificación integral y acta de cierre
+```
+
+- **`QA-01.5A` (Pruebas de caracterización y protección contra regresiones):** corte **P0 transversal**; se ejecuta antes y durante los cortes correctivos sobre módulos sensibles (`crypto-v4.js`, `backup-v4.js`, `sync-incremental-*.mjs`, `sync-v3-contract.mjs`, `auth-entry.js`, Edge Function incremental).
+- **Paralelismo acotado:** solo se ejecutan ramas en paralelo cuando no existe superposición de archivos, contratos ni dependencias.
+
+---
+
+## 4. Estructura y estado de los cortes
+
+| Corte | Prioridad | Alcance principal | Estado |
 | --- | --- | --- | --- |
-| **`QA-01.0`** | P0 — Habilitante | Migrar SonarCloud de Análisis Automático a CI (`SONAR_TOKEN`), versionar `sonar-project.properties` e instrumentar cobertura JS LCOV inicial. | **Cerrado (`2026-11-30`)** — PR #67 en `main` (`eb7b490`) y verificado en `90ec57b` *(exclusivamente infraestructura de medición)* |
-| **`QA-01.1`** | P0 — Bloqueante | Diagnóstico e inventario exhaustivo paginado de `main` (`90ec57b`), auditoría de SonarCloud y matriz de trazabilidad. | **Completado en PR documental independiente** (`QA_01_1_DIAGNOSTICO.md`, `INVENTARIO_SONARCLOUD.csv`, `MATRIZ_DEUDA_TECNICA.md`) |
-| **`QA-01.2`** | P0 — Crítico | Corrección de las **4 vulnerabilidades** y **9 bugs** confirmados (`browser-smoke.yml`, `app/digitalizar.html:277`, `app/index.html:9,44`) para llevar Overall Security y Reliability a **`A`**. | **Siguiente corte (pendiente de autorización)** |
-| **`QA-01.3`** | P1 — Alto | Reducción de las **14 alertas `S3776`** (complejidad cognitiva hasta `54`), **4 `S3358`** y **1 `S1788`** en `app/sync-*.mjs`, `supabase/functions/...` y `app/digitalizar.html`. | Pendiente |
-| **`QA-01.4`** | P1 — Medio | Saneamiento de los **184 code smells** restantes (`S2681`, `S7723`, `S9382`, `Web:S6819`, `python:S9073`, etc.) y gobierno de los 25 `plsql:S1192` respetando el MD5 `E.5.6`. | Pendiente |
-| **`QA-01.5`** | P1 — Alto | Cobertura real `>= 80 %` en módulos JS/TS hoy en `0 %` y evaluación controlada de `sonar.javascript.detectBundles=false` (11 archivos `app/*.js`). | Pendiente |
-| **`QA-01.6`** | P1 — Cierre | Certificación integral en `main`, Overall `A/A/A`, Quality Gate `PASS` y reactivación controlada del roadmap `0.5A` / `0.5B`. | Pendiente |
+| **`QA-01.0`** | P0 — Habilitante | Migración de SonarCloud a CI (`SONAR_TOKEN`), `sonar-project.properties`, cobertura JS LCOV inicial y `sonarcloud.yml`. | **Cerrado** (PR #67, verificado en `eb7b490` / `90ec57b` — solo infraestructura de medición) |
+| **`QA-01.1`** | P0 — Bloqueante | Diagnóstico inicial e inventario paginado de 216 incidencias, detección de punto ciego `detectBundles` (11 módulos) y 51 advertencias PL/SQL. | **Cerrado** (PR #68 en `main` `2a7009e7`) |
+| **`QA-01.1R`** | P0 — Recalibración | Activar `sonar.javascript.detectBundles=false`, verificar análisis efectivo de los 11 módulos `app/*.js`, reconciliar inventario/línea base y definir estrategia SQL para `QA-01.4D`. | **En curso** (`qa/01-1r-recalibracion-sonarjs`; verificación de scanner `57/57` archivos / `0` sin UDG completada en run `46443523798`; reconciliación global pendiente de fusión a `main`) |
+| **`QA-01.2A`** | P0 — Seguridad CI | Cadena de suministro CI: `S8541`, `S8543`, `S8544`, lockfiles Python con `--require-hashes` y `--only-binary :all:`, `npm ci`, fijación de acciones a SHAs completos y `persist-credentials: false`. | **En curso en paralelo** (`qa/01-2a-ci-supply-chain`, sin superposición con `QA-01.1R`) |
+| **`QA-01.2B..2D`** | P0 — Seguridad y fiabilidad | `S2245` (`app/digitalizar.html`), `css:S4649` × 8 y `Web:InputWithoutLabelCheck` (`app/index.html`) + nuevos hallazgos críticos/bugs revelados en `QA-01.1R` (`QA-01.2D`). | Pendiente de reconciliación `QA-01.1R` |
+| **`QA-01.5A`** | P0 — Transversal | Pruebas de caracterización y escenarios negativos antes de intervenir módulos sensibles. | Transversal activo antes de cada lote correctivo |
+| **`QA-01.3`** | P1 — Complejidad | `QA-01.3A` (retención/contratos), `QA-01.3B` (motor incremental/transporte), `QA-01.3C` (auth/digitalización), `QA-01.3D` (Edge Function/servicios). | Pendiente de `QA-01.2` |
+| **`QA-01.4`** | P1/P2 — Saneamiento | `QA-01.4A` (estilo JS/TS), `QA-01.4B` (asincronía/secuencialidad `S9382` caso por caso), `QA-01.4C` (HTML/CSS/Python), `QA-01.4D` (SQL PostgreSQL respetando MD5 `E.5.6`), `QA-01.4E` (código obsoleto con evidencia). | Pendiente de `QA-01.2` |
+| **`QA-01.5B`** | P1 — Cobertura final | Auditoría de `lcov-validator.mjs`, cobertura de preservación/criptografía/auth/persistencia, evaluación de cobertura Chromium/Playwright y consolidación `>= 80 %` real (90 % aspiracional en módulos sensibles). | Pendiente de `QA-01.3` y `QA-01.4` |
+| **`QA-01.6`** | P0 — Cierre | Auditoría final SonarCloud, certificación funcional, recertificación Cloud local `E.3`–`E.5.6`, auditoría remota solo lectura, gobernanza y `docs/qa/ACTA_CIERRE_QA_01.md`. | Pendiente |
 
 ---
 
-## 5. Entregables vigentes de `QA-01`
+## 5. Protocolo obligatorio por lote (13 pasos)
 
-- [QA_01_0_MIGRACION_SONARCLOUD.md](./QA_01_0_MIGRACION_SONARCLOUD.md) — auditoría, configuración CI, gestión `SONAR_TOKEN`, rollback y cierre de `QA-01.0`.
-- [LINEA_BASE_CALIDAD.md](./LINEA_BASE_CALIDAD.md) — evolución `5dacb047 → eb7b490 → 90ec57b`, reclasificación `FIL`/`UTS` y advertencias PL/SQL.
-- [QA_01_1_DIAGNOSTICO.md](./QA_01_1_DIAGNOSTICO.md) — diagnóstico completo de las 216 incidencias, vulnerabilidades, bugs, punto ciego `detectBundles` y dialecto PostgreSQL.
-- [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv) — inventario reproducible de las 216 incidencias abiertas en `90ec57b`.
-- [MATRIZ_DEUDA_TECNICA.md](./MATRIZ_DEUDA_TECNICA.md) — lotes `L1`–`L10`, prioridades, restricciones y pruebas de regresión requeridas.
+1. Verificar `main` y la línea base aplicable.
+2. Seleccionar incidencias concretas mediante `issue_key`.
+3. Analizar causa raíz y riesgo.
+4. Identificar contratos afectados.
+5. Establecer pruebas de caracterización (`QA-01.5A`).
+6. Implementar la corrección mínima.
+7. Ejecutar pruebas específicas y suites aplicables.
+8. Consultar SonarCloud sobre el SHA exacto.
+9. Comparar resultados antes/después.
+10. Actualizar inventario y matriz (sin sobrescribir históricos).
+11. Emitir informe técnico.
+12. Solicitar autorización explícita de merge.
+13. Verificar CI posterior a la integración en `main`.
+
+> No considerar corregida una incidencia únicamente porque desaparezca de un informe parcial de PR.
+
+---
+
+## 6. Política de trazabilidad (8 estados)
+
+| Estado | Significado |
+| --- | --- |
+| `Pendiente` | Hallazgo identificado sin tratar. |
+| `En análisis` | Causa y riesgo bajo revisión. |
+| `En corrección` | Cambio y pruebas en desarrollo. |
+| `Corregida` | Resolución comprobada mediante evidencia en SHA verificado. |
+| `Justificada` | Comportamiento intencional técnicamente sustentado. |
+| `Falso positivo` | Se demuestra con evidencia que la regla no aplica. |
+| `Diferida` | Deuda real pendiente de otra decisión explícita. |
+| `Restringida` | No modificable bajo las certificaciones vigentes (ej. MD5 `E.5.6`). |
+
+> No contabilizar como correcciones los cambios de alcance, reclasificaciones (`FIL → UTS`) o incidencias diferidas.
+
+---
+
+## 7. Invariantes, prohibiciones y condiciones de bloqueo
+
+- **Prohibiciones permanentes:** no alterar bytes originales de fotos; no hacer migraciones destructivas; no romper backups v1–v4; no alterar contratos criptográficos sin autorización; no debilitar ACL/RLS/fencing; no abrir gates remotos; no desplegar en Cloudflare ni Supabase; no usar datos personales ni exponer secretos; no usar `NOSONAR`, exclusiones amplias ni rebajas de umbrales; no paralelizar `await` secuenciales sin prueba; no modificar `docs/sql/cloud_03_5c3b2a_closed_rpc.sql` (`prosrc` MD5 `2ba9746fdc9d7ae955832f7c07bf1ead`) por cosmética; no hacer rebase, amend, force-push ni auto-merge.
+- **Condiciones de bloqueo:** detener el lote inmediatamente ante regresión funcional, degradación de seguridad, ruptura de contratos certificados, pérdida de integridad, cambio remoto no autorizado, inconsistencia SHA/SonarCloud, CI fallida sin causa, caída inexplicable de cobertura comparable o necesidad de decisión arquitectónica no autorizada.
+
+---
+
+## 8. Definition of Done de `QA-01`
+
+El saneamiento concluye únicamente cuando el alcance de análisis sea confiable (`detectBundles=false`), todas las incidencias estén trazadas individualmente, no queden vulnerabilidades ni bugs confirmados pendientes ni hotspots sin revisar, los objetivos de cobertura acordados (`>= 80 %` real en New Code y Overall recalibrado) estén satisfechos, el Quality Gate esté en `PASS`, las suites funcionales y Cloud locales (`E.3`–`E.5.6`) estén aprobadas, el gate remoto siga `hard-closed`, no haya despliegues no autorizados y exista `docs/qa/ACTA_CIERRE_QA_01.md`.
+
+---
+
+## 9. Documentación viva de `QA-01`
+
+- [QA_01_0_MIGRACION_SONARCLOUD.md](./QA_01_0_MIGRACION_SONARCLOUD.md) — cierre de infraestructura CI + LCOV.
+- [LINEA_BASE_CALIDAD.md](./LINEA_BASE_CALIDAD.md) — evolución histórica (`5dacb047` → `eb7b490` → `90ec57b` / `2a7009e7` → `QA-01.1R`).
+- [QA_01_1_DIAGNOSTICO.md](./QA_01_1_DIAGNOSTICO.md) — diagnóstico inicial pre-recalibración (`216` incidencias).
+- [INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv](./INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv) — copia histórica preservada (`216` filas).
+- [QA_01_1R_RECALIBRACION_SONARJS.md](./QA_01_1R_RECALIBRACION_SONARJS.md) — recalibración `detectBundles=false` y estrategia SQL PostgreSQL.
+- [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv) — inventario activo (reconciliable tras fusión de `QA-01.1R` en `main`).
+- [MATRIZ_DEUDA_TECNICA.md](./MATRIZ_DEUDA_TECNICA.md) — dependencias y asignación de lotes Revisión 02.

@@ -1,44 +1,66 @@
-# Matriz de deuda técnica y backlog priorizado (`QA-01.1F`)
+# Matriz de deuda técnica y dependencias — Revisión 02 (`QA-01.1F` / `QA-01.1R`)
 
-- **Línea base anclada (`main`):** `90ec57b89ae2aaf17ecf49dac8fb1d0540300847`
-- **Análisis SonarCloud:** `1599a6bc-97af-42db-8d55-8c7923ee9cd3` (`2026-11-30T13:59:32+0000`)
-- **Fuente trazable (1 a 1):** [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv) (`216` incidencias abiertas)
-- **Diagnóstico completo:** [QA_01_1_DIAGNOSTICO.md](./QA_01_1_DIAGNOSTICO.md)
+- **Plan rector vigente:** [PLAN_RECTOR_QA_01.md](./PLAN_RECTOR_QA_01.md) (Revisión 02)
+- **Línea base documental (`main`):** `2a7009e7cdb439c787dad1896b5a271dafc53c2a` (análisis `da366be1-4b10-445c-ad7c-e987515263a8`)
+- **Inventario histórico preservado (`216` incidencias):** [INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv](./INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv)
+- **Inventario activo (pendiente de reconciliación post-fusión `QA-01.1R`):** [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv)
+- **Informe de recalibración:** [QA_01_1R_RECALIBRACION_SONARJS.md](./QA_01_1R_RECALIBRACION_SONARJS.md)
 
 ---
 
-## 1. Resumen de asignación por corte QA-01
+## 1. Matriz de dependencias entre cortes (Revisión 02)
 
-| Corte | Prioridad | Incidencias asignadas | Esfuerzo estimado | Objetivo verificable |
+| Corte / Subcorte | Prioridad | Depende de | Paralelizable con | Rama orientativa | Estado |
+| --- | --- | --- | --- | --- | --- |
+| **`QA-01.0`** | P0 | — | Ninguno | `qa/01-0-migracion-sonarcloud-ci` | **Cerrado** (PR #67) |
+| **`QA-01.1`** | P0 | `QA-01.0` | Ninguno | `qa/01-1-diagnostico-e-inventario` | **Cerrado** (PR #68) |
+| **`QA-01.1R`** | P0 | `QA-01.1` | `QA-01.2A` (0 archivos compartidos) | `qa/01-1r-recalibracion-sonarjs` | **En curso** (PR pendiente de autorización) |
+| **`QA-01.2A`** | P0 | `QA-01.1` | `QA-01.1R` (0 archivos compartidos) | `qa/01-2a-ci-supply-chain` | **En curso en paralelo** |
+| **Reconciliación inventario** | P0 | Fusión de `QA-01.1R` en `main` | Ninguno | Sobre `main` post-`01.1R` | Pendiente de merge `QA-01.1R` |
+| **`QA-01.5A`** (caracterización) | P0 transversal | Reconciliación inventario | Previo/junto a cada lote correctivo | Integrado en cada lote o previo | Pendiente |
+| **`QA-01.2B` / `01.2C` / `01.2D`** | P0 | Reconciliación + `QA-01.2A` + `QA-01.5A` | Entre sí solo si archivos disjuntos | `qa/01-2b-*`, `qa/01-2c-*`, `qa/01-2d-*` | Pendiente |
+| **`QA-01.3A`–`01.3D`** | P1 | `QA-01.2` + `QA-01.5A` | `QA-01.4` solo en archivos disjuntos | `qa/01-3a-*` .. `qa/01-3d-*` | Pendiente |
+| **`QA-01.4A`–`01.4E`** | P1/P2 | `QA-01.2` + `QA-01.5A` | `QA-01.3` solo en archivos disjuntos | `qa/01-4a-*` .. `qa/01-4d-*` | Pendiente |
+| **`QA-01.5B`** | P1 | `QA-01.3` y `QA-01.4` | Ninguno | `qa/01-5b-coverage` | Pendiente |
+| **`QA-01.6`** | P0 cierre | `QA-01.5B` | Ninguno | `qa/01-6-certification` | Pendiente |
+
+---
+
+## 2. Resumen de asignación pre-recalibración (se reconciliará tras merge de `QA-01.1R`)
+
+| Corte | Prioridad | Incidencias base (`216`) | Esfuerzo base | Notas Revisión 02 |
 | --- | --- | ---: | ---: | --- |
-| **`QA-01.2`** — Seguridad y fiabilidad | **P0 — Crítico** | **13** (`4` vulns + `9` bugs) | `203 min` (`3h 23m`) | Llevar `security_rating` y `reliability_rating` en Overall Code de `C` (`3.0`) a **`A` (`1.0`)**, fijar dependencias CI y eliminar PRNG débil / bugs HTML-CSS |
-| **`QA-01.3`** — Complejidad y mantenibilidad | **P1 — Alto** | **19** (`14` `S3776` + `4` `S3358` + `1` `S1788`) | `268 min` (`4h 28m`) | Reducir las 14 funciones sobre el umbral de complejidad cognitiva `15` (pico `54`) y simplificar ternarios/parámetros sin romper contratos `E.5.6` |
-| **`QA-01.4`** — Duplicación y código innecesario | **P1 — Medio** | **184** (`174` accionables + `10` restringidas por MD5 `E.5.6`) | `892 min` (`14h 52m`) | Resolver code smells JS/TS/HTML/CSS/Python (`S2681`, `S7723`, `S9382`, `S6819`, etc.) y definir tratamiento gobernable del perfil SQL sin alterar el hash `E.5.6` |
-| **`QA-01.5`** — Cobertura real de pruebas | **P1 — Alto** | _Transversal (cobertura)_ | — | Superar `80 %` sostenido en Overall y New Code cubriendo módulos hoy en `0 %` (`visor-three.js`, `sync-incremental-local.mjs`, `auth-return.js`, `auth-entry.js`, `build-pages.mjs`) y evaluando `detectBundles=false` |
-| **`QA-01.6`** — Certificación integral y gobernanza | **P1 — Cierre** | _Certificación final_ | — | Quality Gate `PASS`, Overall `A/A/A`, suites Chromium + Firefox + SQL/Supabase local en verde y reactivación controlada del roadmap `0.5A`/`0.5B` |
-| **Total trazado** | — | **216** | **1.363 min (`22h 43m`)** | **100 % de las incidencias del CSV asignadas** |
+| **`QA-01.2`** (`01.2A`–`01.2D`) | P0 — Crítico | **13** (`4` vulns + `9` bugs) + _delta `01.2D`_ | `203 min` + _delta_ | `QA-01.2A` (`3` vulns CI) ya en rama paralela; `01.2D` incorporará cualquier vuln/bug/hotspot revelado en los 11 módulos |
+| **`QA-01.3`** (`01.3A`–`01.3D`) | P1 — Alto | **19** (`14` `S3776` + `4` `S3358` + `1` `S1788`) + _delta_ | `268 min` + _delta_ | Requiere caracterización `QA-01.5A` previa; preservar `dry-run` / `deletionAuthorized:false`, CAS, fencing y `E.3`–`E.5.6` |
+| **`QA-01.4`** (`01.4A`–`01.4E`) | P1/P2 | **184** (`174` accionables + `10` restringidas MD5 `E.5.6`) + _delta_ | `892 min` + _delta_ | Renombrado a «Saneamiento semántico y estructural»; `QA-01.4B` evalúa `S9382` caso por caso sin `Promise.all` ciego |
+| **`QA-01.5A` / `QA-01.5B`** | P0 / P1 | _Transversal + cobertura final_ | — | `01.5A` protege contratos antes de refactorizar; `01.5B` audita `lcov-validator.mjs` y cierra brechas `>= 80 %` |
+| **`QA-01.6`** | P0 — Cierre | _Certificación integral_ | — | Suites locales + Cloud `E.3`–`E.5.6`, auditoría remota solo lectura y `ACTA_CIERRE_QA_01.md` |
 
 ---
 
-## 2. Matriz operativa por lote de trabajo (backlog ejecutable)
+## 3. Matriz operativa de lotes (backlog ejecutable Revisión 02)
 
-| Lote | Corte | Prioridad | Módulo / archivos clave | Reglas y conteo | Esfuerzo | Restricciones / invariantes | Pruebas de regresión obligatorias | Criterio de cierre |
-| --- | --- | --- | --- | --- | ---: | --- | --- | --- |
-| **`L1`** | `QA-01.2A` | P0 | `.github/workflows/browser-smoke.yml` (+ auditoría de SHAs en workflows) | `githubactions:S8541` (1), `S8543` (1), `S8544` (1) → **3 vulns** | `180 min` | No usar `pull_request_target`; no romper instalación Playwright Chromium+Firefox; no tocar despliegue Cloudflare | `browser-smoke.yml`, `pages-build.yml`, `sonarcloud.yml` | 0 vulnerabilidades `githubactions:*` en `main` |
-| **`L2`** | `QA-01.2B` | P0 | `app/digitalizar.html:277` | `javascript:S2245` (1) → **1 vuln** | `10 min` | Mantener formato de IDs compatible con IndexedDB v3 y respaldo v4; no alterar bytes de originales | `tests/test_digitalizacion.py`, `tests/test_capture_existing.py`, `npm run test:pages` | `security_rating = A (1.0)` en Overall Code |
-| **`L3`** | `QA-01.2C` | P0 | `app/index.html:9` y `app/index.html:44` | `css:S4649` (8), `Web:InputWithoutLabelCheck` (1) → **9 bugs** | `13 min` | Cuidar línea 9 de CSS para no introducir nuevas incidencias `css:*` al formatear; preservar selectores E2E y `#backup-import` | `tests/test_browser.py`, `tests/test_archive_v3.py`, `tests/test_firefox_editor_viewer.py`, `tests/test_preservation_trash.py` | `reliability_rating = A (1.0)` en Overall Code (0 bugs) |
-| **`L4`** | `QA-01.3A` | P1 | `app/sync-incremental-retention.mjs` (L18: 54), `app/sync-incremental.mjs` (L43/63/114/140), `app/sync-incremental-remote.mjs` (L35/63), `app/sync-incremental-transport.mjs` (L47/107), `app/sync-v3-contract.mjs` (L59/93), `app/sync-incremental-local.mjs` (L105), `app/sync-incremental-lab.mjs` (L22) | `javascript:S3776` (13), `javascript:S3358` (3) → **16 smells** | `236 min` | Preservar 100 % contratos fail-closed, orden de bloques, CAS, fencing y retención sin bajar cobertura LCOV (`>= 92 %`) | `npm run test:coverage` + `test_sync_incremental_local.py` + `incremental-cert-*` | 0 alertas `javascript:S3776` en `app/sync-*.mjs` |
-| **`L5`** | `QA-01.3B` | P1 | `supabase/functions/archivito-sync-incremental/index.ts` (L13), `app/auth-entry.js`, `app/digitalizar.html` | `typescript:S3776` (1), `javascript:S3358` (1), `javascript:S1788` (1) → **3 smells** | `32 min` | Mantener gate remoto `hard-closed` y no desplegar a Supabase Hosted; conservar bundle `dist/app/auth-entry.js` | `npm run build:pages && npm run test:pages` + `incremental-supabase-local.yml` + `test_digitalizacion.py` | 0 alertas `S3776` / `S3358` / `S1788` en todo el repo |
-| **`L6`** | `QA-01.4A` | P1 | `app/sync-*.mjs`, `server/sync-*.mjs`, `app/session-key.mjs`, `app/shared-crypto.mjs`, `scripts/build-pages.mjs`, `supabase/functions/.../index.ts` | `javascript:S2681` (47), `typescript:S2681` (4), `javascript:S7723` (36), `typescript:S7723` (7), `javascript:S6582` (7), `S7758` (3), `S7781` (2), `S6353` (1), `S7721` (1), `S7776` (1) → **109 smells** | `535 min` | No alterar mensajes de error exactos validados por tests ni contratos criptográficos AAD/PBKDF2/AES-GCM | `npm run test:coverage` + `npm run build:pages && npm run test:pages` + suites `incremental-*` | Reducción a 0 de reglas de estilo JS/TS sin regresiones |
-| **`L7`** | `QA-01.4B` | P1 | `app/sync-*.mjs`, `server/sync-*.mjs`, `supabase/functions/.../index.ts` | `javascript:S9382` (31), `typescript:S9382` (1) → **32 smells** | `160 min` | **No paralelizar ciegamente:** revisar caso por caso si `await` en bucle protege invariantes secuenciales (CAS, fencing, chunking) antes de usar `Promise.all` | `npm run test:coverage` + `incremental-cert-fixture.yml` + `incremental-closed-runtime.yml` | Cada instancia resuelta por refactor seguro o documentada individualmente si el orden secuencial es obligatorio |
-| **`L8`** | `QA-01.4C` | P2 | `app/index.html`, `app/digitalizar.html`, `app/acceso.html`, `app/visor-3d.html`, `tests/sql/*.py`, `tests/test_three_viewer.py` | `Web:S6819` (7), `css:S7924` (2), `css:S9449` (2), `python:S9073` (6), `python:S5899` (1) → **18 smells** | `87 min` | Preservar accesibilidad, apariencia visual, selectores de Playwright y aserciones de certificación SQL/Python | `browser-smoke.yml` (Chromium + Firefox) + `incremental-cert-sql.yml` | 0 incidencias pendientes en HTML/CSS y pruebas Python |
-| **`L9`** | `QA-01.4D` | P2 | `docs/sql/cloud_03_5c3b*.sql` (6 archivos; 10 de las 25 en `cloud_03_5c3b2a_closed_rpc.sql`) | `plsql:S1192` (25: `15` pendientes + `10` **restringidas por MD5 `E.5.6`**) + `51` advertencias de parseo PostgreSQL | `100 min` | **PROHIBIDO modificar `docs/sql/cloud_03_5c3b2a_closed_rpc.sql` por cosmética** (`prosrc` MD5 `2ba9746fdc9d7ae955832f7c07bf1ead`). Prohibido `NOSONAR` o exclusiones ciegas. | `incremental-cert-sql.yml`, `incremental-closed-runtime.yml`, `incremental-supabase-local.yml`, `incremental-supabase-promotion.yml` | Decisión documentada de gobierno de dialecto PostgreSQL vs Oracle PL/SQL sin romper `E.5.6` |
-| **`L10`** | `QA-01.5` | P1 | `app/auth-return.js`, `app/visor-three.js`, `app/sync-incremental-local.mjs`, `app/auth-entry.js`, `scripts/build-pages.mjs` + decisión sobre `sonar.javascript.detectBundles=false` (`backup-v4.js`, `crypto-v4.js`, `capture-existing.js`, `visor-3d-data.js`, `local-generation.js`) | Cobertura real (hoy `78,5 %` global, `704` líneas sin cubrir + ~896 líneas ocultas por `detectBundles`) | — | Sin falsos verdes; mantener validación fail-closed en `lcov-validator.mjs` | `npm run test:coverage` + `sonarcloud.yml` + `browser-smoke.yml` | Cobertura global `>= 80 %` real, decisión explícita sobre `detectBundles` ejecutada y verificada |
+| Subcorte | Lote orig. | Prioridad | Archivos / foco | Incidencias base | Restricciones e invariantes | Regresión obligatoria |
+| --- | --- | --- | --- | --- | --- | --- |
+| **`QA-01.1R`** | Nuevo | P0 | `sonar-project.properties`, `docs/qa/*` | `11` módulos sin UDG + estrategia SQL | Sin cambios funcionales ni de umbrales; preservar CSV histórico | `sonarcloud.yml` (`57/57` archivos, `0` sin UDG) |
+| **`QA-01.2A`** | `L1` | P0 | `.github/workflows/*.yml`, `requirements-dev.lock`, `requirements-ci-yaml.lock` | `S8541`, `S8543`, `S8544` (3 vulns) + tags mutables | Sin `pull_request_target`; preservar Playwright Chromium+Firefox y `E.3`–`E.5.6`; 0 despliegues Cloudflare | `browser-smoke.yml`, `pages-build.yml`, `sonarcloud.yml`, `incremental-*.yml` |
+| **`QA-01.2B`** | `L2` | P0 | `app/digitalizar.html:277` | `javascript:S2245` (1 vuln) | Eliminar fallback `Math.random()`; probar comportamiento sin API crypto; compatibilidad v3/v4 | `test_digitalizacion.py`, `test_capture_existing.py` + test unitario fallback |
+| **`QA-01.2C`** | `L3` | P0 | `app/index.html:9`, `app/index.html:44` | `css:S4649` (8), `Web:InputWithoutLabelCheck` (1) → 9 bugs | Corregir solo declaraciones afectadas; validar accesibilidad real de `#backup-file` | `test_browser.py`, `test_archive_v3.py`, `test_firefox_editor_viewer.py`, `test_preservation_trash.py` |
+| **`QA-01.2D`** | Nuevo | P0 | Hallazgos de los 11 módulos revelados en `QA-01.1R` | _Pendiente de reconciliación en `main`_ | Prioridad: cifrado/claves → respaldos → auth → persistencia → sync → otros | `QA-01.5A` + suites específicas |
+| **`QA-01.3A`** | `L4` (parte) | P1 | `app/sync-incremental-retention.mjs`, `app/sync-v3-contract.mjs` | `S3776` (3), `S3358` (2) | Preservar `dry-run` y `deletionAuthorized:false` | `npm run test:coverage` + `test_sync_incremental_retention` / `test_sync_v3_contract` |
+| **`QA-01.3B`** | `L4` (parte) | P1 | `app/sync-incremental.mjs`, `sync-incremental-local.mjs`, `sync-incremental-remote.mjs`, `sync-incremental-transport.mjs`, `sync-incremental-lab.mjs` | `S3776` (10), `S3358` (1) | Preservar idempotencia, CAS, fencing, orden y cola durable | `npm run test:coverage` + `test_sync_incremental_local.py` + `incremental-cert-*` |
+| **`QA-01.3C`** | `L5` (parte) | P1 | `app/auth-entry.js`, `app/digitalizar.html` (+ recalibrados) | `S3358` (1), `S1788` (1) | No alterar OAuth PKCE ni preservación de originales | `build:pages` + `test:pages` + `test_digitalizacion.py` |
+| **`QA-01.3D`** | `L5` (parte) | P1 | `supabase/functions/archivito-sync-incremental/index.ts`, `server/sync-*.mjs` | `typescript:S3776` (1) | Entorno local exclusivamente; mantener CORS, ACL, fencing y fail-closed | `incremental-closed-runtime.yml`, `incremental-supabase-local.yml`, `incremental-supabase-lifecycle.yml` |
+| **`QA-01.4A`** | `L6` | P1 | Módulos JS/TS (`app/`, `server/`, `scripts/`, `supabase/`) | `109` smells base (`S2681`, `S7723`, `S6582`, etc.) + _delta_ | Sin reemplazos regex masivos ciegos; conservar mensajes de error y contratos | `npm run test:coverage` + `build:pages` + `test:pages` |
+| **`QA-01.4B`** | `L7` | P1 | Módulos async JS/TS | `32` smells base (`S9382`) + _delta_ | **Nunca usar `Promise.all` automáticamente**; justificar individualmente si la secuencialidad es obligatoria | `npm run test:coverage` + `incremental-cert-fixture.yml` + `incremental-closed-runtime.yml` |
+| **`QA-01.4C`** | `L8` | P2 | `app/*.html`, `tests/sql/*.py`, `tests/test_three_viewer.py` | `18` smells (`Web:S6819`, `css:S7924/S9449`, `python:S9073/S5899`) | Preservar selectores E2E, apariencia visual y aserciones negativas | `browser-smoke.yml` (Chromium + Firefox) + `incremental-cert-sql.yml` |
+| **`QA-01.4D`** | `L9` | P2 | `docs/sql/cloud_03_5c3b*.sql` | `25` `plsql:S1192` (`10` **Restringida** MD5 `E.5.6`) + `51` parse warnings | **PROHIBIDO modificar `cloud_03_5c3b2a_closed_rpc.sql`** (`2ba9746fdc9d7ae955832f7c07bf1ead`) | `incremental-cert-sql.yml` + `incremental-supabase-*.yml` + estrategia SQL (`QA-01.1R-E`) |
+| **`QA-01.4E`** | Nuevo | P2 | Dependencias, imports y código obsoleto confirmado | _Solo con evidencia real_ | Preservar herramientas D.4F y `sync-v3-contract.mjs`; `dist/` intacto | `build:pages` + `test:pages` + `npm run test:coverage` |
+| **`QA-01.5B`** | `L10` | P1 | `scripts/coverage/lcov-validator.mjs`, `crypto-v4.js`, `backup-v4.js`, auth, IndexedDB, navegador/Edge | Cobertura real `>= 80 %` global/New Code (90 % aspiracional en sensibles) | Sin alteraciones artificiales del reporte LCOV | `npm run test:coverage` + `sonarcloud.yml` + `browser-smoke.yml` |
+| **`QA-01.6`** | Cierre | P0 | Certificación integral, auditoría remota solo lectura, `ACTA_CIERRE_QA_01.md` | — | Gate remoto `hard-closed`; 0 despliegues no autorizados | Todas las suites funcionales y Cloud locales `E.3`–`E.5.6` |
 
 ---
 
-## 3. Reglas de trazabilidad y estado
+## 4. Estados válidos y reglas de actualización
 
-1. Cada PR de `QA-01.2` en adelante debe actualizar la columna `estado` en [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv) (`Pendiente` → `En revisión` → `Corregida` o `Justificada`) enlazando el SHA de resolución y la corrida de `sonarcloud.yml`.
-2. Las 10 incidencias marcadas `Restringida (MD5 E.5.6)` en `docs/sql/cloud_03_5c3b2a_closed_rpc.sql` permanecen protegidas contra edición cosmética hasta una eventual decisión arquitectónica explícita con recertificación `E.5.6`.
-3. Ningún lote puede bajar la cobertura global o de New Code, degradar la validación fail-closed de `scripts/coverage/lcov-validator.mjs` ni reactivar despliegues automáticos durante `QA-01`.
+Se adoptan los 8 estados de Revisión 02 (`Pendiente`, `En análisis`, `En corrección`, `Corregida`, `Justificada`, `Falso positivo`, `Diferida`, `Restringida`). Cada actualización debe registrar `issue_key`, decisión, PR, commit, evidencia de regresión y estado verificado en SonarCloud.
