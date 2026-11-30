@@ -85,11 +85,13 @@ test("validateLcovFile rechaza archivos ausentes, rutas inválidas y LF=0", asyn
       ["zero.info", "SF:app/paper-math.js\nLF:0\nLH:0\nend_of_record\n", /0 líneas/i],
     ];
 
-    for (const [fileName, content, pattern] of badCases) {
-      const target = join(workDir, fileName);
-      await writeFile(target, content, "utf8");
-      await assert.rejects(() => validateLcovFile(target, REPO_ROOT), pattern);
-    }
+    await Promise.all(
+      badCases.map(async ([fileName, content, pattern]) => {
+        const target = join(workDir, fileName);
+        await writeFile(target, content, "utf8");
+        await assert.rejects(() => validateLcovFile(target, REPO_ROOT), pattern);
+      }),
+    );
 
     const validPath = join(workDir, "valid.info");
     await writeFile(

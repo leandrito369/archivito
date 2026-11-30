@@ -140,11 +140,11 @@ Ejecutado con `npm run test:coverage` (Node.js `v22.23.5`, 16 archivos de prueba
 | `app/sync-incremental.mjs` | 160/160 (100,00 %) | 122/144 (84,72 %) | 22/22 (100,00 %) |
 | `app/sync-retention-approval.mjs` | 61/61 (100,00 %) | 56/61 (91,80 %) | 28/33 (84,85 %) |
 | `app/sync-v3-contract.mjs` | 120/121 (99,17 %) | 92/109 (84,40 %) | 19/19 (100,00 %) |
-| `scripts/coverage/lcov-validator.mjs` | 241/243 (99,18 %) | 74/75 (98,67 %) | 10/11 (90,91 %) |
+| `scripts/coverage/lcov-validator.mjs` | 242/244 (99,18 %) | 75/76 (98,68 %) | 12/13 (92,31 %) |
 | `scripts/coverage/run-js-coverage.mjs` | 87/97 (89,69 %) | 16/23 (69,57 %) | 8/8 (100,00 %) |
 | `server/sync-incremental-fenced-service.mjs` | 61/61 (100,00 %) | 49/56 (87,50 %) | 14/14 (100,00 %) |
 | `server/sync-incremental-service.mjs` | 100/100 (100,00 %) | 57/88 (64,77 %) | 22/22 (100,00 %) |
-| **Total (18 archivos instrumentados)** | **2.075/2.226 (93,22 %)** | **1.085/1.362 (79,66 %)** | **285/303 (94,06 %)** |
+| **Total (18 archivos instrumentados)** | **2.076/2.227 (93,22 %)** | **1.086/1.363 (79,68 %)** | **287/305 (94,10 %)** |
 
 ---
 

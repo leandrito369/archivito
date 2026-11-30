@@ -77,47 +77,48 @@ function applyLcovDirective(record, line) {
   }
 }
 
+function processLcovLine(line, state) {
+  if (line.startsWith("SF:")) {
+    const sourcePath = line.slice(3).trim();
+    if (sourcePath.length === 0) {
+      throw new Error("Directiva SF sin ruta de archivo en LCOV.");
+    }
+    state.current = createEmptyRecord(sourcePath);
+    return;
+  }
+  if (line === "end_of_record") {
+    if (!state.current) {
+      throw new Error("Se encontró end_of_record sin una directiva SF previa.");
+    }
+    state.records.push(finalizeRecord(state.current));
+    state.current = null;
+    return;
+  }
+  if (state.current) {
+    applyLcovDirective(state.current, line);
+  }
+}
+
 export function parseLcov(lcovText) {
   if (typeof lcovText !== "string" || lcovText.trim().length === 0) {
     throw new Error("El informe LCOV está vacío.");
   }
 
-  const records = [];
-  let current = null;
-
+  const state = { records: [], current: null };
   for (const rawLine of lcovText.split(/\r?\n/)) {
     const line = rawLine.trim();
-    if (line.length === 0) {
-      continue;
-    }
-    if (line.startsWith("SF:")) {
-      const sourcePath = line.slice(3).trim();
-      if (sourcePath.length === 0) {
-        throw new Error("Directiva SF sin ruta de archivo en LCOV.");
-      }
-      current = createEmptyRecord(sourcePath);
-      continue;
-    }
-    if (line === "end_of_record") {
-      if (!current) {
-        throw new Error("Se encontró end_of_record sin una directiva SF previa.");
-      }
-      records.push(finalizeRecord(current));
-      current = null;
-      continue;
-    }
-    if (current) {
-      applyLcovDirective(current, line);
+    if (line.length > 0) {
+      processLcovLine(line, state);
     }
   }
 
-  if (current) {
-    records.push(finalizeRecord(current));
+  if (state.current) {
+    state.records.push(finalizeRecord(state.current));
   }
-  if (records.length === 0) {
+  if (state.records.length === 0) {
     throw new Error("El informe LCOV no contiene registros SF.");
   }
-  return records;
+  return state.records;
 }
 
 function toPercentage(hit, found) {
@@ -202,8 +203,8 @@ export async function validateLcovFile(lcovPath, repoRoot) {
       throw new Error(`Ruta SF duplicada en LCOV: ${record.file}`);
     }
     seen.add(record.file);
-    await assertSourcePathAllowed(record.file, normalizedRoot);
   }
+  await Promise.all(records.map((record) => assertSourcePathAllowed(record.file, normalizedRoot)));
 
   const totals = summarizeRecords(records);
   if (totals.linesFound === 0) {
