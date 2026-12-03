@@ -98,6 +98,87 @@ class DigitizerSmokeTest(unittest.TestCase):
         finally:
             context.close()
 
+    def test_guardado_sin_random_uuid_y_fail_closed_sin_crypto(self):
+        image = sample_png()
+        uuid_v4 = r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+
+        # 1. Sin crypto.randomUUID: debe usar crypto.getRandomValues (RFC 4122 v4) y preservar original.
+        fallback_ctx = self.browser.new_context()
+        try:
+            page = fallback_ctx.new_page()
+            page.goto(self.url)
+            page.evaluate("""() => {
+                Object.defineProperty(window.crypto, 'randomUUID', {
+                    value: undefined, configurable: true
+                });
+            }""")
+            page.locator("#file").set_input_files({
+                "name": "fallback-v4.png", "mimeType": "image/png", "buffer": image
+            })
+            expect(page.locator("#process")).to_be_enabled()
+            page.locator("#process").click()
+            expect(page.locator("#save-archive")).to_be_enabled(timeout=20000)
+            page.locator("#save-archive").click()
+            expect(page.locator("#status")).to_contain_text("Carta guardada", timeout=20000)
+
+            saved = page.evaluate("""async () => {
+                const db = await new Promise((res, rej) => {
+                    const q = indexedDB.open('nuestro-archivo-cartas-v1', 1);
+                    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+                });
+                try {
+                    const rows = await new Promise((res, rej) => {
+                        const r = db.transaction('letters', 'readonly').objectStore('letters').getAll();
+                        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+                    });
+                    const rec = rows[0];
+                    const digest = new Uint8Array(
+                        await crypto.subtle.digest('SHA-256', await rec.pages[0].front.arrayBuffer())
+                    );
+                    return {
+                        count: rows.length,
+                        id: rec.id,
+                        pageId: rec.pages[0].id,
+                        syncGeneration: rec.syncGeneration,
+                        frontSha: [...digest].map(x => x.toString(16).padStart(2, '0')).join('')
+                    };
+                } finally { db.close(); }
+            }""")
+            self.assertEqual(saved["count"], 1)
+            self.assertRegex(saved["id"], uuid_v4)
+            self.assertEqual(saved["pageId"], "p-" + saved["id"])
+            self.assertRegex(saved["syncGeneration"], uuid_v4)
+            self.assertEqual(saved["frontSha"], hashlib.sha256(image).hexdigest())
+        finally:
+            fallback_ctx.close()
+
+        # 2. Sin randomUUID ni getRandomValues: debe fallar en cerrado sin usar Math.random ni escribir en IndexedDB.
+        no_crypto_ctx = self.browser.new_context()
+        try:
+            page = no_crypto_ctx.new_page()
+            page.goto(self.url)
+            page.locator("#file").set_input_files({
+                "name": "sin-crypto.png", "mimeType": "image/png", "buffer": image
+            })
+            expect(page.locator("#process")).to_be_enabled()
+            page.locator("#process").click()
+            expect(page.locator("#save-archive")).to_be_enabled(timeout=20000)
+            page.evaluate("""() => {
+                Object.defineProperty(window.crypto, 'randomUUID', {
+                    value: undefined, configurable: true
+                });
+                Object.defineProperty(window.crypto, 'getRandomValues', {
+                    value: undefined, configurable: true
+                });
+            }""")
+            page.locator("#save-archive").click()
+            expect(page.locator("#status")).to_contain_text("Web Crypto", timeout=20000)
+            expect(page.locator("#save-archive")).to_be_enabled()
+            dbs = page.evaluate("async () => await indexedDB.databases()")
+            self.assertFalse(dbs, "Un fallo sin Web Crypto no debe crear ni escribir en IndexedDB")
+        finally:
+            no_crypto_ctx.close()
+
 
 if __name__ == "__main__":
     unittest.main()

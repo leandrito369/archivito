@@ -274,7 +274,7 @@
         const frontSha256=await ArchivitoPreservation.sha256Blob(original);
         const frontDerivedSha256=await ArchivitoPreservation.sha256Blob(derived);
         const now=new Date().toISOString();
-        const id=(crypto.randomUUID?crypto.randomUUID():("rec-"+Date.now()+"-"+Math.random().toString(36).slice(2)));
+        const id=ArchivitoLocalGeneration.secureUuid();
         const page={
           id:"p-"+id,caption:"",front:original,back:null,thumb,
           frontDerived:derived,backDerived:null,
