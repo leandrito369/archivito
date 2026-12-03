@@ -1,9 +1,9 @@
 # Matriz de deuda técnica y dependencias — Revisión 02 (`QA-01.1F` / `QA-01.1R`)
 
 - **Plan rector vigente:** [PLAN_RECTOR_QA_01.md](./PLAN_RECTOR_QA_01.md) (Revisión 02)
-- **Línea base documental (`main`):** `2a7009e7cdb439c787dad1896b5a271dafc53c2a` (análisis `da366be1-4b10-445c-ad7c-e987515263a8`)
+- **Línea base recalibrada definitiva (`main`):** `4b896a5914f3db914bbf7241b4534ce8a9c29e05` (análisis `e1b4b416-3b83-4385-8718-06f20aae8f8b`, tras integrar PR #69 y PR #70)
 - **Inventario histórico preservado (`216` incidencias):** [INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv](./INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv)
-- **Inventario activo (pendiente de reconciliación post-fusión `QA-01.1R`):** [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv)
+- **Inventario activo reconciliado (`265` filas: `3` corregidas + `262` abiertas):** [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv)
 - **Informe de recalibración:** [QA_01_1R_RECALIBRACION_SONARJS.md](./QA_01_1R_RECALIBRACION_SONARJS.md)
 
 ---
@@ -14,11 +14,11 @@
 | --- | --- | --- | --- | --- | --- |
 | **`QA-01.0`** | P0 | — | Ninguno | `qa/01-0-migracion-sonarcloud-ci` | **Cerrado** (PR #67) |
 | **`QA-01.1`** | P0 | `QA-01.0` | Ninguno | `qa/01-1-diagnostico-e-inventario` | **Cerrado** (PR #68) |
-| **`QA-01.1R`** | P0 | `QA-01.1` | `QA-01.2A` (0 archivos compartidos) | `qa/01-1r-recalibracion-sonarjs` | **En curso** (PR pendiente de autorización) |
-| **`QA-01.2A`** | P0 | `QA-01.1` | `QA-01.1R` (0 archivos compartidos) | `qa/01-2a-ci-supply-chain` | **En curso en paralelo** |
-| **Reconciliación inventario** | P0 | Fusión de `QA-01.1R` en `main` | Ninguno | Sobre `main` post-`01.1R` | Pendiente de merge `QA-01.1R` |
-| **`QA-01.5A`** (caracterización) | P0 transversal | Reconciliación inventario | Previo/junto a cada lote correctivo | Integrado en cada lote o previo | Pendiente |
-| **`QA-01.2B` / `01.2C` / `01.2D`** | P0 | Reconciliación + `QA-01.2A` + `QA-01.5A` | Entre sí solo si archivos disjuntos | `qa/01-2b-*`, `qa/01-2c-*`, `qa/01-2d-*` | Pendiente |
+| **`QA-01.1R`** | P0 | `QA-01.1` | `QA-01.2A` (0 archivos compartidos) | `qa/01-1r-recalibracion-sonarjs` | **Cerrado** (PR #69 → `4cc0415`) |
+| **`QA-01.2A`** | P0 | `QA-01.1` | `QA-01.1R` (0 archivos compartidos) | `qa/01-2a-ci-supply-chain` | **Cerrado** (PR #70 → `4b896a5`; 3 vulns CI verificadas cerradas) |
+| **Reconciliación inventario** | P0 | Fusión de `QA-01.1R` en `main` | Ninguno | `qa/01-1r-reconciliacion-main` | **Completada** sobre `4b896a5` (`262` abiertas + `3` corregidas) |
+| **`QA-01.5A`** (caracterización) | P0 transversal | Reconciliación inventario | Previo/junto a cada lote correctivo | Integrado en cada lote o previo | **Activo** |
+| **`QA-01.2B` / `01.2C` / `01.2D`** | P0 | Reconciliación + `QA-01.2A` + `QA-01.5A` | Entre sí solo si archivos disjuntos | `qa/01-2b-*`, `qa/01-2c-*`, `qa/01-2d-*` | **Siguiente (`QA-01.2B` en ejecución)** |
 | **`QA-01.3A`–`01.3D`** | P1 | `QA-01.2` + `QA-01.5A` | `QA-01.4` solo en archivos disjuntos | `qa/01-3a-*` .. `qa/01-3d-*` | Pendiente |
 | **`QA-01.4A`–`01.4E`** | P1/P2 | `QA-01.2` + `QA-01.5A` | `QA-01.3` solo en archivos disjuntos | `qa/01-4a-*` .. `qa/01-4d-*` | Pendiente |
 | **`QA-01.5B`** | P1 | `QA-01.3` y `QA-01.4` | Ninguno | `qa/01-5b-coverage` | Pendiente |
@@ -26,15 +26,15 @@
 
 ---
 
-## 2. Resumen de asignación pre-recalibración (se reconciliará tras merge de `QA-01.1R`)
+## 2. Resumen de asignación definitiva post-recalibración (`main` `4b896a5`)
 
-| Corte | Prioridad | Incidencias base (`216`) | Esfuerzo base | Notas Revisión 02 |
-| --- | --- | ---: | ---: | --- |
-| **`QA-01.2`** (`01.2A`–`01.2D`) | P0 — Crítico | **13** (`4` vulns + `9` bugs) + _delta `01.2D`_ | `203 min` + _delta_ | `QA-01.2A` (`3` vulns CI) ya en rama paralela; `01.2D` incorporará cualquier vuln/bug/hotspot revelado en los 11 módulos |
-| **`QA-01.3`** (`01.3A`–`01.3D`) | P1 — Alto | **19** (`14` `S3776` + `4` `S3358` + `1` `S1788`) + _delta_ | `268 min` + _delta_ | Requiere caracterización `QA-01.5A` previa; preservar `dry-run` / `deletionAuthorized:false`, CAS, fencing y `E.3`–`E.5.6` |
-| **`QA-01.4`** (`01.4A`–`01.4E`) | P1/P2 | **184** (`174` accionables + `10` restringidas MD5 `E.5.6`) + _delta_ | `892 min` + _delta_ | Renombrado a «Saneamiento semántico y estructural»; `QA-01.4B` evalúa `S9382` caso por caso sin `Promise.all` ciego |
-| **`QA-01.5A` / `QA-01.5B`** | P0 / P1 | _Transversal + cobertura final_ | — | `01.5A` protege contratos antes de refactorizar; `01.5B` audita `lcov-validator.mjs` y cierra brechas `>= 80 %` |
-| **`QA-01.6`** | P0 — Cierre | _Certificación integral_ | — | Suites locales + Cloud `E.3`–`E.5.6`, auditoría remota solo lectura y `ACTA_CIERRE_QA_01.md` |
+| Corte | Prioridad | Incidencias abiertas (`262`) | Cerradas verificadas (`3`) | Esfuerzo abierto (`1.443 min`) | Notas Revisión 02 |
+| --- | --- | ---: | ---: | ---: | --- |
+| **`QA-01.2`** (`01.2A`–`01.2D`) | P0 — Crítico | **13** (`1` vuln `01.2B` + `9` bugs `01.2C` + `3` bugs `01.2D`) | **3** (`QA-01.2A` · PR #70) | `38 min` | `QA-01.2A` cerrado (`-180 min`); `QA-01.2D` suma 3 bugs revelados en `archive-v3.js` y `visor-3d-data.js` |
+| **`QA-01.3`** (`01.3A`–`01.3D`) | P1 — Alto | **25** (`19` `S3776` + `5` `S3358` + `1` `S1788`) | `0` | `319 min` | `+6` smells recalibrados (`archive-v3`, `backup-plan`, `image-mobile`, `perspective`, `visor-3d-data`) |
+| **`QA-01.4`** (`01.4A`–`01.4E`) | P1/P2 | **224** (`214` accionables + `10` restringidas MD5 `E.5.6`) | `0` | `1.086 min` | `+40` smells recalibrados (`+13` `S9382` en `01.4B` + `+27` en `01.4A`) |
+| **`QA-01.5A` / `QA-01.5B`** | P0 / P1 | _Transversal + cobertura final_ | — | — | `01.5A` protege contratos antes de refactorizar; `01.5B` sube cobertura global real `70,3 % → >= 80 %` |
+| **`QA-01.6`** | P0 — Cierre | _Certificación integral_ | — | — | Suites locales + Cloud `E.3`–`E.5.6`, auditoría remota solo lectura y `ACTA_CIERRE_QA_01.md` |
 
 ---
 
@@ -46,7 +46,7 @@
 | **`QA-01.2A`** | `L1` | P0 | `.github/workflows/*.yml`, `requirements-dev.lock`, `requirements-ci-yaml.lock` | `S8541`, `S8543`, `S8544` (3 vulns) + tags mutables | Sin `pull_request_target`; preservar Playwright Chromium+Firefox y `E.3`–`E.5.6`; 0 despliegues Cloudflare | `browser-smoke.yml`, `pages-build.yml`, `sonarcloud.yml`, `incremental-*.yml` |
 | **`QA-01.2B`** | `L2` | P0 | `app/digitalizar.html:277` | `javascript:S2245` (1 vuln) | Eliminar fallback `Math.random()`; probar comportamiento sin API crypto; compatibilidad v3/v4 | `test_digitalizacion.py`, `test_capture_existing.py` + test unitario fallback |
 | **`QA-01.2C`** | `L3` | P0 | `app/index.html:9`, `app/index.html:44` | `css:S4649` (8), `Web:InputWithoutLabelCheck` (1) → 9 bugs | Corregir solo declaraciones afectadas; validar accesibilidad real de `#backup-file` | `test_browser.py`, `test_archive_v3.py`, `test_firefox_editor_viewer.py`, `test_preservation_trash.py` |
-| **`QA-01.2D`** | Nuevo | P0 | Hallazgos de los 11 módulos revelados en `QA-01.1R` | _Pendiente de reconciliación en `main`_ | Prioridad: cifrado/claves → respaldos → auth → persistencia → sync → otros | `QA-01.5A` + suites específicas |
+| **`QA-01.2D`** | Nuevo | P0 | `app/archive-v3.js:81`, `app/visor-3d-data.js:74,103` | `S7727` (`AaI93BKHFKYJujZFu1Vr`), `S9383` × 2 (`AaI93BJ_FKYJujZFu1Vh`, `AaI93BJ_FKYJujZFu1Vl`) → 3 bugs | Preservar compatibilidad v1–v4 y fallback 2D del visor Three.js | `test_archive_v3.py`, `test_backup_v4.py`, `test_three_viewer.py`, `npm run test:coverage` |
 | **`QA-01.3A`** | `L4` (parte) | P1 | `app/sync-incremental-retention.mjs`, `app/sync-v3-contract.mjs` | `S3776` (3), `S3358` (2) | Preservar `dry-run` y `deletionAuthorized:false` | `npm run test:coverage` + `test_sync_incremental_retention` / `test_sync_v3_contract` |
 | **`QA-01.3B`** | `L4` (parte) | P1 | `app/sync-incremental.mjs`, `sync-incremental-local.mjs`, `sync-incremental-remote.mjs`, `sync-incremental-transport.mjs`, `sync-incremental-lab.mjs` | `S3776` (10), `S3358` (1) | Preservar idempotencia, CAS, fencing, orden y cola durable | `npm run test:coverage` + `test_sync_incremental_local.py` + `incremental-cert-*` |
 | **`QA-01.3C`** | `L5` (parte) | P1 | `app/auth-entry.js`, `app/digitalizar.html` (+ recalibrados) | `S3358` (1), `S1788` (1) | No alterar OAuth PKCE ni preservación de originales | `build:pages` + `test:pages` + `test_digitalizacion.py` |
