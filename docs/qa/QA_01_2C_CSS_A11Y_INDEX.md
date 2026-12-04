@@ -24,6 +24,11 @@
 - **`tests/test_index_a11y_css.mjs`:** valida automáticamente que el 100 % de las declaraciones `font`/`font-family` de `app/index.html` incluyan familia genérica y que `#backup-file` disponga de `<label for>` + `aria-label` preservando los atributos y el único `<script>` inline.
 - **Suites de regresión:** `npm run test:coverage`, `npm run build:pages`, `npm run test:pages` y `browser-smoke.yml` (`test_browser.py`, `test_archive_v3.py`, `test_firefox_editor_viewer.py`, `test_preservation_trash.py`).
 
-## 4. Trazabilidad y criterio de cierre
+## 4. Trazabilidad y verificación de cierre en `main` (`8bb1e6e`)
 
-Las 9 incidencias se marcarán como `Corregida` en `INVENTARIO_SONARCLOUD.csv` únicamente tras su verificación en `main` post-fusión conforme al paso 10–13 del protocolo.
+- **PR integrado:** PR #73 → `main` **`8bb1e6ecc68bf2ebd457fe2aa3a5a4abc2d7201a`** (`2026-12-04T14:21Z`).
+- **Workflows CI en `main`:** `pages-build` `47353122001` ✅, `browser-smoke` `47353122153` ✅, `sonarcloud.yml` `47353121952` ✅.
+- **Verificación SonarCloud en `main` (`a616b7e4-1cc3-4766-be6c-9e853ec2fe55`, `2026-12-04T14:23:29+0000`):**
+  - `bugs`: `12` → **`3`** (las 9 incidencias `css:S4649` × 8 y `Web:InputWithoutLabelCheck` × 1 cerradas y marcadas **`Corregida`** en [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv)).
+  - `vulnerabilities`: **`0`** · `security_hotspots`: **`0`** · Quality Gate: **`OK`**.
+- **Estado del corte `QA-01.2C`:** **Cerrado y verificado en `main`.**
