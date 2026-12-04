@@ -10,6 +10,22 @@ async function bounded(req:Request,max:number){
  for(;;){const {done,value}=await reader.read();if(done)break;length+=value.length;if(length>max){await reader.cancel();throw Error("size");}parts.push(value);}
  const out=new Uint8Array(length);let offset=0;for(const part of parts){out.set(part,offset);offset+=part.length;}return out;
 }
+async function readRequestPayload(req:Request,action:string,p:URLSearchParams):Promise<{body:unknown;block:unknown}|Response>{
+ if(action==="block"){
+  if(req.headers.get("content-type")!=="application/octet-stream"){return json(415,{error:"rejected"});}
+  return {body:null,block:{archiveId:p.get("archiveId"),operationId:p.get("operationId"),path:p.get("path"),bytes:await bounded(req,4194304)}};
+ }
+ if(req.headers.get("content-type")?.split(";")[0]!=="application/json"){return json(415,{error:"rejected"});}
+ return {body:JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bounded(req,600000))),block:undefined};
+}
+function buildResponse(action:string,result:unknown):Response{
+ if(action==="download"){
+  if(!(result instanceof Uint8Array)){throw new Error("download bytes");}
+  // Own ArrayBuffer for BodyInit (Deno/TypeScript typed-array generics).
+  return new Response(new Uint8Array(result).buffer,{status:200,headers:{...headers,"Content-Type":"application/octet-stream"}});
+ }
+ return json(200,result);
+}
 Deno.serve(async req=>{
  if(req.headers.get("origin")!==origin)return json(403,{error:"rejected"});
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
@@ -25,24 +41,13 @@ Deno.serve(async req=>{
   // Authenticate before reading a bounded request body; actor is never taken from body.
   const verifyUser=async(t:string)=>{const {data,error}=await admin.auth.getUser(t);return error?null:data.user;};
   if(!await verifyUser(token))return json(401,{error:"rejected"});
-  let body:unknown=null,block:unknown=undefined;
-  if(action==="block"){
-   if(req.headers.get("content-type")!=="application/octet-stream")return json(415,{error:"rejected"});
-   block={archiveId:p.get("archiveId"),operationId:p.get("operationId"),path:p.get("path"),bytes:await bounded(req,4194304)};
-  }else{
-   if(req.headers.get("content-type")?.split(";")[0]!=="application/json")return json(415,{error:"rejected"});
-   body=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bounded(req,600000)));
-  }
-  const result=await handleFencedIncremental({action,body,block,fence,token,verifyUser,
+  const payload=await readRequestPayload(req,action,p);
+  if(payload instanceof Response){return payload;}
+  const result=await handleFencedIncremental({action,body:payload.body,block:payload.block,fence,token,verifyUser,
    rpc:async(args:Record<string,unknown>)=>{const {data,error}=await admin.rpc("sync_inc_cert_http",args);if(error)throw Error("rpc");return data;},
    upload:async(path:string,bytes:Uint8Array)=>{const {error}=await bucket.upload(path,bytes,{upsert:false,contentType:"application/octet-stream"});if(error)throw Error("upload");},
    download:async(path:string,size:number)=>{const {data,error}=await bucket.download(path);if(error||!data)return null;if(data.size!==size)throw Error("size");return new Uint8Array(await data.arrayBuffer());}
   });
-  if(action==="download"){
-   if(!(result instanceof Uint8Array))throw Error("download bytes");
-   // Own ArrayBuffer for BodyInit (Deno/TypeScript typed-array generics).
-   return new Response(new Uint8Array(result).buffer,{status:200,headers:{...headers,"Content-Type":"application/octet-stream"}});
-  }
-  return json(200,result);
+  return buildResponse(action,result);
  }catch{return json(403,{error:"rejected"});}
 });
