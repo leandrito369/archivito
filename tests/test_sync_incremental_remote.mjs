@@ -116,3 +116,42 @@ test("fenced client and service: exact acquisition recovery, no legacy and guard
  revokeOnDownload=true;
  await assert.rejects(remote.readAsset(m.expected,m.header.refs[0]));
 });
+test("QA-01.5A: reject bad staging list, bad binary content-type/length and accept early terminal receipt during block/attest",async()=>{
+ const l=await lab();
+ const mkRemote=(fetcher,extra={})=>createIncrementalRemote({
+  client:{auth:{getSession:async()=>({data:{session:{user:{id:l.scope.userId},access_token:"token"}}})}},
+  url:"https://test.supabase.co",publishableKey:"sb_publishable_test",scope:l.scope,enabled:true,
+  authorize:async()=>l.scope,localGuard:()=>l.scope,fetcher,...extra,
+ });
+ const json=x=>new Response(JSON.stringify(x),{headers:{"content-type":"application/json"}});
+ const op=l.w.wire.header.operationId;
+ // Unknown verifiedAsset rejected
+ const badStaging=mkRemote(async()=>json({state:"staging",operationId:op,verifiedAssets:[randomUUID()]}));
+ await assert.rejects(badStaging.publish(l.w.wire,l.w.chunk));
+ // Early terminal receipt returned on block
+ const earlyBlock=mkRemote(async url=>{
+  const a=new URL(url).searchParams.get("action");
+  if(a==="begin"){return json({state:"staging",operationId:op,verifiedAssets:[]});}
+  if(a==="block"){return json({state:"synced",operationId:op,revision:1,replayed:true});}
+  throw new Error("unexpected");
+ });
+ const rBlock=await earlyBlock.publish(l.w.wire,l.w.chunk);
+ assert.equal(rBlock.replayed,true);
+ // Early terminal receipt returned on attest
+ const earlyAttest=mkRemote(async url=>{
+  const p=new URL(url).searchParams,a=p.get("action");
+  if(a==="begin"){return json({state:"staging",operationId:op,verifiedAssets:[]});}
+  if(a==="block"){return json({state:"stored",operationId:op,path:p.get("path")});}
+  if(a==="attest"){return json({state:"conflict",operationId:op,actualRevision:1,actualOperationId:randomUUID()});}
+  throw new Error("unexpected");
+ });
+ const rAttest=await earlyAttest.publish(l.w.wire,l.w.chunk);
+ assert.equal(rAttest.state,"conflict");
+ // Bad binary content-type rejected on download
+ const badType=mkRemote(async url=>{
+  const a=new URL(url).searchParams.get("action");
+  if(a==="catalog"){return json({archiveId:l.c.archiveId,memoryId:l.c.memoryId,operationId:op,keyId:l.key.keyId,ref:l.d.header.refs[0],chunks:l.w.wire.uploads[0].chunks});}
+  return new Response(new Uint8Array(10),{headers:{"content-type":"text/plain"}});
+ });
+ await assert.rejects(badType.readAsset({...l.c,keyId:l.key.keyId},l.d.header.refs[0]));
+});

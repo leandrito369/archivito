@@ -4,7 +4,7 @@ import {makeIncrementalWire,validateIncrementalWire} from "./sync-incremental-wi
 import {openIncrementalLabStore,drainIncrementalLab} from "./sync-incremental-local.mjs";
 export const INC_LAB_MEMORIES=Object.freeze({small:"73ac551b-2df8-4da7-91b8-4adf18d83901",medium:"73ac551b-2df8-4da7-91b8-4adf18d83902",large:"73ac551b-2df8-4da7-91b8-4adf18d83903"});
 const sides=["front","back","frontDerived","backDerived"];
-const fail=()=>{throw Error("Operación de laboratorio rechazada.");};
+const fail=()=>{throw new Error("Operación de laboratorio rechazada.");};
 async function image(n,label){
  const c=document.createElement("canvas");c.width=n;c.height=n;const ctx=c.getContext("2d"),p=ctx.createImageData(n,n),raw=new Uint8Array(n*n*3);
  for(let i=0;i<raw.length;i+=65536)crypto.getRandomValues(raw.subarray(i,Math.min(raw.length,i+65536)));
@@ -19,54 +19,148 @@ async function sample(m,size){
  return {id:m,schemaVersion:3,kind:"letter",title:"Carta ficticia incremental",date:"2026-11-25",from:"Muestra A",to:"Muestra B",note:"Sin información personal.",tags:["certificacion"],favorite:false,createdAt:now,updatedAt:now,pages:[{id:"p1",caption:"Muestra",front,back,frontDerived:null,backDerived:null,frontCrop:null,backCrop:null}]};
 }
 function expected(h){return {archiveId:h.archiveId,memoryId:h.memoryId,operationId:h.operationId,revision:h.revision,keyId:h.keyId};}
-export async function runIncrementalLab({scope,key,authorize,remote,action,size,metrics,signal}){
- await authorize();if(!Object.hasOwn(INC_LAB_MEMORIES,size)||!["create","read","edit","photo","retry","status"].includes(action))fail();
- const m=INC_LAB_MEMORIES[size],store=await openIncrementalLabStore(scope);
- const measure=(p,f)=>metrics?metrics.measure(p,f):f();
- let hits=0,downloadBytes=0,newBytes=0,newAssets=0;
- async function decode(h){
-  return measure("apply",()=>decodeIncremental(key,expected(h),h,{validateImage,makeThumb:thumb,readAsset:async ref=>{
-   await authorize();const r=await store.cached(m,ref,()=>remote.readAsset(expected(h),ref,{signal}));await authorize();
-   if(r.hit)hits++;else downloadBytes+=r.bytes.length;return r.bytes;
-  }}));
+function runMeasured(metrics,phase,fn){
+ return metrics?metrics.measure(phase,fn):fn();
+}
+function createLabDecoder({key,m,store,remote,authorize,signal,metrics,stats}){
+ return h=>
+  runMeasured(metrics,"apply",()=>
+   decodeIncremental(key,expected(h),h,{
+    validateImage,
+    makeThumb:thumb,
+    readAsset:async ref=>{
+     await authorize();
+     const r=await store.cached(m,ref,()=>remote.readAsset(expected(h),ref,{signal}));
+     await authorize();
+     if(r.hit){
+      stats.hits+=1;
+     }else{
+      stats.downloadBytes+=r.bytes.length;
+     }
+     return r.bytes;
+    },
+   }),
+  );
+}
+async function runLabRead({store,m,remote,signal,decode,authorize,status,stats}){
+ if(status.pending){
+  return {state:"pending-exists",pending:status.pending.state,revision:status.wire?.header.revision??0};
  }
+ const value=await remote.manifest(m,null,{signal});
+ if(!value){
+  return {state:"empty",revision:0};
+ }
+ const r=await decode(value.header);
+ await authorize();
+ await store.acceptRead(m,value.wire);
+ return {
+  state:"applied",
+  revision:value.header.revision,
+  assets:value.header.refs.length,
+  title:r.title,
+  hits:stats.hits,
+  downloadBytes:stats.downloadBytes,
+ };
+}
+async function buildWriteDraft({action,scope,size,m,status,remote,signal,metrics,decode}){
+ if(action==="create"){
+  if(scope.role!=="owner"||status.wire){fail();}
+  if(await remote.manifest(m,null,{signal})){
+   return {early:{state:"already-remote",revision:0}};
+  }
+  return {record:await runMeasured(metrics,"sample",()=>sample(m,size)),prior:null,base:null};
+ }
+ if(!status.wire){
+  return {early:{state:"read-first",revision:0}};
+ }
+ const h=validateIncrementalWire(status.wire);
+ if(h.revision>=24){fail();}
+ // Check current authorization even on a cache hit. A stale predecessor is
+ // deliberately retained so the server can detect the conflicting edit.
+ await remote.manifest(m,h.operationId,{signal});
+ const decoded=await decode(h);
+ const record={
+  ...decoded,
+  title:"Carta ficticia · "+scope.role+" r"+(h.revision+1),
+  note:"Edición sintética",
+  favorite:!decoded.favorite,
+  updatedAt:new Date().toISOString(),
+ };
+ if(action==="photo"){
+  record.pages[0].back=await image(160,"reverso nuevo");
+ }
+ return {
+  record,
+  prior:{expected:expected(h),header:h},
+  base:{revision:h.revision,operationId:h.operationId},
+ };
+}
+async function prepareWriteJob(ctx){
+ if(ctx.status.pending){
+  return {
+   early:{
+    state:"pending-exists",
+    pending:ctx.status.pending.state,
+    revision:ctx.status.wire?.header.revision??0,
+   },
+  };
+ }
+ const draft=await buildWriteDraft(ctx);
+ if(draft.early){return draft;}
+ const c={
+  archiveId:ctx.scope.archiveId,
+  memoryId:ctx.m,
+  operationId:crypto.randomUUID(),
+  revision:(draft.base?.revision??0)+1,
+ };
+ const d=await runMeasured(ctx.metrics,"prepare",()=>prepareIncremental(ctx.key,c,draft.record,draft.prior));
+ const newAssets=d.newAssets.length;
+ const newBytes=d.newAssets.reduce((n,a)=>n+a.ciphertext.length,0);
+ const w=await runMeasured(ctx.metrics,"wire",()=>makeIncrementalWire(d,draft.prior?.header??null,draft.base));
+ await ctx.authorize();
+ await ctx.store.prepare(ctx.m,w.wire,w.chunk);
+ return {newAssets,newBytes};
+}
+async function prepareLabOperation(ctx){
+ if(ctx.action==="retry"){
+  if(!ctx.status.pending||ctx.status.pending.state==="conflict"){
+   return {early:{state:ctx.status.pending?.state??"idle",revision:ctx.status.wire?.header.revision??0}};
+  }
+  return {newAssets:ctx.status.pending.newAssets,newBytes:ctx.status.pending.newBytes};
+ }
+ return prepareWriteJob(ctx);
+}
+export async function runIncrementalLab({scope,key,authorize,remote,action,size,metrics,signal}){
+ await authorize();
+ if(!Object.hasOwn(INC_LAB_MEMORIES,size)||!["create","read","edit","photo","retry","status"].includes(action)){fail();}
+ const m=INC_LAB_MEMORIES[size];
+ const store=await openIncrementalLabStore(scope);
+ const stats={hits:0,downloadBytes:0};
+ const decode=createLabDecoder({key,m,store,remote,authorize,signal,metrics,stats});
  try{
   let s=await store.status(m);
-  if(action==="status")return {state:"status",revision:s.wire?.header.revision??0,pending:s.pending?.state??null};
+  if(action==="status"){
+   return {state:"status",revision:s.wire?.header.revision??0,pending:s.pending?.state??null};
+  }
   if(action==="read"){
-   if(s.pending)return {state:"pending-exists",pending:s.pending.state,revision:s.wire?.header.revision??0};
-   const value=await remote.manifest(m,null,{signal});if(!value)return {state:"empty",revision:0};
-   const r=await decode(value.header);await authorize();await store.acceptRead(m,value.wire);
-   return {state:"applied",revision:value.header.revision,assets:value.header.refs.length,title:r.title,hits,downloadBytes};
+   const readResult=await runLabRead({store,m,remote,signal,decode,authorize,status:s,stats});
+   return readResult;
   }
-  if(action==="retry"){
-   if(!s.pending||s.pending.state==="conflict")return {state:s.pending?.state??"idle",revision:s.wire?.header.revision??0};
-   newAssets=s.pending.newAssets;newBytes=s.pending.newBytes;
-  }else{
-   if(s.pending)return {state:"pending-exists",pending:s.pending.state,revision:s.wire?.header.revision??0};
-   let r,prior=null,base=null;
-   if(action==="create"){
-    if(scope.role!=="owner"||s.wire)fail();
-    if(await remote.manifest(m,null,{signal}))return {state:"already-remote",revision:0};
-    r=await measure("sample",()=>sample(m,size));
-   }else{
-    if(!s.wire)return {state:"read-first",revision:0};
-    const h=validateIncrementalWire(s.wire);if(h.revision>=24)fail();
-    // Check current authorization even on a cache hit. A stale predecessor is
-    // deliberately retained so the server can detect the conflicting edit.
-    await remote.manifest(m,h.operationId,{signal});
-    r=await decode(h);prior={expected:expected(h),header:h};base={revision:h.revision,operationId:h.operationId};
-    r={...r,title:"Carta ficticia · "+scope.role+" r"+(h.revision+1),note:"Edición sintética",favorite:!r.favorite,updatedAt:new Date().toISOString()};
-    if(action==="photo")r.pages[0].back=await image(160,"reverso nuevo");
-   }
-   const c={archiveId:scope.archiveId,memoryId:m,operationId:crypto.randomUUID(),revision:(base?.revision??0)+1};
-   const d=await measure("prepare",()=>prepareIncremental(key,c,r,prior));
-   newAssets=d.newAssets.length;newBytes=d.newAssets.reduce((n,a)=>n+a.ciphertext.length,0);
-   const w=await measure("wire",()=>makeIncrementalWire(d,prior?.header??null,base));
-   await authorize();await store.prepare(m,w.wire,w.chunk);
-  }
+  const prepared=await prepareLabOperation({action,scope,key,size,m,status:s,remote,signal,metrics,decode,authorize,store});
+  if(prepared.early){return prepared.early;}
   const result=await drainIncrementalLab({store,memoryId:m,remote,authorize,signal});
   s=await store.status(m);
-  return {state:result.state,revision:s.wire?.header.revision??0,pending:s.pending?.state??null,replayed:result.replayed??false,newAssets,newBytes,hits,downloadBytes};
- }finally{store.close();}
+  return {
+   state:result.state,
+   revision:s.wire?.header.revision??0,
+   pending:s.pending?.state??null,
+   replayed:result.replayed??false,
+   newAssets:prepared.newAssets,
+   newBytes:prepared.newBytes,
+   hits:stats.hits,
+   downloadBytes:stats.downloadBytes,
+  };
+ }finally{
+  store.close();
+ }
 }

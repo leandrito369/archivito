@@ -4,8 +4,120 @@ import {sha256Hex} from "./shared-crypto.mjs";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const HEX=/^[0-9a-f]{64}$/;
 const uuid=x=>typeof x==="string"&&UUID.test(x),hex=x=>typeof x==="string"&&HEX.test(x);
-const fail=()=>{throw Error("Transporte incremental rechazado; conservar operación pendiente.");};
+const fail=()=>{throw new Error("Transporte incremental rechazado; conservar operación pendiente.");};
 const sameRef=(a,b)=>a&&b&&["id","born","size","nonce","cipherSha256"].every(k=>a[k]===b[k]);
+function buildRequestHeaders(accessToken,publishableKey,block,fence){
+ const headers={
+  authorization:"Bearer "+accessToken,
+  apikey:publishableKey,
+  "content-type":block?"application/octet-stream":"application/json",
+ };
+ if(fence){
+  headers["x-archivito-generation"]=String(fence.generation);
+  headers["x-archivito-fence"]=fence.token;
+ }
+ return headers;
+}
+async function readExactBinaryBody(res,binarySize){
+ if(res.headers.get("content-type")?.split(";")[0]!=="application/octet-stream"){fail();}
+ const reader=res.body?.getReader();
+ if(!reader){fail();}
+ const bytes=new Uint8Array(binarySize);
+ let off=0;
+ try{
+  for(;;){
+   const {done,value}=await reader.read();
+   if(done){break;}
+   if(off+value.length>binarySize){fail();}
+   bytes.set(value,off);
+   off+=value.length;
+  }
+ }finally{
+  await reader.cancel().catch(()=>{});
+ }
+ if(off!==binarySize){fail();}
+ return bytes;
+}
+async function readBoundedJsonBody(res){
+ const reader=res.body?.getReader();
+ if(!reader){fail();}
+ const parts=[];
+ let n=0;
+ try{
+  for(;;){
+   const {done,value}=await reader.read();
+   if(done){break;}
+   n+=value.length;
+   if(n>600000){fail();}
+   parts.push(value);
+  }
+ }finally{
+  await reader.cancel().catch(()=>{});
+ }
+ const bytes=new Uint8Array(n);
+ let off=0;
+ for(const part of parts){
+  bytes.set(part,off);
+  off+=part.length;
+ }
+ return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+}
+async function executeIncrementalHttp({fetcher,endpoint,headers,body,block,binarySize,signal}){
+ const res=await fetcher(endpoint.href,{
+  method:"POST",
+  headers,
+  body:block?block.bytes:JSON.stringify(body),
+  cache:"no-store",
+  redirect:"error",
+  signal,
+ });
+ if(!res.ok){fail();}
+ return binarySize===undefined?readBoundedJsonBody(res):readExactBinaryBody(res,binarySize);
+}
+function validateStagingStart(start,uploads){
+ const known=new Set(uploads.map(x=>x.id));
+ if(
+  start.state!=="staging"||
+  !Array.isArray(start.verifiedAssets)||
+  new Set(start.verifiedAssets).size!==start.verifiedAssets.length||
+  start.verifiedAssets.some(x=>!known.has(x))
+ ){
+  fail();
+ }
+ return new Set(start.verifiedAssets);
+}
+async function readVerifiedChunk(readChunk,chunk){
+ const bytes=await readChunk(chunk.path);
+ if(!(bytes instanceof Uint8Array)||bytes.length!==chunk.size){fail();}
+ const snapshot=bytes.slice();
+ if((await sha256Hex(snapshot))!==chunk.sha256){fail();}
+ return snapshot;
+}
+async function startPublish(request,fenced,w,opts){
+ if(!fenced){
+  return {start:await request("begin",w,opts),fence:undefined};
+ }
+ const acquired=await request("claim",w,opts);
+ if(!acquired||!Number.isSafeInteger(acquired.generation)||acquired.generation<1||!uuid(acquired.token)){fail();}
+ return {start:acquired.result,fence:{generation:acquired.generation,token:acquired.token}};
+}
+async function uploadOneAsset({request,receipt},h,u,readChunk,opts){
+ for(const b of u.chunks){
+  const snapshot=await readVerifiedChunk(readChunk,b);
+  const r=await request("block",null,{
+   ...opts,
+   block:{archiveId:h.archiveId,operationId:h.operationId,path:b.path,bytes:snapshot},
+  });
+  const end=receipt(r,h);
+  if(end){return end;}
+  if(r.state!=="stored"||r.path!==b.path){fail();}
+ }
+ const r=await request("attest",{archiveId:h.archiveId,operationId:h.operationId,assetId:u.id},opts);
+ const end=receipt(r,h);
+ if(end){return end;}
+ if(r.state!=="verified"||r.assetId!==u.id){fail();}
+ return null;
+}
 export function createIncrementalRemote({client,url,publishableKey,scope,authorize,localGuard,fetcher=globalThis.fetch,enabled=false,metrics,onProgress,timeoutMs=120000,fenced=false}={}){
  if(!client||!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url||"")||!/^sb_publishable_[a-zA-Z0-9_-]+$/.test(publishableKey||"")||
  !uuid(scope?.userId)||!uuid(scope?.archiveId)||!hex(scope?.keyId)||typeof authorize!=="function"||typeof fetcher!=="function"||
@@ -32,23 +144,16 @@ export function createIncrementalRemote({client,url,publishableKey,scope,authori
   signal?.addEventListener("abort",cancel,{once:true});
   const timer=setTimeout(cancel,timeoutMs);
   try{
-   const value=await measure(action,async()=>{
-    const headers={authorization:"Bearer "+session.access_token,apikey:publishableKey,"content-type":block?"application/octet-stream":"application/json"};
-    if(fence){headers["x-archivito-generation"]=String(fence.generation);headers["x-archivito-fence"]=fence.token;}
-    const res=await fetcher(endpoint.href,{method:"POST",headers,body:block?block.bytes:JSON.stringify(body),cache:"no-store",redirect:"error",signal:controller.signal});
-    if(!res.ok)fail();
-    if(binarySize!==undefined){
-     if(res.headers.get("content-type")?.split(";")[0]!=="application/octet-stream")fail();
-     const reader=res.body?.getReader();if(!reader)fail();const bytes=new Uint8Array(binarySize);let off=0;
-     try{for(;;){const {done,value}=await reader.read();if(done)break;if(off+value.length>binarySize)fail();bytes.set(value,off);off+=value.length;}}finally{await reader.cancel().catch(()=>{});}
-     if(off!==binarySize)fail();return bytes;
-    }
-    const reader=res.body?.getReader();if(!reader)fail();const parts=[];let n=0;
-    try{for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>600000)fail();parts.push(value);}}finally{await reader.cancel().catch(()=>{});}
-    const bytes=new Uint8Array(n);let off=0;for(const part of parts){bytes.set(part,off);off+=part.length;}
-    return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
-   },block?.bytes.length??binarySize??0);
-   await ioGuard();if(assertLease)await assertLease();if(signal?.aborted)fail();return value;
+   const headers=buildRequestHeaders(session.access_token,publishableKey,block,fence);
+   const value=await measure(
+    action,
+    ()=>executeIncrementalHttp({fetcher,endpoint,headers,body,block,binarySize,signal:controller.signal}),
+    block?.bytes.length??binarySize??0,
+   );
+   await ioGuard();
+   if(assertLease){await assertLease();}
+   if(signal?.aborted){fail();}
+   return value;
   }finally{clearTimeout(timer);signal?.removeEventListener("abort",cancel);}
  }
  function receipt(r,h){
@@ -61,36 +166,38 @@ export function createIncrementalRemote({client,url,publishableKey,scope,authori
   // Exact wire and exact chunk reader can be persisted independently of this adapter.
   // Aborted requests may already have reached the server. Never regenerate the operation.
   async publish(input,readChunk,{signal,assertLease}={}){
-   if(assertLease!==undefined&&typeof assertLease!=="function")fail();
+   if(assertLease!==undefined&&typeof assertLease!=="function"){fail();}
    await guard();
-   const w=structuredClone(input),h=validateIncrementalWire(w);scopeHeader(h);if(typeof readChunk!=="function")fail();
-   let start,fence;
-   if(fenced){
-    const acquired=await request("claim",w,{signal,assertLease});
-    if(!acquired||!Number.isSafeInteger(acquired.generation)||acquired.generation<1||!uuid(acquired.token))fail();
-    fence={generation:acquired.generation,token:acquired.token};start=acquired.result;
-   }else start=await request("begin",w,{signal,assertLease});
+   const w=structuredClone(input);
+   const h=validateIncrementalWire(w);
+   scopeHeader(h);
+   if(typeof readChunk!=="function"){fail();}
+   const {start,fence}=await startPublish(request,fenced,w,{signal,assertLease});
    const terminal=receipt(start,h);
-   if(terminal){await guard();return terminal;}
-   const known=new Set(w.uploads.map(x=>x.id));
-   if(start.state!=="staging"||!Array.isArray(start.verifiedAssets)||new Set(start.verifiedAssets).size!==start.verifiedAssets.length||start.verifiedAssets.some(x=>!known.has(x)))fail();
-   const verified=new Set(start.verifiedAssets),total=w.uploads.length;let done=verified.size;progress("upload",done,total);
-   for(const u of w.uploads){
-    if(verified.has(u.id))continue;
-    for(const b of u.chunks){
-     const bytes=await readChunk(b.path);if(!(bytes instanceof Uint8Array)||bytes.length!==b.size)fail();
-     const snapshot=bytes.slice();if(await sha256Hex(snapshot)!==b.sha256)fail();
-     const r=await request("block",null,{block:{archiveId:h.archiveId,operationId:h.operationId,path:b.path,bytes:snapshot},signal,assertLease,fence});
-     const end=receipt(r,h);if(end){await guard();return end;}
-     if(r.state!=="stored"||r.path!==b.path)fail();
-    }
-    const r=await request("attest",{archiveId:h.archiveId,operationId:h.operationId,assetId:u.id},{signal,assertLease,fence});
-    const end=receipt(r,h);if(end){await guard();return end;}
-    if(r.state!=="verified"||r.assetId!==u.id)fail();
-    await guard();progress("upload",++done,total);
+   if(terminal){
+    await guard();
+    return terminal;
    }
-   progress("commit",done,total);const end=receipt(await request("commit",w,{signal,assertLease,fence}),h);
-   if(!end)fail();await guard();return end;
+   const verified=validateStagingStart(start,w.uploads);
+   const total=w.uploads.length;
+   let done=verified.size;
+   progress("upload",done,total);
+   const opts={signal,assertLease,fence};
+   for(const u of w.uploads){
+    if(verified.has(u.id)){continue;}
+    const earlyEnd=await uploadOneAsset({request,receipt},h,u,readChunk,opts);
+    if(earlyEnd){
+     await guard();
+     return earlyEnd;
+    }
+    await guard();
+    progress("upload",++done,total);
+   }
+   progress("commit",done,total);
+   const end=receipt(await request("commit",w,opts),h);
+   if(!end){fail();}
+   await guard();
+   return end;
   },
   async manifest(memoryId,operationId=null,{signal}={}){
    await guard();if(!uuid(memoryId)||operationId!==null&&!uuid(operationId))fail();
