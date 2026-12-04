@@ -1,10 +1,11 @@
 # QA-01.1R — Recalibración del alcance de SonarJS y estrategia SQL PostgreSQL
 
-- **Rama de recalibración:** `qa/01-1r-recalibracion-sonarjs` (desde `main` `2a7009e7cdb439c787dad1896b5a271dafc53c2a`)
+- **Rama de recalibración:** `qa/01-1r-recalibracion-sonarjs` (PR #69 → `4cc0415`) y reconciliación en `qa/01-1r-reconciliacion-main` (sobre `main` `4b896a5914f3db914bbf7241b4534ce8a9c29e05`)
 - **Plan marco:** [PLAN_RECTOR_QA_01.md](./PLAN_RECTOR_QA_01.md) (Revisión 02)
 - **Inventario histórico preservado (`216` filas):** [INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv](./INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv)
+- **Inventario activo reconciliado (`265` filas: `3` corregidas `QA-01.2A` + `262` abiertas):** [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv)
 - **Línea base evolutiva:** [LINEA_BASE_CALIDAD.md](./LINEA_BASE_CALIDAD.md)
-- **Estado del corte:** **Verificación técnica de scanner completada (`57/57` archivos, `0` sin UDG); pendiente de autorización de merge a `main` para lectura API completa de `QA-01.1R-D` (limitación del plan gratuito de SonarCloud sobre ramas no-`main`).**
+- **Estado del corte:** **Cerrado y reconciliado en `main` (`4b896a5`, análisis SonarCloud `e1b4b416-3b83-4385-8718-06f20aae8f8b`, workflow `47209301827`).**
 
 ---
 
@@ -79,22 +80,53 @@ HTTP 403 {"errors":[{"msg":"Organization is not allowed to access data from non 
 
 ---
 
-## 4. `QA-01.1R-D` — Tabla comparativa Antes / Después (lista para reconciliación post-merge en `main`)
+## 4. `QA-01.1R-D` — Tabla comparativa Antes / Después (reconciliación definitiva en `main` `4b896a5`)
 
-| Indicador | Antes (`main` `2a7009e7` · `detectBundles=true`) | Después (`main` post-fusión PR `QA-01.1R` · `detectBundles=false`) | Delta / lectura |
-| --- | ---: | --- | --- |
-| Archivos JS/TS/CSS analizados por SonarJS | `46` (`11` sin UDG) | _Verificado en rama: **`57`** (`0` sin UDG); confirmar en `main`_ | `+11` módulos reales |
-| Incidencias abiertas totales | `216` | _Pendiente de lectura API en `main` tras merge_ | Deuda preexistente descubierta (no regresión) |
-| Vulnerabilidades / Security Rating | `4` (`C / 3.0`) | _Pendiente de lectura API en `main` tras merge_ | Reclasificar nuevos hallazgos en `QA-01.2D` |
-| Bugs / Reliability Rating | `9` (`C / 3.0`) | _Pendiente de lectura API en `main` tras merge_ | Reclasificar nuevos hallazgos en `QA-01.2D` |
-| Code Smells / Maintainability (`sqale_index`) | `203` (`A` · `1.160 min`) | _Pendiente de lectura API en `main` tras merge_ | Reasignar a `QA-01.3` / `QA-01.4` |
-| Security Hotspots | `0` | _Pendiente de lectura API en `main` tras merge_ | Revisar todos los que aparezcan en `QA-01.2D` |
-| Cobertura global (`coverage`) | `78,5 %` | _Pendiente de lectura API en `main` tras merge_ | Esperado menor % por denominador real (`+5` archivos `app/*.js`) |
-| Cobertura líneas (`lines_to_cover` / `uncovered`) | `78,0 %` (`3.196` / `704`) | _Pendiente de lectura API en `main` tras merge_ | Aumento legítimo del denominador |
-| Cobertura ramas (`conditions_to_cover` / `uncovered`) | `79,5 %` (`1.525` / `313`) | _Pendiente de lectura API en `main` tras merge_ | Aumento legítimo del denominador |
-| Complejidad ciclomática / cognitiva | `1.616` / `1.143` | _Pendiente de lectura API en `main` tras merge_ | Reflejará los 11 módulos manuales |
-| Duplicación global | `2,1 %` (2 bloques SQL) | _Pendiente de lectura API en `main` tras merge_ | Verificar si surge duplicación JS real |
-| Quality Gate New Code (`Sonar way`) | `OK` (`93,3 %` cob.) | _Pendiente de lectura API en `main` tras merge_ | Mantener umbrales intactos |
+Lectura completa sobre `main` tras fusionar **PR #69 (`4cc0415`, `QA-01.1R`)** y **PR #70 (`4b896a5`, `QA-01.2A`)** — análisis SonarCloud **`e1b4b416-3b83-4385-8718-06f20aae8f8b`** (`2026-12-03T21:43:12+0000`, workflow `47209301827` ✅; `pages-build` `47209301694` ✅; `browser-smoke` `47209301849` ✅):
+
+| Indicador | Antes (`main` `2a7009e7` · `detectBundles=true`) | Después (`main` `4b896a5` · `detectBundles=false` + `QA-01.2A`) | Delta / lectura exacta |
+| --- | ---: | ---: | --- |
+| Archivos JS/TS/CSS analizados por SonarJS | `46` (`11` sin UDG) | **`57`** (`0` sin UDG) | **`+11`** módulos reales recuperados |
+| Incidencias abiertas totales | `216` | **`262`** | **`-3`** cerradas en `QA-01.2A` + **`+49`** preexistentes reveladas en 11 módulos |
+| Vulnerabilidades / Security Rating | `4` (`C / 3.0`) | **`1` (`C / 3.0`)** | **`-3`** (`S8541`, `S8543`, `S8544` cerradas en PR #70); resta solo `S2245` (`QA-01.2B`) |
+| Bugs / Reliability Rating | `9` (`C / 3.0`) | **`12` (`C / 3.0`)** | **`+3`** bugs preexistentes revelados → asignados a **`QA-01.2D`** |
+| Code Smells / Maintainability (`sqale_index`) | `203` (`A` · `1.160 min`) | **`249` (`A` · `1.405 min`)** | **`+46`** (`+6` a `QA-01.3`, `+13` a `QA-01.4B`, `+27` a `QA-01.4A`) |
+| Security Hotspots | `0` | **`0`** | Sin hotspots nuevos |
+| Esfuerzo total abierto | `1.363 min` (`22h 43m`) | **`1.443 min` (`24h 03m`)** | `-180 min` (`QA-01.2A`) `+260 min` (reveladas en 11 módulos) |
+| Cobertura global (`coverage`) | `78,5 %` | **`70,3 %`** | Denominador real ampliado (`+548` líneas ejecutables en 5 módulos sin LCOV) |
+| Cobertura líneas (`lines_to_cover` / `uncovered`) | `78,0 %` (`3.196` / `704`) | **`66,6 %` (`3.744` / `1.252`)** | Aumento legítimo del denominador (`+548` líneas reales) |
+| Cobertura ramas (`conditions_to_cover` / `uncovered`) | `79,5 %` (`1.525` / `313`) | **`79,5 %` (`1.525` / `313`)** | Estable |
+| Líneas productivas (`ncloc`) | `4.582` (`js=1.962`) | **`6.624` (`js=3.993`)** | **`+2.042`** líneas reales (2.031 JS + 11 YAML) |
+| Complejidad ciclomática / cognitiva | `1.616` / `1.143` | **`2.572` / `2.055`** | Refleja el código real de los 11 módulos manuales |
+| Duplicación global | `2,1 %` (`2` bloques SQL · `146` l.) | **`2,1 %` (`2` bloques SQL · `146` l.)** | `0` bloques duplicados nuevos en JS |
+| Quality Gate New Code (`Sonar way`) | `OK` (`93,3 %` cob.) | **`OK` (`87,9 %` cob. · `0,0 %` dup.)** | Umbrales intactos y en verde |
+
+### 4.1 Verificación individual de los 11 módulos recuperados en `main` (`4b896a5`)
+
+| Módulo (`app/*.js`) | `ncloc` | `lines_to_cover` | `uncovered_lines` | Cobertura | Incidencias (`B` / `V` / `S`) | Complejidad (`cic` / `cog`) |
+| --- | ---: | ---: | ---: | ---: | --- | ---: |
+| `app/archive-v3.js` | `113` | `116` | `49` | `60,6 %` | `7` (**`1 B`**, `0 V`, `6 S`) | `74` / `78` |
+| `app/backup-plan.js` | `242` | `265` | `23` | `85,4 %` | `4` (`0 B`, `0 V`, `4 S`) | `90` / `115` |
+| `app/backup-v4.js` | `431` | `265` | `265` | `0,0 %` | `5` (`0 B`, `0 V`, `5 S`) | `131` / `88` |
+| `app/capture-existing.js` | `164` | `112` | `112` | `0,0 %` | `1` (`0 B`, `0 V`, `1 S`) | `99` / `102` |
+| `app/crypto-v4.js` | `117` | `61` | `61` | `0,0 %` | `14` (`0 B`, `0 V`, `14 S`) | `52` / `43` |
+| `app/image-mobile.js` | `336` | `368` | `104` | `71,0 %` | `1` (`0 B`, `0 V`, `1 S`) | `179` / `190` |
+| `app/local-generation.js` | `21` | `14` | `14` | `0,0 %` | `2` (`0 B`, `0 V`, `2 S`) | `13` / `3` |
+| `app/paper-math.js` | `57` | `61` | `0` | `97,7 %` | `3` (`0 B`, `0 V`, `3 S`) | `32` / `26` |
+| `app/perspective.js` | `110` | `123` | `4` | `93,0 %` | `2` (`0 B`, `0 V`, `2 S`) | `62` / `60` |
+| `app/preservation.js` | `326` | `361` | `12` | `91,8 %` | `4` (`0 B`, `0 V`, `4 S`) | `139` / `158` |
+| `app/visor-3d-data.js` | `114` | `96` | `96` | `0,0 %` | `6` (**`2 B`**, `0 V`, `4 S`) | `85` / `49` |
+| **Total 11 módulos** | **`2.031`** | **`1.842`** | **`740`** | — | **`49` (`3 B`, `0 V`, `46 S`)** | **`956` / `912`** |
+
+### 4.2 Asignación exacta de las 49 incidencias reveladas y cierre de `QA-01.2A`
+
+- **Cerradas y verificadas en `main` (`4b896a5` — `QA-01.2A` / PR #70):** `AaIEs9gOzNNCcgBTX7TK` (`S8541`), `AaIEs9gOzNNCcgBTX7TL` (`S8544`), `AaIE5IkeMDFofecq4Q0e` (`S8543`) → marcadas **`Corregida`** en [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv).
+- **Nuevos bugs asignados a `QA-01.2D` (`3` bugs, `15 min`):**
+  1. `AaI93BKHFKYJujZFu1Vr` — `javascript:S7727` en `app/archive-v3.js:81` (`validateImage` pasado directo a `.forEach(...)`).
+  2. `AaI93BJ_FKYJujZFu1Vh` — `javascript:S9383` en `app/visor-3d-data.js:74` (promesa flotante en `refresh()`).
+  3. `AaI93BJ_FKYJujZFu1Vl` — `javascript:S9383` en `app/visor-3d-data.js:103` (promesa flotante en `#toggle-2d`).
+- **Nuevos smells asignados a `QA-01.3` (`6` smells, `51 min`):** `javascript:S3776` × 5 (`archive-v3.js:63`, `backup-plan.js:106,174`, `image-mobile.js:164`, `perspective.js:41`) + `javascript:S3358` × 1 (`visor-3d-data.js:12`).
+- **Nuevos smells asignados a `QA-01.4` (`40` smells, `194 min`):** `QA-01.4B` (`javascript:S9382` × 13 en `archive-v3.js`, `backup-v4.js`, `preservation.js`) y `QA-01.4A` (`S7723` × 20, `S6582` × 3, `S7786` × 2, `S7758` × 2).
 
 ---
 

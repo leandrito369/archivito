@@ -3,7 +3,8 @@
 
 - **Repositorio:** `leandrito369/archivito`
 - **Organización / Proyecto SonarCloud:** `leandrolobayan` / `leandrito369_archivito`
-- **Línea base documental adoptada:** `main` — `2a7009e7cdb439c787dad1896b5a271dafc53c2a` (integración PR #68, análisis SonarCloud `da366be1-4b10-445c-ad7c-e987515263a8`)
+- **Línea base recalibrada definitiva (`QA-01.1R` + `QA-01.2A`):** `main` — `4b896a5914f3db914bbf7241b4534ce8a9c29e05` (análisis SonarCloud `e1b4b416-3b83-4385-8718-06f20aae8f8b`, `2026-12-03T21:43:12+0000`)
+- **Línea base documental adoptada (pre-recalibración):** `main` — `2a7009e7cdb439c787dad1896b5a271dafc53c2a` (integración PR #68, análisis SonarCloud `da366be1-4b10-445c-ad7c-e987515263a8`)
 - **Línea base técnica auditada (QA-01.1):** `90ec57b89ae2aaf17ecf49dac8fb1d0540300847` (análisis SonarCloud `1599a6bc-97af-42db-8d55-8c7923ee9cd3`)
 - **Línea base pre-migración (histórica):** `5dacb047eeccdea1f4422b459cc36a0b26ea2030` (análisis `84a3b920-5ccd-4e93-ae5e-70e4a4959840`)
 - **Fecha de adopción de Revisión 02:** 30/11/2026
@@ -21,27 +22,27 @@ Reducir la deuda técnica de Archivito mediante intervenciones sustentadas en ev
 
 ---
 
-## 2. Línea base histórica pre-recalibración (referencia QA-01.1 — `90ec57b` / `2a7009e7`)
+## 2. Línea base histórica pre-recalibración y definitiva recalibrada
 
-> Estos valores se conservan como referencia histórica inmutable (inventario preservado en [INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv](./INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv)). **No se consideran definitivos hasta completar la reconciliación post-fusión de `QA-01.1R` en `main`.**
+> Los valores pre-recalibración (`90ec57b` / `2a7009e7`) se conservan como referencia histórica inmutable en [INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv](./INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv). La columna **Definitiva recalibrada (`4b896a5`)** incorpora `sonar.javascript.detectBundles=false` (PR #69) y el cierre verificado de las 3 vulnerabilidades CI de `QA-01.2A` (PR #70).
 
-| Indicador | Valor pre-recalibración (`90ec57b` / `2a7009e7`) |
-| --- | ---: |
-| Incidencias abiertas | 216 |
-| Vulnerabilidades reportadas | 4 |
-| Bugs reportados | 9 |
-| Code smells | 203 |
-| Security Hotspots | 0 |
-| Cobertura global | 78,5 % |
-| Cobertura New Code | 93,3 % |
-| Duplicación global | 2,1 % |
-| Security Rating global | C (`3.0`) |
-| Reliability Rating global | C (`3.0`) |
-| Maintainability Rating global | A (`1.0`) |
-| Quality Gate New Code | PASS (`OK`) |
-| Módulos JavaScript omitidos por `detectBundles` | 11 |
-| Advertencias de parseo PostgreSQL (`plsql`) | 51 |
-| Incidencias SQL restringidas por MD5 (`E.5.6`) | 10 |
+| Indicador | Pre-recalibración (`90ec57b` / `2a7009e7`) | Definitiva recalibrada (`4b896a5`) |
+| --- | ---: | ---: |
+| Incidencias abiertas | 216 | **262** (`-3` `QA-01.2A` + `+49` reveladas) |
+| Vulnerabilidades reportadas | 4 | **1** (`S2245` en `app/digitalizar.html:277`) |
+| Bugs reportados | 9 | **12** (`9` base + `3` en `QA-01.2D`) |
+| Code smells | 203 | **249** (`203` base + `46` revelados) |
+| Security Hotspots | 0 | **0** |
+| Cobertura global | 78,5 % | **70,3 %** (`2.492 / 3.744` líneas) |
+| Cobertura New Code | 93,3 % | **87,9 %** |
+| Duplicación global | 2,1 % | **2,1 %** (`2` bloques SQL) |
+| Security Rating global | C (`3.0`) | **C (`3.0`)** |
+| Reliability Rating global | C (`3.0`) | **C (`3.0`)** |
+| Maintainability Rating global | A (`1.0`) | **A (`1.0`)** |
+| Quality Gate New Code | PASS (`OK`) | **PASS (`OK`)** |
+| Módulos JavaScript omitidos por `detectBundles` | 11 | **0** (`57 / 57` analizados) |
+| Advertencias de parseo PostgreSQL (`plsql`) | 51 | **51** |
+| Incidencias SQL restringidas por MD5 (`E.5.6`) | 10 | **10** |
 
 ---
 
@@ -80,9 +81,9 @@ QA-01.1 — Diagnóstico inicial (Cerrado en PR #68)
 | --- | --- | --- | --- |
 | **`QA-01.0`** | P0 — Habilitante | Migración de SonarCloud a CI (`SONAR_TOKEN`), `sonar-project.properties`, cobertura JS LCOV inicial y `sonarcloud.yml`. | **Cerrado** (PR #67, verificado en `eb7b490` / `90ec57b` — solo infraestructura de medición) |
 | **`QA-01.1`** | P0 — Bloqueante | Diagnóstico inicial e inventario paginado de 216 incidencias, detección de punto ciego `detectBundles` (11 módulos) y 51 advertencias PL/SQL. | **Cerrado** (PR #68 en `main` `2a7009e7`) |
-| **`QA-01.1R`** | P0 — Recalibración | Activar `sonar.javascript.detectBundles=false`, verificar análisis efectivo de los 11 módulos `app/*.js`, reconciliar inventario/línea base y definir estrategia SQL para `QA-01.4D`. | **En curso** (`qa/01-1r-recalibracion-sonarjs`; verificación de scanner `57/57` archivos / `0` sin UDG completada en run `46443523798`; reconciliación global pendiente de fusión a `main`) |
-| **`QA-01.2A`** | P0 — Seguridad CI | Cadena de suministro CI: `S8541`, `S8543`, `S8544`, lockfiles Python con `--require-hashes` y `--only-binary :all:`, `npm ci`, fijación de acciones a SHAs completos y `persist-credentials: false`. | **En curso en paralelo** (`qa/01-2a-ci-supply-chain`, sin superposición con `QA-01.1R`) |
-| **`QA-01.2B..2D`** | P0 — Seguridad y fiabilidad | `S2245` (`app/digitalizar.html`), `css:S4649` × 8 y `Web:InputWithoutLabelCheck` (`app/index.html`) + nuevos hallazgos críticos/bugs revelados en `QA-01.1R` (`QA-01.2D`). | Pendiente de reconciliación `QA-01.1R` |
+| **`QA-01.1R`** | P0 — Recalibración | Activar `sonar.javascript.detectBundles=false`, verificar análisis efectivo de los 11 módulos `app/*.js`, reconciliar inventario/línea base y definir estrategia SQL para `QA-01.4D`. | **Cerrado y reconciliado** (PR #69 → `4cc0415`; reconciliación en `4b896a5`: `57/57` archivos, `0` sin UDG, `+49` preexistentes) |
+| **`QA-01.2A`** | P0 — Seguridad CI | Cadena de suministro CI: `S8541`, `S8543`, `S8544`, lockfiles Python con `--require-hashes` y `--only-binary :all:`, `npm ci`, fijación de acciones a SHAs completos y `persist-credentials: false`. | **Cerrado y verificado en `main`** (PR #70 → `4b896a5`; `3` vulnerabilidades cerradas) |
+| **`QA-01.2B..2D`** | P0 — Seguridad y fiabilidad | `QA-01.2B`: `S2245` (`app/digitalizar.html:277`); `QA-01.2C`: `css:S4649` × 8 + `Web:InputWithoutLabelCheck` (`app/index.html`); `QA-01.2D`: `S7727` (`app/archive-v3.js:81`) + `S9383` × 2 (`app/visor-3d-data.js:74,103`). | **En curso** (`QA-01.2B` en ejecución) |
 | **`QA-01.5A`** | P0 — Transversal | Pruebas de caracterización y escenarios negativos antes de intervenir módulos sensibles. | Transversal activo antes de cada lote correctivo |
 | **`QA-01.3`** | P1 — Complejidad | `QA-01.3A` (retención/contratos), `QA-01.3B` (motor incremental/transporte), `QA-01.3C` (auth/digitalización), `QA-01.3D` (Edge Function/servicios). | Pendiente de `QA-01.2` |
 | **`QA-01.4`** | P1/P2 — Saneamiento | `QA-01.4A` (estilo JS/TS), `QA-01.4B` (asincronía/secuencialidad `S9382` caso por caso), `QA-01.4C` (HTML/CSS/Python), `QA-01.4D` (SQL PostgreSQL respetando MD5 `E.5.6`), `QA-01.4E` (código obsoleto con evidencia). | Pendiente de `QA-01.2` |

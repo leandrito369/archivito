@@ -3,37 +3,37 @@
 - **Organización / Proyecto SonarCloud:** `leandrolobayan` / `leandrito369_archivito`
 - **Infraestructura de medición (`QA-01.0`):** **Cerrada y certificada** (análisis basado en CI con `SONAR_TOKEN`, `sonar-project.properties` y cobertura JS LCOV nativa en `.github/workflows/sonarcloud.yml`; `sonar.autoscan.enabled = false`).
 - **Línea base pre-recalibración preservada (`main`):** `90ec57b89ae2aaf17ecf49dac8fb1d0540300847` (código `0.4B`, análisis `1599a6bc-97af-42db-8d55-8c7923ee9cd3`) y `2a7009e7cdb439c787dad1896b5a271dafc53c2a` (PR #68 documental, análisis `da366be1-4b10-445c-ad7c-e987515263a8`, métricas idénticas).
-- **Recalibración en curso (`QA-01.1R`):** `sonar.javascript.detectBundles=false` verificado en logs de rama (`run 46443523798`: `57/57` archivos JS/TS/CSS analizados, `34` UDGs, **`0` archivos sin UDG**). La captura numérica definitiva post-recalibración se completará sobre `main` tras la fusión autorizada del PR de `QA-01.1R` (ver [QA_01_1R_RECALIBRACION_SONARJS.md](./QA_01_1R_RECALIBRACION_SONARJS.md)).
+- **Línea base definitiva recalibrada (`main`):** **`4b896a5914f3db914bbf7241b4534ce8a9c29e05`** (tras integrar PR #69 `QA-01.1R` y PR #70 `QA-01.2A`; análisis SonarCloud **`e1b4b416-3b83-4385-8718-06f20aae8f8b`**, `2026-12-03T21:43:12+0000`, workflow `47209301827`): `57/57` archivos JS/TS/CSS analizados (`0` sin UDG), **`262` incidencias abiertas** (`1` vuln `C`, `12` bugs `C`, `249` smells `A`, `0` hotspots; `3` vulns CI cerradas en PR #70) y cobertura global real **`70,3 %`** (ver [QA_01_1R_RECALIBRACION_SONARJS.md](./QA_01_1R_RECALIBRACION_SONARJS.md)).
 
-> **Alcance del cierre de `QA-01.0`:** el cierre de `QA-01.0` certifica **exclusivamente la infraestructura reproducible de medición** (CI + LCOV + trazabilidad por SHA). **No** certifica saneamiento de la deuda histórica (`QA-01.2`–`QA-01.4`), y los valores de `90ec57b` / `2a7009e7` **no se consideran inventario definitivo hasta completar la reconciliación de `QA-01.1R` en `main`**.
+> **Alcance del cierre de `QA-01.0` y `QA-01.1R`:** `QA-01.0` certifica la infraestructura de medición y `QA-01.1R` elimina el punto ciego de los 11 módulos `app/*.js`. Las 49 incidencias adicionales y el descenso de cobertura global (`78,5 % → 70,3 %`) corresponden a deuda y líneas ejecutables preexistentes recién medidas, **no a regresiones funcionales**. La reducción real verificada en `QA-01.2A` (PR #70) es de **`-3` vulnerabilidades** (`S8541`, `S8543`, `S8544`).
 
 ---
 
 ## 1. Comparativa evolutiva de la línea base (`5dacb047` → `eb7b490` → `90ec57b` / `2a7009e7` → `QA-01.1R`)
 
-| Indicador | Pre-migración — Automático (`5dacb047`) | Post-migración CI — Pre-PR #66 (`eb7b490`) | Pre-recalibración CI + `0.4B` (`90ec57b` / `2a7009e7`) | Recalibrada `QA-01.1R` (`detectBundles=false` en `main`) |
+| Indicador | Pre-migración — Automático (`5dacb047`) | Post-migración CI — Pre-PR #66 (`eb7b490`) | Pre-recalibración CI + `0.4B` (`90ec57b` / `2a7009e7`) | Recalibrada definitiva (`4b896a5` · `QA-01.1R` + `QA-01.2A`) |
 | --- | --- | --- | --- | --- |
-| **Análisis SonarCloud ID** | `84a3b920-5ccd-4e93-ae5e-70e4a4959840` | `cb84ce9d-9142-4af0-9b5b-d744f9111157` | `1599a6bc-...` / `da366be1-...` | _Pendiente de merge de `QA-01.1R` a `main`_ |
-| **Workflow CI (`sonarcloud.yml`)** | N/A (Análisis Automático) | Run `46424774008` (`1m09s`) | Run `46433986991` / `46439125971` | _Pre-verificado en rama: run `46443523798`_ |
-| **Workflows adicionales en `main`** | `pages-build` `46336175165`, `browser-smoke` `46336175176` | `pages-build` `46424773918`, `browser-smoke` `46424773990` | `pages-build` `46439126127` ✅, `browser-smoke` `46439126008` ✅ | _Pendiente de merge_ |
+| **Análisis SonarCloud ID** | `84a3b920-5ccd-4e93-ae5e-70e4a4959840` | `cb84ce9d-9142-4af0-9b5b-d744f9111157` | `1599a6bc-...` / `da366be1-...` | **`e1b4b416-3b83-4385-8718-06f20aae8f8b`** |
+| **Workflow CI (`sonarcloud.yml`)** | N/A (Análisis Automático) | Run `46424774008` (`1m09s`) | Run `46433986991` / `46439125971` | **Run `47209301827`** ✅ (`4cc0415`: `47209285912` ✅) |
+| **Workflows adicionales en `main`** | `pages-build` `46336175165`, `browser-smoke` `46336175176` | `pages-build` `46424773918`, `browser-smoke` `46424773990` | `pages-build` `46439126127` ✅, `browser-smoke` `46439126008` ✅ | **`pages-build` `47209301694` ✅, `browser-smoke` `47209301849` ✅** |
 | **Despliegue Cloudflare en `main`** | Activo (`Version 02a3c904...`) | Activo (`Version 563cb774...`) | **Desactivado** (`Workers Builds` ausente; `Supabase Preview`: `skipped`) | **Desactivado** |
 | **Versión detectada (`projectVersion`)** | `not provided` | `0.3.1` (desde `package.json`) | `0.3.1` | `0.3.1` |
-| **Estado Quality Gate (`Sonar way`)** | **ERROR** (`new_security_rating = 3`) | **ERROR** (`new_security_rating = 3`, `new_coverage = 76,8 %`) | **OK** _(solo New Code desde `2026-11-30T01:39:33Z`; ver §3)_ | _Por verificar en `main`_ |
-| **Cobertura global (`coverage`)** | No reportada (`0,0 %`) | **77,5 %** | **78,5 %** | _Por verificar en `main`_ |
-| **Cobertura de líneas (`line_coverage`)** | No reportada | **76,4 %** (2.076 / 2.719; 643 sin cubrir) | **78,0 %** (2.492 / 3.196; 704 sin cubrir) | _Por verificar en `main`_ |
-| **Cobertura de ramas (`branch_coverage`)** | No reportada | **79,7 %** (1.085 / 1.362; 277 sin cubrir) | **79,5 %** (1.212 / 1.525; 313 sin cubrir) | _Por verificar en `main`_ |
-| **Cobertura código nuevo (`new_coverage`)** | Sin datos | **76,8 %** (umbral `>= 80 %`) | **93,3 %** (PR #67 + PR #66 combinados) | _Por verificar en `main`_ |
-| **Incidencias abiertas totales** | **272** | **217** (`-55` por reclasificación `FIL → UTS`) | **216** (`-1` corrección real `Web:S5255` en PR #66) | _Por verificar en `main`_ |
-| **Vulnerabilidades (`security_rating`)** | **4** (`C / 3.0`) | **4** (`C / 3.0`) | **4** (`C / 3.0`) | _Por verificar en `main`_ |
-| **Bugs (`reliability_rating`)** | **9** (`C / 3.0`) | **9** (`C / 3.0`) | **9** (`C / 3.0`) | _Por verificar en `main`_ |
-| **Code Smells (`sqale_rating` / deuda)** | **259** (`A / 1.0`) | **204** (`A / 1.0`) | **203** (`A / 1.0` · `sqale_index = 1.160 min` / `19h 20m`) | _Por verificar en `main`_ |
-| **Security Hotspots** | **0** | **0** | **0** | _Por verificar en `main`_ |
-| **Esfuerzo total de remediación** | — | — | **1.363 min** (`22h 43m`) | _Por verificar en `main`_ |
-| **Duplicación global** | **1,3 %** (2 bloques) | **2,4 %** (2 bloques) | **2,1 %** (2 bloques, `146` líneas — 100 % en SQL `docs/sql/`) | _Por verificar en `main`_ |
-| **Líneas productivas (`ncloc`)** | 8.793 _(incluía `tests/` como `FIL`)_ | 3.982 | **4.582** (`js=1962; web=1365; plsql=754; yaml=456; ts=45`) | _Por verificar en `main`_ |
-| **Complejidad ciclomática / cognitiva** | 2.513 / 1.682 _(incluía `tests/`)_ | 1.616 / 1.143 | **1.616 / 1.143** | _Por verificar en `main`_ |
-| **Archivos indexados (`FIL` / `UTS`)** | **100 `FIL`** / **0 `UTS`** | **59 `FIL`** / **45 `UTS`** | **60 `FIL`** / **47 `UTS`** | _Por verificar en `main`_ |
-| **Módulos JS analizados / omitidos sin UDG** | — | `46` / `11` omitidos | `46` / `11` omitidos | **`57` / `0` omitidos** _(probado en run `46443523798`)_ |
+| **Estado Quality Gate (`Sonar way`)** | **ERROR** (`new_security_rating = 3`) | **ERROR** (`new_security_rating = 3`, `new_coverage = 76,8 %`) | **OK** _(solo New Code desde `2026-11-30T01:39:33Z`; ver §3)_ | **OK** (`87,9 %` cob. nueva · `0,0 %` dup.) |
+| **Cobertura global (`coverage`)** | No reportada (`0,0 %`) | **77,5 %** | **78,5 %** | **70,3 %** _(+548 líneas reales sin LCOV)_ |
+| **Cobertura de líneas (`line_coverage`)** | No reportada | **76,4 %** (2.076 / 2.719; 643 sin cubrir) | **78,0 %** (2.492 / 3.196; 704 sin cubrir) | **66,6 %** (2.492 / 3.744; 1.252 sin cubrir) |
+| **Cobertura de ramas (`branch_coverage`)** | No reportada | **79,7 %** (1.085 / 1.362; 277 sin cubrir) | **79,5 %** (1.212 / 1.525; 313 sin cubrir) | **79,5 %** (1.212 / 1.525; 313 sin cubrir) |
+| **Cobertura código nuevo (`new_coverage`)** | Sin datos | **76,8 %** (umbral `>= 80 %`) | **93,3 %** (PR #67 + PR #66 combinados) | **87,9 %** |
+| **Incidencias abiertas totales** | **272** | **217** (`-55` por reclasificación `FIL → UTS`) | **216** (`-1` corrección real `Web:S5255` en PR #66) | **262** (`-3` cerradas PR #70 + `+49` reveladas PR #69) |
+| **Vulnerabilidades (`security_rating`)** | **4** (`C / 3.0`) | **4** (`C / 3.0`) | **4** (`C / 3.0`) | **1** (`C / 3.0` — solo `S2245` en `digitalizar.html`) |
+| **Bugs (`reliability_rating`)** | **9** (`C / 3.0`) | **9** (`C / 3.0`) | **9** (`C / 3.0`) | **12** (`C / 3.0` — `+3` bugs en `archive-v3`/`visor-3d-data`) |
+| **Code Smells (`sqale_rating` / deuda)** | **259** (`A / 1.0`) | **204** (`A / 1.0`) | **203** (`A / 1.0` · `sqale_index = 1.160 min` / `19h 20m`) | **249** (`A / 1.0` · `sqale_index = 1.405 min` / `23h 25m`) |
+| **Security Hotspots** | **0** | **0** | **0** | **0** |
+| **Esfuerzo total de remediación** | — | — | **1.363 min** (`22h 43m`) | **1.443 min** (`24h 03m`) |
+| **Duplicación global** | **1,3 %** (2 bloques) | **2,4 %** (2 bloques) | **2,1 %** (2 bloques, `146` líneas — 100 % en SQL `docs/sql/`) | **2,1 %** (2 bloques, `146` líneas — `0` nuevos en JS) |
+| **Líneas productivas (`ncloc`)** | 8.793 _(incluía `tests/` como `FIL`)_ | 3.982 | **4.582** (`js=1962; web=1365; plsql=754; yaml=456; ts=45`) | **6.624** (`js=3993; web=1365; plsql=754; yaml=467; ts=45`) |
+| **Complejidad ciclomática / cognitiva** | 2.513 / 1.682 _(incluía `tests/`)_ | 1.616 / 1.143 | **1.616 / 1.143** | **2.572 / 2.055** |
+| **Archivos indexados (`FIL` / `UTS`)** | **100 `FIL`** / **0 `UTS`** | **59 `FIL`** / **45 `UTS`** | **60 `FIL`** / **47 `UTS`** | **60 `FIL`** / **47 `UTS`** |
+| **Módulos JS analizados / omitidos sin UDG** | — | `46` / `11` omitidos | `46` / `11` omitidos | **`57` / `0` omitidos** _(verificado en `main` `4b896a5`)_ |
 
 ---
 
