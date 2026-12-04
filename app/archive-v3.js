@@ -78,7 +78,7 @@
       const back=p.back?dataToBlob(p.back):null;
       const frontDerived=format===FORMAT&&p.frontDerived?dataToBlob(p.frontDerived):null;
       const backDerived=format===FORMAT&&p.backDerived?dataToBlob(p.backDerived):null;
-      [front,back,frontDerived,backDerived].filter(Boolean).forEach(validateImage);
+      [front,back,frontDerived,backDerived].filter(Boolean).forEach(image=>validateImage(image));
       const thumb=await makeThumb(frontDerived||front);
       pages.push({
         id:boundedText(p.id||"p-"+i,120),caption:boundedText(p.caption,200),

@@ -71,7 +71,7 @@ async function enable3D(){
    flat=false;update();await redraw();
  }catch(e){fallback("Three.js/WebGL no disponible ("+e.message+"). Instalá la dependencia con npm install y recargá.");}
 }
-function refresh(){if(!flat&&viewer){update();redraw();}else update();}
+function refresh(){if(!flat&&viewer){update();void redraw();}else update();}
 async function loadRecord(){
  if(!id||id.length>200)throw Error("Abrí este visor desde una carta de la biblioteca.");
  $("#return-link").href="./index.html?recuerdo="+encodeURIComponent(id)+"&hoja="+(Number.isInteger(desired)&&desired>=0?desired:0);
@@ -100,7 +100,7 @@ $("#back").onclick=()=>{side="back";viewer?.showSide(side);update();};
 $("#prev").onclick=()=>{if(index>0){index--;side="front";refresh();}};
 $("#next").onclick=()=>{if(index<pages.length-1){index++;side="front";refresh();}};
 $("#sources").onclick=()=>{derived=!derived;refresh();};
-$("#toggle-2d").onclick=()=>{if(flat)enable3D();else{flat=true;update();report("Vista de lectura 2D activa.");}};
+$("#toggle-2d").onclick=()=>{if(flat)void enable3D();else{flat=true;update();report("Vista de lectura 2D activa.");}};
 $("#zoom-in").onclick=()=>viewer?.zoom(.85);
 $("#zoom-out").onclick=()=>viewer?.zoom(1.16);
 $("#reset").onclick=()=>viewer?.reset();
