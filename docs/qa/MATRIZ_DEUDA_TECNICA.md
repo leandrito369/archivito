@@ -1,9 +1,9 @@
 # Matriz de deuda técnica y dependencias — Revisión 02 (`QA-01.1F` / `QA-01.1R`)
 
 - **Plan rector vigente:** [PLAN_RECTOR_QA_01.md](./PLAN_RECTOR_QA_01.md) (Revisión 02)
-- **Línea base recalibrada definitiva (`main`):** `4b896a5914f3db914bbf7241b4534ce8a9c29e05` (análisis `e1b4b416-3b83-4385-8718-06f20aae8f8b`, tras integrar PR #69 y PR #70)
+- **Estado vigente verificado (`main`):** `c5fa27019d0b80f69f1fcf9d0719be7151bd6cac` (análisis `3375bdc5-3522-4ba1-a5a9-48893f2bedb2`, tras integrar PR #71 y PR #72 `QA-01.2B`)
 - **Inventario histórico preservado (`216` incidencias):** [INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv](./INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv)
-- **Inventario activo reconciliado (`265` filas: `3` corregidas + `262` abiertas):** [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv)
+- **Inventario activo reconciliado (`265` filas: `4` corregidas + `261` abiertas):** [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv)
 - **Informe de recalibración:** [QA_01_1R_RECALIBRACION_SONARJS.md](./QA_01_1R_RECALIBRACION_SONARJS.md)
 
 ---
@@ -16,9 +16,10 @@
 | **`QA-01.1`** | P0 | `QA-01.0` | Ninguno | `qa/01-1-diagnostico-e-inventario` | **Cerrado** (PR #68) |
 | **`QA-01.1R`** | P0 | `QA-01.1` | `QA-01.2A` (0 archivos compartidos) | `qa/01-1r-recalibracion-sonarjs` | **Cerrado** (PR #69 → `4cc0415`) |
 | **`QA-01.2A`** | P0 | `QA-01.1` | `QA-01.1R` (0 archivos compartidos) | `qa/01-2a-ci-supply-chain` | **Cerrado** (PR #70 → `4b896a5`; 3 vulns CI verificadas cerradas) |
-| **Reconciliación inventario** | P0 | Fusión de `QA-01.1R` en `main` | Ninguno | `qa/01-1r-reconciliacion-main` | **Completada** sobre `4b896a5` (`262` abiertas + `3` corregidas) |
+| **Reconciliación inventario** | P0 | Fusión de `QA-01.1R` en `main` | Ninguno | `qa/01-1r-reconciliacion-main` | **Cerrado** (PR #71 → `2c5dfc4`) |
 | **`QA-01.5A`** (caracterización) | P0 transversal | Reconciliación inventario | Previo/junto a cada lote correctivo | Integrado en cada lote o previo | **Activo** |
-| **`QA-01.2B` / `01.2C` / `01.2D`** | P0 | Reconciliación + `QA-01.2A` + `QA-01.5A` | Entre sí solo si archivos disjuntos | `qa/01-2b-*`, `qa/01-2c-*`, `qa/01-2d-*` | **Siguiente (`QA-01.2B` en ejecución)** |
+| **`QA-01.2B`** (`S2245`) | P0 | Reconciliación + `QA-01.5A` | Disjunto de `01.2C`/`01.2D` | `qa/01-2b-crypto-id-digitalizar` | **Cerrado** (PR #72 → `c5fa270`; `0` vulns, `Security A`) |
+| **`QA-01.2C` / `01.2D`** | P0 | `QA-01.2B` + `QA-01.5A` | Entre sí (0 archivos en común); integración secuencial en `main` | `qa/01-2c-css-a11y-index`, `qa/01-2d-bugs-recalibrados` | **PR #73 y PR #74 en revisión** (CI/SonarCloud 4/4 verdes) |
 | **`QA-01.3A`–`01.3D`** | P1 | `QA-01.2` + `QA-01.5A` | `QA-01.4` solo en archivos disjuntos | `qa/01-3a-*` .. `qa/01-3d-*` | Pendiente |
 | **`QA-01.4A`–`01.4E`** | P1/P2 | `QA-01.2` + `QA-01.5A` | `QA-01.3` solo en archivos disjuntos | `qa/01-4a-*` .. `qa/01-4d-*` | Pendiente |
 | **`QA-01.5B`** | P1 | `QA-01.3` y `QA-01.4` | Ninguno | `qa/01-5b-coverage` | Pendiente |
@@ -26,11 +27,11 @@
 
 ---
 
-## 2. Resumen de asignación definitiva post-recalibración (`main` `4b896a5`)
+## 2. Resumen de asignación vigente post-`QA-01.2B` (`main` `c5fa270`)
 
-| Corte | Prioridad | Incidencias abiertas (`262`) | Cerradas verificadas (`3`) | Esfuerzo abierto (`1.443 min`) | Notas Revisión 02 |
+| Corte | Prioridad | Incidencias abiertas (`261`) | Cerradas verificadas (`4`) | Esfuerzo abierto (`1.433 min`) | Notas Revisión 02 |
 | --- | --- | ---: | ---: | ---: | --- |
-| **`QA-01.2`** (`01.2A`–`01.2D`) | P0 — Crítico | **13** (`1` vuln `01.2B` + `9` bugs `01.2C` + `3` bugs `01.2D`) | **3** (`QA-01.2A` · PR #70) | `38 min` | `QA-01.2A` cerrado (`-180 min`); `QA-01.2D` suma 3 bugs revelados en `archive-v3.js` y `visor-3d-data.js` |
+| **`QA-01.2`** (`01.2A`–`01.2D`) | P0 — Crítico | **12** (`0` vulns + `9` bugs `01.2C` + `3` bugs `01.2D`) | **4** (`01.2A` PR #70 + `01.2B` PR #72) | `28 min` | **`0` vulnerabilidades (`Security A`)**; PR #73 (`01.2C`) y PR #74 (`01.2D`) listos para revisión e integración secuencial |
 | **`QA-01.3`** (`01.3A`–`01.3D`) | P1 — Alto | **25** (`19` `S3776` + `5` `S3358` + `1` `S1788`) | `0` | `319 min` | `+6` smells recalibrados (`archive-v3`, `backup-plan`, `image-mobile`, `perspective`, `visor-3d-data`) |
 | **`QA-01.4`** (`01.4A`–`01.4E`) | P1/P2 | **224** (`214` accionables + `10` restringidas MD5 `E.5.6`) | `0` | `1.086 min` | `+40` smells recalibrados (`+13` `S9382` en `01.4B` + `+27` en `01.4A`) |
 | **`QA-01.5A` / `QA-01.5B`** | P0 / P1 | _Transversal + cobertura final_ | — | — | `01.5A` protege contratos antes de refactorizar; `01.5B` sube cobertura global real `70,3 % → >= 80 %` |

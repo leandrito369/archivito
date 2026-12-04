@@ -3,7 +3,8 @@
 - **Organización / Proyecto SonarCloud:** `leandrolobayan` / `leandrito369_archivito`
 - **Infraestructura de medición (`QA-01.0`):** **Cerrada y certificada** (análisis basado en CI con `SONAR_TOKEN`, `sonar-project.properties` y cobertura JS LCOV nativa en `.github/workflows/sonarcloud.yml`; `sonar.autoscan.enabled = false`).
 - **Línea base pre-recalibración preservada (`main`):** `90ec57b89ae2aaf17ecf49dac8fb1d0540300847` (código `0.4B`, análisis `1599a6bc-97af-42db-8d55-8c7923ee9cd3`) y `2a7009e7cdb439c787dad1896b5a271dafc53c2a` (PR #68 documental, análisis `da366be1-4b10-445c-ad7c-e987515263a8`, métricas idénticas).
-- **Línea base definitiva recalibrada (`main`):** **`4b896a5914f3db914bbf7241b4534ce8a9c29e05`** (tras integrar PR #69 `QA-01.1R` y PR #70 `QA-01.2A`; análisis SonarCloud **`e1b4b416-3b83-4385-8718-06f20aae8f8b`**, `2026-12-03T21:43:12+0000`, workflow `47209301827`): `57/57` archivos JS/TS/CSS analizados (`0` sin UDG), **`262` incidencias abiertas** (`1` vuln `C`, `12` bugs `C`, `249` smells `A`, `0` hotspots; `3` vulns CI cerradas en PR #70) y cobertura global real **`70,3 %`** (ver [QA_01_1R_RECALIBRACION_SONARJS.md](./QA_01_1R_RECALIBRACION_SONARJS.md)).
+- **Línea base definitiva recalibrada (`main`):** **`4b896a5914f3db914bbf7241b4534ce8a9c29e05`** (tras integrar PR #69 `QA-01.1R` y PR #70 `QA-01.2A`; análisis SonarCloud `e1b4b416-3b83-4385-8718-06f20aae8f8b`).
+- **Estado vigente tras cierre `QA-01.2B` (`main`):** **`c5fa27019d0b80f69f1fcf9d0719be7151bd6cac`** (tras integrar PR #71 y PR #72; análisis SonarCloud **`3375bdc5-3522-4ba1-a5a9-48893f2bedb2`**, `2026-12-04T00:44:04+0000`, workflow `47238221431` ✅): **`261` incidencias abiertas** (**`0` vulnerabilidades — `Security Rating A (1.0)`**, `12` bugs `C`, `249` smells `A`, `0` hotspots; `4` vulns cerradas en `QA-01.2A` + `QA-01.2B`) y cobertura global **`70,8 %`** (`app/local-generation.js` en **`100,0 %`**).
 
 > **Alcance del cierre de `QA-01.0` y `QA-01.1R`:** `QA-01.0` certifica la infraestructura de medición y `QA-01.1R` elimina el punto ciego de los 11 módulos `app/*.js`. Las 49 incidencias adicionales y el descenso de cobertura global (`78,5 % → 70,3 %`) corresponden a deuda y líneas ejecutables preexistentes recién medidas, **no a regresiones funcionales**. La reducción real verificada en `QA-01.2A` (PR #70) es de **`-3` vulnerabilidades** (`S8541`, `S8543`, `S8544`).
 
@@ -34,6 +35,18 @@
 | **Complejidad ciclomática / cognitiva** | 2.513 / 1.682 _(incluía `tests/`)_ | 1.616 / 1.143 | **1.616 / 1.143** | **2.572 / 2.055** |
 | **Archivos indexados (`FIL` / `UTS`)** | **100 `FIL`** / **0 `UTS`** | **59 `FIL`** / **45 `UTS`** | **60 `FIL`** / **47 `UTS`** | **60 `FIL`** / **47 `UTS`** |
 | **Módulos JS analizados / omitidos sin UDG** | — | `46` / `11` omitidos | `46` / `11` omitidos | **`57` / `0` omitidos** _(verificado en `main` `4b896a5`)_ |
+
+### 1.1 Hito verificado post-`QA-01.2B` en `main` (`c5fa270`, análisis `3375bdc5-3522-4ba1-a5a9-48893f2bedb2`)
+
+| Indicador | Recalibrada (`4b896a5`) | Post-`QA-01.2B` (`c5fa270`, PR #72) | Delta |
+| --- | ---: | ---: | --- |
+| Incidencias abiertas | `262` | **`261`** | `-1` (`AaIEtAyrOxTf-myh2C6y` cerrada) |
+| Vulnerabilidades / Security Rating | `1` (`C / 3.0`) | **`0` (`A / 1.0`)** | **Todas las vulnerabilidades cerradas (`-10 min`)** |
+| Bugs / Reliability Rating | `12` (`C / 3.0`) | `12` (`C / 3.0`) | Pendientes en PR #73 (`01.2C`) y PR #74 (`01.2D`) |
+| Code Smells / Hotspots | `249` / `0` | `249` / `0` | Sin cambios |
+| Esfuerzo total abierto | `1.443 min` | **`1.433 min`** (`23h 53m`) | `-10 min` |
+| Cobertura global / líneas / ramas | `70,3 %` / `66,6 %` / `79,5 %` | **`70,8 %` / `67,1 %` (`2.521/3.759`) / `79,8 %`** | `+0,5 %` (`app/local-generation.js`: `0 % → 100 %`) |
+| Quality Gate New Code | `OK` (`87,9 %`) | **`OK` (`88,2 %` · `0,0 %` dup.)** | `A/A/A` en New Code |
 
 ---
 

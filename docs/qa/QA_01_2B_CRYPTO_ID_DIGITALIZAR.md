@@ -29,6 +29,13 @@ Al guardar una carta digitalizada nueva desde `app/digitalizar.html:277`, si `cr
   - Preservación de la prueba existente de digitalización sin mutar el original ni crear IndexedDB.
   - Nueva prueba real: (a) sin `window.crypto.randomUUID`, guarda correctamente usando `getRandomValues` con UUIDv4 y SHA-256 original intacto; (b) sin `randomUUID` ni `getRandomValues`, falla en cerrado mostrando error `Web Crypto` en `#status` y sin crear/escribir IndexedDB.
 
-## 4. Trazabilidad y criterio de cierre
+## 4. Trazabilidad y verificación de cierre en `main` (`c5fa270`)
 
-Conforme al paso 10–13 del Protocolo del Plan Rector Rev 02, la incidencia `AaIEtAyrOxTf-myh2C6y` no se marca como `Corregida` en `INVENTARIO_SONARCLOUD.csv` hasta verificar en `main` post-fusión que `vulnerabilities = 0` y `security_rating = 1.0 (A)`.
+- **PR integrado:** PR #72 → `main` **`c5fa27019d0b80f69f1fcf9d0719be7151bd6cac`** (`2026-12-04T00:33Z`).
+- **Workflows CI en `main`:** `pages-build` `47237252212` ✅, `browser-smoke` `47237252102` ✅, `sonarcloud.yml` `47238221431` ✅.
+- **Verificación SonarCloud en `main` (`3375bdc5-3522-4ba1-a5a9-48893f2bedb2`, `2026-12-04T00:44:04+0000`):**
+  - `vulnerabilities`: `1` → **`0`** (`AaIEtAyrOxTf-myh2C6y` cerrada y marcada **`Corregida`** en [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv)).
+  - `security_rating`: `C (3.0)` → **`A (1.0)`** · `security_hotspots`: **`0`**.
+  - `app/local-generation.js`: **`100,0 %`** (`29/29` líneas, `18/18` ramas, `0` bugs, `0` vulnerabilidades).
+  - Cobertura global en `main`: `70,3 %` → **`70,8 %`** (`2.521 / 3.759` líneas) · Quality Gate: **`OK`** (`88,2 %` cobertura New Code).
+- **Estado del corte `QA-01.2B`:** **Cerrado y verificado en `main`.**
