@@ -103,6 +103,31 @@
     return (base.length + suffix.length <= 120 ? base : base.slice(0, 120 - suffix.length).trimEnd()) + suffix;
   }
 
+  function duplicateConflicts(conflicts, toAdd, makeId) {
+    if (typeof makeId !== "function") {
+      throw new TypeError("Se requiere un generador de IDs para duplicar conflictos.");
+    }
+    const used = new Set(toAdd.map(r => r.id));
+    for (const item of conflicts) {
+      used.add(item.id);
+    }
+    let copied = 0;
+    for (const item of conflicts) {
+      const nextId = String(makeId());
+      if (!nextId || used.has(nextId)) {
+        throw new Error("No se pudo generar un identificador único para la copia.");
+      }
+      used.add(nextId);
+      toAdd.push({
+        ...item.incoming,
+        id: nextId,
+        title: duplicateTitle(item.incoming.title)
+      });
+      copied += 1;
+    }
+    return copied;
+  }
+
   function resolveImportPlan(classification, policy, makeId) {
     if (!classification || !Array.isArray(classification.fresh) || !Array.isArray(classification.conflicts)) {
       throw new Error("Clasificación de importación inválida.");
@@ -131,24 +156,7 @@
         replaced += 1;
       }
     } else if (policy === "duplicate") {
-      if (typeof makeId !== "function") {
-        throw new Error("Se requiere un generador de IDs para duplicar conflictos.");
-      }
-      const used = new Set(toAdd.map(r => r.id));
-      for (const item of classification.conflicts) used.add(item.id);
-      for (const item of classification.conflicts) {
-        const nextId = String(makeId());
-        if (!nextId || used.has(nextId)) {
-          throw new Error("No se pudo generar un identificador único para la copia.");
-        }
-        used.add(nextId);
-        toAdd.push({
-          ...item.incoming,
-          id: nextId,
-          title: duplicateTitle(item.incoming.title)
-        });
-        copied += 1;
-      }
+      copied = duplicateConflicts(classification.conflicts, toAdd, makeId);
     }
 
     const writeBytes = [...toAdd, ...toPut].reduce((acc, rec) => acc + estimateRecordBytes(rec), 0);
@@ -171,55 +179,48 @@
     return Number.isFinite(ms) ? ms : null;
   }
 
-  function assessStorage({
-    usage = null,
-    quota = null,
-    persisted = null,
-    lastExportAt = null,
-    now = Date.now(),
-    incomingBytes = 0
-  } = {}) {
-    const warnings = [];
-    let level = "ok";
-    const bump = next => {
-      if (next === "critical" || (next === "warning" && level === "ok")) level = next;
-    };
-
+  function assessQuota(usage, quota, incomingBytes, bump, warnings) {
     const hasQuota = Number.isFinite(usage) && usage >= 0 && Number.isFinite(quota) && quota > 0;
-    const availableBytes = hasQuota ? Math.max(0, quota - usage) : null;
-    const usageRatio = hasQuota ? Math.min(1, usage / quota) : null;
+    if (!hasQuota) {
+      return {
+        hasQuota: false,
+        availableBytes: null,
+        usageRatio: null,
+        quotaExceeds: false,
+        quotaTight: false,
+        quotaWarning: null
+      };
+    }
+    const availableBytes = Math.max(0, quota - usage);
+    const usageRatio = Math.min(1, usage / quota);
     let quotaExceeds = false;
     let quotaTight = false;
     let quotaWarning = null;
 
-    if (hasQuota) {
-      if (incomingBytes > 0 && incomingBytes > availableBytes) {
-        quotaExceeds = true;
-        bump("critical");
-        quotaWarning =
-          `El respaldo estimado (${formatBytes(incomingBytes)}) supera el espacio libre (${formatBytes(availableBytes)}).`;
-        warnings.push(quotaWarning);
-      } else if (incomingBytes > 0 && availableBytes > 0 && incomingBytes > availableBytes * 0.85) {
-        quotaTight = true;
-        bump("warning");
-        quotaWarning =
-          `El respaldo (${formatBytes(incomingBytes)}) dejará menos del 15 % de cuota libre en este navegador.`;
-        warnings.push(quotaWarning);
-      }
-      if (usageRatio >= 0.9) {
-        bump("critical");
-        warnings.push(`Almacenamiento casi lleno (${Math.round(usageRatio * 100)} % usado de ${formatBytes(quota)}).`);
-      } else if (usageRatio >= 0.8) {
-        bump("warning");
-        warnings.push(`Uso elevado del navegador (${Math.round(usageRatio * 100)} % de ${formatBytes(quota)}).`);
-      }
-    }
-
-    if (persisted === false) {
+    if (incomingBytes > 0 && incomingBytes > availableBytes) {
+      quotaExceeds = true;
+      bump("critical");
+      quotaWarning =
+        `El respaldo estimado (${formatBytes(incomingBytes)}) supera el espacio libre (${formatBytes(availableBytes)}).`;
+      warnings.push(quotaWarning);
+    } else if (incomingBytes > 0 && availableBytes > 0 && incomingBytes > availableBytes * 0.85) {
+      quotaTight = true;
       bump("warning");
-      warnings.push("El navegador no garantizó almacenamiento persistente: puede liberar datos si falta espacio.");
+      quotaWarning =
+        `El respaldo (${formatBytes(incomingBytes)}) dejará menos del 15 % de cuota libre en este navegador.`;
+      warnings.push(quotaWarning);
     }
+    if (usageRatio >= 0.9) {
+      bump("critical");
+      warnings.push(`Almacenamiento casi lleno (${Math.round(usageRatio * 100)} % usado de ${formatBytes(quota)}).`);
+    } else if (usageRatio >= 0.8) {
+      bump("warning");
+      warnings.push(`Uso elevado del navegador (${Math.round(usageRatio * 100)} % de ${formatBytes(quota)}).`);
+    }
+    return { hasQuota, availableBytes, usageRatio, quotaExceeds, quotaTight, quotaWarning };
+  }
 
+  function assessBackupAge(lastExportAt, now, bump, warnings) {
     const lastMs = parseTimestamp(lastExportAt);
     const daysSinceBackup = lastMs === null ? null : Math.max(0, Math.floor((now - lastMs) / DAY_MS));
     let backupStale = false;
@@ -232,21 +233,50 @@
       bump("warning");
       warnings.push(`Último respaldo cifrado v4 hace ${daysSinceBackup} días; conviene generar uno nuevo.`);
     }
+    return {
+      lastExportAt: lastMs === null ? null : new Date(lastMs).toISOString(),
+      daysSinceBackup,
+      backupStale
+    };
+  }
+
+  function assessStorage({
+    usage = null,
+    quota = null,
+    persisted = null,
+    lastExportAt = null,
+    now = Date.now(),
+    incomingBytes = 0
+  } = {}) {
+    const warnings = [];
+    let level = "ok";
+    const bump = next => {
+      if (next === "critical" || (next === "warning" && level === "ok")) {
+        level = next;
+      }
+    };
+
+    const quotaState = assessQuota(usage, quota, incomingBytes, bump, warnings);
+    if (persisted === false) {
+      bump("warning");
+      warnings.push("El navegador no garantizó almacenamiento persistente: puede liberar datos si falta espacio.");
+    }
+    const backupState = assessBackupAge(lastExportAt, now, bump, warnings);
 
     return {
       level,
-      hasQuota,
-      usage: hasQuota ? usage : null,
-      quota: hasQuota ? quota : null,
-      availableBytes,
-      usageRatio,
+      hasQuota: quotaState.hasQuota,
+      usage: quotaState.hasQuota ? usage : null,
+      quota: quotaState.hasQuota ? quota : null,
+      availableBytes: quotaState.availableBytes,
+      usageRatio: quotaState.usageRatio,
       persisted,
-      lastExportAt: lastMs === null ? null : new Date(lastMs).toISOString(),
-      daysSinceBackup,
-      backupStale,
-      quotaExceeds,
-      quotaTight,
-      quotaWarning,
+      lastExportAt: backupState.lastExportAt,
+      daysSinceBackup: backupState.daysSinceBackup,
+      backupStale: backupState.backupStale,
+      quotaExceeds: quotaState.quotaExceeds,
+      quotaTight: quotaState.quotaTight,
+      quotaWarning: quotaState.quotaWarning,
       warnings
     };
   }

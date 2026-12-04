@@ -50,4 +50,9 @@ test("límite de resolución en derivados, conservando relación de aspecto", ()
 test("la función rechaza cuadriláteros degenerados", () => {
   assert.throws(()=>rectify({width:10,height:10,data:new Uint8ClampedArray(400)},
     [{x:0,y:0},{x:1,y:1},{x:1,y:0},{x:0,y:1}]));
+  // QA-01.5A: sistema singular rechazado al calcular homografía con puntos colineales.
+  assert.throws(()=>homography(
+    [{x:0,y:0},{x:1,y:0},{x:2,y:0},{x:3,y:0}],
+    [{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}]
+  ), /No se pudo calcular la perspectiva/);
 });

@@ -38,23 +38,43 @@
             height: Math.max(2, Math.round(h * scale))};
   }
 
+  function findPivotRow(m, col, n) {
+    let pivot = col;
+    for (let row = col + 1; row < n; row++) {
+      if (Math.abs(m[row][col]) > Math.abs(m[pivot][col])) {
+        pivot = row;
+      }
+    }
+    return pivot;
+  }
+
+  function eliminateColumn(m, col, n) {
+    const div = m[col][col];
+    for (let j = col; j <= n; j++) {
+      m[col][j] /= div;
+    }
+    for (let row = 0; row < n; row++) {
+      if (row === col) {
+        continue;
+      }
+      const factor = m[row][col];
+      for (let j = col; j <= n; j++) {
+        m[row][j] -= factor * m[col][j];
+      }
+    }
+  }
+
   function linearSystem(a, b) {
     // Eliminación de Gauss con pivoteo parcial; 8 incógnitas / 8 ecuaciones.
     const n = b.length;
     const m = a.map((row, i) => [...row, b[i]]);
     for (let col = 0; col < n; col++) {
-      let pivot = col;
-      for (let row = col + 1; row < n; row++)
-        if (Math.abs(m[row][col]) > Math.abs(m[pivot][col])) pivot = row;
-      if (Math.abs(m[pivot][col]) < 1e-10) throw new Error("No se pudo calcular la perspectiva.");
-      [m[col], m[pivot]] = [m[pivot], m[col]];
-      const div = m[col][col];
-      for (let j = col; j <= n; j++) m[col][j] /= div;
-      for (let row = 0; row < n; row++) {
-        if (row === col) continue;
-        const factor = m[row][col];
-        for (let j = col; j <= n; j++) m[row][j] -= factor * m[col][j];
+      const pivot = findPivotRow(m, col, n);
+      if (Math.abs(m[pivot][col]) < 1e-10) {
+        throw new Error("No se pudo calcular la perspectiva.");
       }
+      [m[col], m[pivot]] = [m[pivot], m[col]];
+      eliminateColumn(m, col, n);
     }
     return m.map(row => row[n]);
   }

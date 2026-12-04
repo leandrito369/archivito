@@ -60,47 +60,82 @@
     return {...copyMeta(normalized),pages};
   }
   function boundedText(x,max=100) {return String(x??"").slice(0,max);}
-  async function decode(item, format, dataToBlob, validateImage, makeThumb) {
-    if (!item||typeof item!=="object"||!item.id||!item.title)
-      throw new Error("El respaldo contiene un recuerdo inválido.");
-    if (!["nuestro-archivo-v1","nuestro-archivo-v2",FORMAT].includes(format))
-      throw new Error("Versión de respaldo no compatible.");
-    const legacy=format==="nuestro-archivo-v1";
-    const sourcePages = legacy
-      ? [{id:"legacy",front:item.front,back:item.back}]
-      : item.pages;
-    if (!Array.isArray(sourcePages)||sourcePages.length===0||sourcePages.length>25)
-      throw new Error("Cantidad de hojas inválida.");
-    const pages=[];
-    for (const [i,p] of sourcePages.entries()) {
-      if (!p||typeof p!=="object") throw new Error("Hoja inválida en el respaldo.");
-      const front=dataToBlob(p.front);
-      const back=p.back?dataToBlob(p.back):null;
-      const frontDerived=format===FORMAT&&p.frontDerived?dataToBlob(p.frontDerived):null;
-      const backDerived=format===FORMAT&&p.backDerived?dataToBlob(p.backDerived):null;
-      [front,back,frontDerived,backDerived].filter(Boolean).forEach(image=>validateImage(image));
-      const thumb=await makeThumb(frontDerived||front);
-      pages.push({
-        id:boundedText(p.id||"p-"+i,120),caption:boundedText(p.caption,200),
-        front,back,frontDerived,backDerived,
-        frontCrop:format===FORMAT&&frontDerived?(p.frontCrop||null):null,
-        backCrop:format===FORMAT&&backDerived?(p.backCrop||null):null,
-        frontSha256:null,backSha256:null,frontDerivedSha256:null,backDerivedSha256:null,
-        thumb
-      });
+  function decodeDerivedSide(isV3, rawImage, rawCrop, dataToBlob) {
+    if (!isV3 || !rawImage) {
+      return { derived: null, crop: null };
     }
-    const kinds=["letter","postcard","envelope","photo","other"];
-    const now=new Date().toISOString();
+    const derived = dataToBlob(rawImage);
+    return { derived, crop: derived ? (rawCrop || null) : null };
+  }
+  async function decodePage(p, i, format, { dataToBlob, validateImage, makeThumb }) {
+    if (!p || typeof p !== "object") {
+      throw new Error("Hoja inválida en el respaldo.");
+    }
+    const isV3 = format === FORMAT;
+    const front = dataToBlob(p.front);
+    const back = p.back ? dataToBlob(p.back) : null;
+    const frontInfo = decodeDerivedSide(isV3, p.frontDerived, p.frontCrop, dataToBlob);
+    const backInfo = decodeDerivedSide(isV3, p.backDerived, p.backCrop, dataToBlob);
+    [front, back, frontInfo.derived, backInfo.derived].filter(Boolean).forEach(image => validateImage(image));
+    const thumb = await makeThumb(frontInfo.derived || front);
     return {
-      id:boundedText(item.id,200),schemaVersion:3,
-      kind:kinds.includes(item.kind)?item.kind:"letter",title:boundedText(item.title,120),
-      date:boundedText(item.date,10),from:boundedText(item.from),
-      to:boundedText(item.to),note:boundedText(item.note,4000),
-      tags:Array.isArray(item.tags)?item.tags.slice(0,15).map(x=>boundedText(x,60)):[],
-      favorite:!!item.favorite,deletedAt:format===FORMAT?deletedAtOrNull(item.deletedAt):null,
-      createdAt:item.createdAt||now,updatedAt:now,
-      pages,front:pages[0].front,back:pages[0].back,thumb:pages[0].thumb
+      id: boundedText(p.id || "p-" + i, 120),
+      caption: boundedText(p.caption, 200),
+      front,
+      back,
+      frontDerived: frontInfo.derived,
+      backDerived: backInfo.derived,
+      frontCrop: frontInfo.crop,
+      backCrop: backInfo.crop,
+      frontSha256: null,
+      backSha256: null,
+      frontDerivedSha256: null,
+      backDerivedSha256: null,
+      thumb
     };
+  }
+  function buildDecodedRecord(item, format, pages) {
+    const kinds = ["letter", "postcard", "envelope", "photo", "other"];
+    const now = new Date().toISOString();
+    return {
+      id: boundedText(item.id, 200),
+      schemaVersion: 3,
+      kind: kinds.includes(item.kind) ? item.kind : "letter",
+      title: boundedText(item.title, 120),
+      date: boundedText(item.date, 10),
+      from: boundedText(item.from),
+      to: boundedText(item.to),
+      note: boundedText(item.note, 4000),
+      tags: Array.isArray(item.tags) ? item.tags.slice(0, 15).map(x => boundedText(x, 60)) : [],
+      favorite: !!item.favorite,
+      deletedAt: format === FORMAT ? deletedAtOrNull(item.deletedAt) : null,
+      createdAt: item.createdAt || now,
+      updatedAt: now,
+      pages,
+      front: pages[0].front,
+      back: pages[0].back,
+      thumb: pages[0].thumb
+    };
+  }
+  async function decode(item, format, dataToBlob, validateImage, makeThumb) {
+    if (!item || typeof item !== "object" || !item.id || !item.title) {
+      throw new Error("El respaldo contiene un recuerdo inválido.");
+    }
+    if (!["nuestro-archivo-v1", "nuestro-archivo-v2", FORMAT].includes(format)) {
+      throw new Error("Versión de respaldo no compatible.");
+    }
+    const sourcePages = format === "nuestro-archivo-v1"
+      ? [{ id: "legacy", front: item.front, back: item.back }]
+      : item.pages;
+    if (!Array.isArray(sourcePages) || sourcePages.length === 0 || sourcePages.length > 25) {
+      throw new Error("Cantidad de hojas inválida.");
+    }
+    const pages = [];
+    const tools = { dataToBlob, validateImage, makeThumb };
+    for (const [i, p] of sourcePages.entries()) {
+      pages.push(await decodePage(p, i, format, tools));
+    }
+    return buildDecodedRecord(item, format, pages);
   }
   function validateBackup(json) {
     if (!json || typeof json !== "object") throw new Error("Respaldo JSON inválido.");

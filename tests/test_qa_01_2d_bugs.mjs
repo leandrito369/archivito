@@ -157,12 +157,13 @@ test("QA-01.2D (S9383): visor-3d-data maneja refresh() y #toggle-2d sin rechazos
   const revoked = [];
 
   const frontBlob = new Blob([new Uint8Array([1, 2, 3])], { type: "image/png" });
+  const frontDerivedBlob = new Blob([new Uint8Array([7, 8, 9])], { type: "image/png" });
   const secondBlob = new Blob([new Uint8Array([4, 5, 6])], { type: "image/png" });
   const fakeRecord = {
     id: "rec-3d",
     title: "Carta 3D unitaria",
     pages: [
-      { id: "p-0", front: frontBlob, back: null, frontDerived: null, backDerived: null },
+      { id: "p-0", front: frontBlob, back: null, frontDerived: frontDerivedBlob, backDerived: null },
       { id: "p-1", front: secondBlob, back: null, frontDerived: null, backDerived: null }
     ]
   };

@@ -13,12 +13,19 @@ const keyStatus=$("key-status"), keyCode=$("key-code");
 function clearKeyPanel(){
  keyEpoch++;gate?.clear();$("key-panel").hidden=true;keyCode.value="";keyCode.type="password";$("key-show").checked=false;$("key-fingerprint").textContent="";keyStatus.textContent="";
 }
+function keyStatusMessage(access){
+ if(access.fingerprint!==null){return "Clave registrada. Introducí el código privado.";}
+ const detail=access.role==="owner"
+  ?"Generá un código de prueba para preparar su huella."
+  :"El propietario debe completar la configuración.";
+ return "Clave sin registrar. "+detail;
+}
 function showKeyPanel(access){
  $("key-panel").hidden=false;
  $("key-generate").hidden=access.role!=="owner"||access.fingerprint!==null;
  $("key-unlock").hidden=access.fingerprint===null;
  keyCode.disabled=access.fingerprint===null&&access.role!=="owner";
- keyStatus.textContent=access.fingerprint===null?"Clave sin registrar. "+(access.role==="owner"?"Generá un código de prueba para preparar su huella.":"El propietario debe completar la configuración."):"Clave registrada. Introducí el código privado.";
+ keyStatus.textContent=keyStatusMessage(access);
  $("key-fingerprint").textContent=access.fingerprint?"Huella registrada: "+access.fingerprint:"";
 }
 async function keyAction(action){

@@ -9,7 +9,10 @@ let item=null,pages=[],index=0,side="front",derived=true,flat=true,viewer=null,t
 let urls=[],sequence=0,closed=false;
 function report(message,error=false){$("#status").textContent=message;$("#status").classList.toggle("error",error);}
 function clearUrls(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[];}
-function chosen(p,face){return derived&&p[face+"Derived"] instanceof Blob?p[face+"Derived"]:p[face] instanceof Blob?p[face]:null;}
+function chosen(p,face){
+ if(derived&&p[face+"Derived"] instanceof Blob){return p[face+"Derived"];}
+ return p[face] instanceof Blob?p[face]:null;
+}
 function update(){
  if(!item)return;
  const p=pages[index];
