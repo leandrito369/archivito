@@ -1,9 +1,9 @@
 # Matriz de deuda técnica y dependencias — Revisión 02 (`QA-01.1F` / `QA-01.1R`)
 
 - **Plan rector vigente:** [PLAN_RECTOR_QA_01.md](./PLAN_RECTOR_QA_01.md) (Revisión 02)
-- **Estado vigente verificado (`main`):** `c5fa27019d0b80f69f1fcf9d0719be7151bd6cac` (análisis `3375bdc5-3522-4ba1-a5a9-48893f2bedb2`, tras integrar PR #71 y PR #72 `QA-01.2B`)
+- **Estado vigente verificado (`main`):** `27e45e8259bf0dce1b002d4ac2eb8efbe888d7e6` (análisis `a76a5a7f-8eb7-4297-9e67-eec7206804af`, tras cerrar **`QA-01.2` completo** en PR #70, #72, #73 y #74)
 - **Inventario histórico preservado (`216` incidencias):** [INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv](./INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv)
-- **Inventario activo reconciliado (`265` filas: `4` corregidas + `261` abiertas):** [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv)
+- **Inventario activo reconciliado (`265` filas: `16` corregidas + `249` abiertas):** [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv)
 - **Informe de recalibración:** [QA_01_1R_RECALIBRACION_SONARJS.md](./QA_01_1R_RECALIBRACION_SONARJS.md)
 
 ---
@@ -19,19 +19,20 @@
 | **Reconciliación inventario** | P0 | Fusión de `QA-01.1R` en `main` | Ninguno | `qa/01-1r-reconciliacion-main` | **Cerrado** (PR #71 → `2c5dfc4`) |
 | **`QA-01.5A`** (caracterización) | P0 transversal | Reconciliación inventario | Previo/junto a cada lote correctivo | Integrado en cada lote o previo | **Activo** |
 | **`QA-01.2B`** (`S2245`) | P0 | Reconciliación + `QA-01.5A` | Disjunto de `01.2C`/`01.2D` | `qa/01-2b-crypto-id-digitalizar` | **Cerrado** (PR #72 → `c5fa270`; `0` vulns, `Security A`) |
-| **`QA-01.2C` / `01.2D`** | P0 | `QA-01.2B` + `QA-01.5A` | Entre sí (0 archivos en común); integración secuencial en `main` | `qa/01-2c-css-a11y-index`, `qa/01-2d-bugs-recalibrados` | **PR #73 y PR #74 en revisión** (CI/SonarCloud 4/4 verdes) |
-| **`QA-01.3A`–`01.3D`** | P1 | `QA-01.2` + `QA-01.5A` | `QA-01.4` solo en archivos disjuntos | `qa/01-3a-*` .. `qa/01-3d-*` | Pendiente |
+| **`QA-01.2C`** (`index.html`) | P0 | `QA-01.2B` + `QA-01.5A` | Disjunto de `01.2D` | `qa/01-2c-css-a11y-index` | **Cerrado** (PR #73 → `8bb1e6e`; `-9` bugs) |
+| **`QA-01.2D`** (recalibrados) | P0 | `QA-01.2C` + `QA-01.5A` | Integración secuencial | `qa/01-2d-bugs-recalibrados` | **Cerrado** (PR #74 → `27e45e8`; **`0` bugs, `A/A/A` global**) |
+| **`QA-01.3A`–`01.3D`** | P1 | `QA-01.2` + `QA-01.5A` | `QA-01.4` solo en archivos disjuntos | `qa/01-3a-*` .. `qa/01-3d-*` | **Siguiente corte activo (`QA-01.3A`)** |
 | **`QA-01.4A`–`01.4E`** | P1/P2 | `QA-01.2` + `QA-01.5A` | `QA-01.3` solo en archivos disjuntos | `qa/01-4a-*` .. `qa/01-4d-*` | Pendiente |
 | **`QA-01.5B`** | P1 | `QA-01.3` y `QA-01.4` | Ninguno | `qa/01-5b-coverage` | Pendiente |
 | **`QA-01.6`** | P0 cierre | `QA-01.5B` | Ninguno | `qa/01-6-certification` | Pendiente |
 
 ---
 
-## 2. Resumen de asignación vigente post-`QA-01.2B` (`main` `c5fa270`)
+## 2. Resumen de asignación vigente tras cierre completo de `QA-01.2` (`main` `27e45e8`)
 
-| Corte | Prioridad | Incidencias abiertas (`261`) | Cerradas verificadas (`4`) | Esfuerzo abierto (`1.433 min`) | Notas Revisión 02 |
+| Corte | Prioridad | Incidencias abiertas (`249`) | Cerradas verificadas (`16`) | Esfuerzo abierto (`1.405 min`) | Notas Revisión 02 |
 | --- | --- | ---: | ---: | ---: | --- |
-| **`QA-01.2`** (`01.2A`–`01.2D`) | P0 — Crítico | **12** (`0` vulns + `9` bugs `01.2C` + `3` bugs `01.2D`) | **4** (`01.2A` PR #70 + `01.2B` PR #72) | `28 min` | **`0` vulnerabilidades (`Security A`)**; PR #73 (`01.2C`) y PR #74 (`01.2D`) listos para revisión e integración secuencial |
+| **`QA-01.2`** (`01.2A`–`01.2D`) | P0 — Crítico | **`0`** (`0` vulns + `0` bugs) | **`16`** (`01.2A` #70, `01.2B` #72, `01.2C` #73, `01.2D` #74) | **`0 min`** | **CERRADO 100 % en `main` (`27e45e8`): `0` vulns, `0` bugs, `0` hotspots, `A/A/A` global** |
 | **`QA-01.3`** (`01.3A`–`01.3D`) | P1 — Alto | **25** (`19` `S3776` + `5` `S3358` + `1` `S1788`) | `0` | `319 min` | `+6` smells recalibrados (`archive-v3`, `backup-plan`, `image-mobile`, `perspective`, `visor-3d-data`) |
 | **`QA-01.4`** (`01.4A`–`01.4E`) | P1/P2 | **224** (`214` accionables + `10` restringidas MD5 `E.5.6`) | `0` | `1.086 min` | `+40` smells recalibrados (`+13` `S9382` en `01.4B` + `+27` en `01.4A`) |
 | **`QA-01.5A` / `QA-01.5B`** | P0 / P1 | _Transversal + cobertura final_ | — | — | `01.5A` protege contratos antes de refactorizar; `01.5B` sube cobertura global real `70,3 % → >= 80 %` |

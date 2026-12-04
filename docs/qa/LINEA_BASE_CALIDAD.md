@@ -4,7 +4,7 @@
 - **Infraestructura de medición (`QA-01.0`):** **Cerrada y certificada** (análisis basado en CI con `SONAR_TOKEN`, `sonar-project.properties` y cobertura JS LCOV nativa en `.github/workflows/sonarcloud.yml`; `sonar.autoscan.enabled = false`).
 - **Línea base pre-recalibración preservada (`main`):** `90ec57b89ae2aaf17ecf49dac8fb1d0540300847` (código `0.4B`, análisis `1599a6bc-97af-42db-8d55-8c7923ee9cd3`) y `2a7009e7cdb439c787dad1896b5a271dafc53c2a` (PR #68 documental, análisis `da366be1-4b10-445c-ad7c-e987515263a8`, métricas idénticas).
 - **Línea base definitiva recalibrada (`main`):** **`4b896a5914f3db914bbf7241b4534ce8a9c29e05`** (tras integrar PR #69 `QA-01.1R` y PR #70 `QA-01.2A`; análisis SonarCloud `e1b4b416-3b83-4385-8718-06f20aae8f8b`).
-- **Estado vigente tras cierre `QA-01.2B` (`main`):** **`c5fa27019d0b80f69f1fcf9d0719be7151bd6cac`** (tras integrar PR #71 y PR #72; análisis SonarCloud **`3375bdc5-3522-4ba1-a5a9-48893f2bedb2`**, `2026-12-04T00:44:04+0000`, workflow `47238221431` ✅): **`261` incidencias abiertas** (**`0` vulnerabilidades — `Security Rating A (1.0)`**, `12` bugs `C`, `249` smells `A`, `0` hotspots; `4` vulns cerradas en `QA-01.2A` + `QA-01.2B`) y cobertura global **`70,8 %`** (`app/local-generation.js` en **`100,0 %`**).
+- **Estado vigente tras cierre completo de `QA-01.2` (`main`):** **`27e45e8259bf0dce1b002d4ac2eb8efbe888d7e6`** (tras integrar PR #73 `QA-01.2C` → `8bb1e6e` y PR #74 `QA-01.2D` → `27e45e8`; análisis SonarCloud **`a76a5a7f-8eb7-4297-9e67-eec7206804af`**, `2026-12-04T14:27:54+0000`, workflow `47354125512` ✅): **`249` incidencias abiertas** (**`0` vulnerabilidades — `A`**, **`0` bugs — `A`**, `249` code smells — `A`, **`0` hotspots**; **`16/16` hallazgos P0 de `QA-01.2` cerrados**) y cobertura global **`73,6 %`** (`70,9 %` líneas, `79,9 %` ramas).
 
 > **Alcance del cierre de `QA-01.0` y `QA-01.1R`:** `QA-01.0` certifica la infraestructura de medición y `QA-01.1R` elimina el punto ciego de los 11 módulos `app/*.js`. Las 49 incidencias adicionales y el descenso de cobertura global (`78,5 % → 70,3 %`) corresponden a deuda y líneas ejecutables preexistentes recién medidas, **no a regresiones funcionales**. La reducción real verificada en `QA-01.2A` (PR #70) es de **`-3` vulnerabilidades** (`S8541`, `S8543`, `S8544`).
 
@@ -36,17 +36,19 @@
 | **Archivos indexados (`FIL` / `UTS`)** | **100 `FIL`** / **0 `UTS`** | **59 `FIL`** / **45 `UTS`** | **60 `FIL`** / **47 `UTS`** | **60 `FIL`** / **47 `UTS`** |
 | **Módulos JS analizados / omitidos sin UDG** | — | `46` / `11` omitidos | `46` / `11` omitidos | **`57` / `0` omitidos** _(verificado en `main` `4b896a5`)_ |
 
-### 1.1 Hito verificado post-`QA-01.2B` en `main` (`c5fa270`, análisis `3375bdc5-3522-4ba1-a5a9-48893f2bedb2`)
+### 1.1 Evolución verificada durante `QA-01.2` en `main` (`4b896a5` → `c5fa270` → `8bb1e6e` → `27e45e8`)
 
-| Indicador | Recalibrada (`4b896a5`) | Post-`QA-01.2B` (`c5fa270`, PR #72) | Delta |
-| --- | ---: | ---: | --- |
-| Incidencias abiertas | `262` | **`261`** | `-1` (`AaIEtAyrOxTf-myh2C6y` cerrada) |
-| Vulnerabilidades / Security Rating | `1` (`C / 3.0`) | **`0` (`A / 1.0`)** | **Todas las vulnerabilidades cerradas (`-10 min`)** |
-| Bugs / Reliability Rating | `12` (`C / 3.0`) | `12` (`C / 3.0`) | Pendientes en PR #73 (`01.2C`) y PR #74 (`01.2D`) |
-| Code Smells / Hotspots | `249` / `0` | `249` / `0` | Sin cambios |
-| Esfuerzo total abierto | `1.443 min` | **`1.433 min`** (`23h 53m`) | `-10 min` |
-| Cobertura global / líneas / ramas | `70,3 %` / `66,6 %` / `79,5 %` | **`70,8 %` / `67,1 %` (`2.521/3.759`) / `79,8 %`** | `+0,5 %` (`app/local-generation.js`: `0 % → 100 %`) |
-| Quality Gate New Code | `OK` (`87,9 %`) | **`OK` (`88,2 %` · `0,0 %` dup.)** | `A/A/A` en New Code |
+| Indicador | Recalibrada (`4b896a5` · `01.2A`) | Post-`QA-01.2B` (`c5fa270` · PR #72) | Post-`QA-01.2C` (`8bb1e6e` · PR #73) | Cierre `QA-01.2D` (`27e45e8` · PR #74) |
+| --- | ---: | ---: | ---: | ---: |
+| Análisis SonarCloud ID | `e1b4b416-...` | `3375bdc5-...` | `a616b7e4-...` | **`a76a5a7f-8eb7-4297-9e67-eec7206804af`** |
+| Incidencias abiertas | `262` | `261` (`-1`) | `252` (`-9`) | **`249`** (`-3` · total **`-16`** en `QA-01.2`) |
+| Vulnerabilidades (`security_rating`) | `1` (`C / 3.0`) | **`0` (`A / 1.0`)** | **`0` (`A / 1.0`)** | **`0` (`A / 1.0`)** |
+| Bugs (`reliability_rating`) | `12` (`C / 3.0`) | `12` (`C / 3.0`) | `3` (`C / 3.0`) | **`0` (`A / 1.0`)** |
+| Code Smells (`sqale_rating`) / Hotspots | `249` (`A`) / `0` | `249` (`A`) / `0` | `249` (`A`) / `0` | **`249` (`A`) / `0`** |
+| Esfuerzo total abierto | `1.443 min` | `1.433 min` | `1.420 min` | **`1.405 min`** (`23h 25m` · `-218 min` en `QA-01.2`) |
+| Cobertura global (`coverage`) | `70,3 %` | `70,8 %` | `70,8 %` | **`73,6 %`** (`+3,3 %` desde `4b896a5`) |
+| Cobertura líneas / ramas | `66,6 %` / `79,5 %` | `67,1 %` / `79,8 %` | `67,1 %` / `79,8 %` | **`70,9 %` (`2.678/3.778`) / `79,9 %`** |
+| Quality Gate New Code | `OK` (`87,9 %`) | `OK` (`88,2 %`) | `OK` (`88,2 %`) | **`OK` (`88,7 %` · `0,0 %` dup.)** |
 
 ---
 
