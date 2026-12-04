@@ -16,9 +16,8 @@
 
 ## 2. Descomposición aplicada
 
-- **`supabase/functions/archivito-sync-incremental/index.ts`:**
-  - Extrae `readRequestPayload(req, action, p)` para la validación de `Content-Type` y lectura acotada de `block` o JSON.
-  - Extrae `buildResponse(action, result)` para la emisión de respuesta binaria (`download`, usando `new Error("download bytes")`) o JSON (`200`), reduciendo la complejidad cognitiva del handler `Deno.serve` muy por debajo de `15` sin agregar módulos externos ni rebajar tipado estricto TypeScript.
+- **`server/sync-incremental-fenced-service.mjs`:** incorpora los auxiliares puros Web-standard (`readBoundedBody`, `readEdgePayload` y `buildEdgeResponse`, con `TypeError` en `download` y cancelación segura en `finally`), ya incluidos en la tupla `MODULES` del empaquetado local de Supabase y cubiertos con pruebas unitarias reales en Node (`tests/test_sync_incremental_remote.mjs`).
+- **`supabase/functions/archivito-sync-incremental/index.ts`:** delega la lectura acotada de payload y la construcción de respuesta a `readEdgePayload` y `buildEdgeResponse`, reduciendo la complejidad cognitiva del handler `Deno.serve` muy por debajo de `15` (`17 → <= 10`) y eliminando además deuda incidental (`S2681`, `S7723`, `S9382` en la lectura previa de cuerpo) sin alterar la línea de importación ni los contratos HTTP/CORS/ACL/fencing.
 
 ## 3. Regresión obligatoria
 
@@ -28,3 +27,4 @@
 ## 4. Trazabilidad y criterio de cierre
 
 La incidencia `AaIdw_HT5iZkjHIzptMc` se marcará como `Corregida` en `INVENTARIO_SONARCLOUD.csv` únicamente tras verificar su cierre en `main` post-fusión, completando el **100 % de `QA-01.3` (`25/25`)**.
+

@@ -66,7 +66,7 @@ test("lease loss prevents the next HTTP request and rejects stale response",asyn
  assert.equal(l.objects.size,2);
 });
 
-import {handleFencedIncremental,parseFence,verifiedSession} from "../server/sync-incremental-fenced-service.mjs";
+import {handleFencedIncremental,parseFence,verifiedSession,readBoundedBody,readEdgePayload,buildEdgeResponse} from "../server/sync-incremental-fenced-service.mjs";
 test("fenced client and service: exact acquisition recovery, no legacy and guarded Storage",async()=>{
  const l=await lab(),sessionId=randomUUID(),jwt="e30."+Buffer.from(JSON.stringify({sub:l.scope.userId,role:"authenticated",session_id:sessionId})).toString("base64url")+".synthetic";
  const objects=new Map(),calls=[],actions=[];let gen=0,fenceToken=null,committed=false,verified=false,lost=true,allow=true,revokeOnDownload=false;
@@ -154,4 +154,46 @@ test("QA-01.5A: reject bad staging list, bad binary content-type/length and acce
   return new Response(new Uint8Array(10),{headers:{"content-type":"text/plain"}});
  });
  await assert.rejects(badType.readAsset({...l.c,keyId:l.key.keyId},l.d.header.refs[0]));
+});
+test("QA-01.5A (QA-01.3D): readBoundedBody, readEdgePayload y buildEdgeResponse validan límites, tipos y respuestas",async()=>{
+ const cors={"Access-Control-Allow-Origin":"http://localhost:8000","Cache-Control":"no-store"};
+ // readBoundedBody: cuerpo ausente y exceso de límite
+ await assert.rejects(readBoundedBody(new Request("http://localhost:8000/",{method:"GET"}),10),/body/);
+ await assert.rejects(readBoundedBody(new Request("http://localhost:8000/",{method:"POST",body:new Uint8Array(20)}),10),/size/);
+ const exact=await readBoundedBody(new Request("http://localhost:8000/",{method:"POST",body:new Uint8Array([1,2,3,4])}),4);
+ assert.deepEqual(exact,new Uint8Array([1,2,3,4]));
+
+ // readEdgePayload: block válido y 415 si content-type incorrecto
+ const params=new URLSearchParams({archiveId:"a1",operationId:"op1",path:"p/0"});
+ const badBlock=await readEdgePayload(new Request("http://localhost:8000/",{method:"POST",headers:{"content-type":"application/json"},body:"{}"}),"block",params,cors);
+ assert.ok(badBlock instanceof Response);
+ assert.equal(badBlock.status,415);
+ assert.deepEqual(await badBlock.json(),{error:"rejected"});
+
+ const okBlock=await readEdgePayload(new Request("http://localhost:8000/",{method:"POST",headers:{"content-type":"application/octet-stream"},body:new Uint8Array([9,8,7])}),"block",params,cors);
+ assert.equal(okBlock.body,null);
+ assert.equal(okBlock.block.archiveId,"a1");
+ assert.equal(okBlock.block.path,"p/0");
+ assert.deepEqual(okBlock.block.bytes,new Uint8Array([9,8,7]));
+
+ // readEdgePayload: JSON válido y 415 si content-type incorrecto
+ const badJson=await readEdgePayload(new Request("http://localhost:8000/",{method:"POST",headers:{"content-type":"text/plain"},body:"x"}),"manifest",params,cors);
+ assert.ok(badJson instanceof Response);
+ assert.equal(badJson.status,415);
+
+ const okJson=await readEdgePayload(new Request("http://localhost:8000/",{method:"POST",headers:{"content-type":"application/json; charset=utf-8"},body:JSON.stringify({ok:true})}),"manifest",params,cors);
+ assert.deepEqual(okJson.body,{ok:true});
+ assert.equal(okJson.block,undefined);
+
+ // buildEdgeResponse: descarga binaria, TypeError si no es Uint8Array y respuesta JSON 200
+ assert.throws(()=>buildEdgeResponse("download",{bad:true},cors),TypeError);
+ const binRes=buildEdgeResponse("download",new Uint8Array([4,5,6]),cors);
+ assert.equal(binRes.status,200);
+ assert.equal(binRes.headers.get("content-type"),"application/octet-stream");
+ assert.deepEqual(new Uint8Array(await binRes.arrayBuffer()),new Uint8Array([4,5,6]));
+
+ const jsonRes=buildEdgeResponse("manifest",{state:"ok"},cors);
+ assert.equal(jsonRes.status,200);
+ assert.equal(jsonRes.headers.get("content-type"),"application/json");
+ assert.deepEqual(await jsonRes.json(),{state:"ok"});
 });
