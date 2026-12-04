@@ -30,6 +30,11 @@
 - Ampliadas `tests/test_sync_incremental_retention.mjs` (inmutabilidad, historial no contiguo con revisión 1, `deletionAuthorized: false`, timestamps futuros, duplicados e intents inválidos) y `tests/test_sync_v3_contract.mjs` (herramientas/miniaturas inválidas, esquema/crop/MIME inválidos antes de cifrar).
 - Suites verificadas: `npm run test:coverage` (todas las suites JS incluidas `test_sync_incremental*`, `test_sync_retention_approval`, `test_sync_v3_contract`), `npm run build:pages`, `npm run test:pages`.
 
-## 4. Trazabilidad y criterio de cierre
+## 4. Trazabilidad y cierre verificado en `main`
 
-Las 5 incidencias se marcarán como `Corregida` en `INVENTARIO_SONARCLOUD.csv` únicamente tras verificar su cierre en `main` post-fusión conforme al protocolo de 13 pasos.
+- **PR / integración:** PR #77 fusionado en `main` (`2295f2e4d71084672340c0421dd9fc941177c149`).
+- **CI `main`:** `Cloudflare Pages` (`18s`), `SonarCloud` (`1m21s`) y `Navegador local` (`1m57s`) — **3/3 PASS** (en PR #77 también **8/8 PASS** incluyendo Deno, Supabase local, E4 lifecycle y E5 promotion rollback).
+- **SonarCloud `main` (análisis `bd3c8506-d1a8-4d82-8730-74005adaa9cf`, `2026-12-04T14:58:26+0000`):**
+  - Las **`5` incidencias objetivo de `QA-01.3A`** (`AaIdw_DW5iZkjHIzptLC`, `AaIdw_DW5iZkjHIzptLA`, `AaIdw_DW5iZkjHIzptLB`, `AaIdw_Cl5iZkjHIzptKR`, `AaIdw_Cl5iZkjHIzptKX`) quedaron **verificadas cerradas** (`Corregida` en `INVENTARIO_SONARCLOUD.csv`).
+  - Adicionalmente se resolvieron de manera limpia `5` incidencias incidentales de estilo (`QA-01.4A`: `AaIdw_Cl5iZkjHIzptKS`, `KT`, `AaIdw_DW5iZkjHIzptK-`, `K9`, `K_`) y se consolidó `1` `S9382` (`AaIdw_Cl5iZkjHIzptKZ`) al extraer `openAssetSide`, manteniendo las `3` `S9382` restantes de `sync-v3-contract.mjs` re-rastreadas (`AaJBkPvRYfDl3xC0NmPT/PU/PV`, líneas `159/166/167`) como `Pendiente` para evaluación caso por caso en `QA-01.4B`.
+  - **Delta global en `main`:** `code_smells`: `249 → 238` (`-11`), `sqale_index`: `1.405 → 1.287 min` (`-118 min`), cobertura global: `73,6 % → 74,8 %` (`72,3 %` líneas / `80,7 %` ramas; New Code `91,3 %`), duplicación: `2,1 % → 2,0 %`, manteniendo **`0` vulnerabilidades / `0` bugs / `0` hotspots / `A/A/A`**.
