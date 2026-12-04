@@ -38,7 +38,12 @@
 - Ampliadas [test_sync_incremental.mjs](../../tests/test_sync_incremental.mjs), [test_sync_incremental_remote.mjs](../../tests/test_sync_incremental_remote.mjs) y [test_sync_incremental_transport.mjs](../../tests/test_sync_incremental_transport.mjs) con casos negativos de caracterización.
 - Suites obligatorias: `npm run test:coverage`, `npm run build:pages`, `npm run test:pages`, `browser-smoke.yml` (incluyendo `tests/test_sync_incremental_local.py` en Chromium real), `incremental-closed-runtime.yml`, `incremental-supabase-local.yml`, `incremental-supabase-lifecycle.yml` e `incremental-supabase-promotion.yml`.
 
-## 4. Trazabilidad y criterio de cierre
+## 4. Trazabilidad y cierre verificado en `main`
 
-Las `11` incidencias objetivo de `QA-01.3B` se marcarán como `Corregida` en `INVENTARIO_SONARCLOUD.csv` únicamente tras verificar su cierre en `main` post-fusión conforme al protocolo de 13 pasos.
+- **PR / integración:** PR #78 fusionado en `main` (`9845d09ef893acf8eda4341841a847e6389bb36e`).
+- **CI `main`:** `Cloudflare Pages` (`17s`), `SonarCloud` (`1m18s`) y `Navegador local` (`1m54s`) — **3/3 PASS** (en PR #78 también **8/8 PASS** incluyendo Deno, Supabase local, E4 lifecycle y E5 promotion rollback).
+- **SonarCloud `main` (análisis `61ff2c75-6fc8-4b5b-939f-4adcc7c59a47`, `2026-12-04T15:28:30+0000`):**
+  - Las **`11` incidencias objetivo de `QA-01.3B`** (`10` `S3776` + `1` `S3358`, `148 min`) quedaron **verificadas cerradas** (`Corregida` en `INVENTARIO_SONARCLOUD.csv`).
+  - Adicionalmente se resolvieron `21` incidencias incidentales de estilo (`QA-01.4A`: `S2681`, `S7723`, `S6582`) y se consolidaron `4` `S9382` (`QA-01.4B`) al agrupar operaciones en `sealOrReuseAsset` y `decryptIncrementalSide`, manteniendo las `8` `S9382` restantes re-rastreadas como `Pendiente` para `QA-01.4B`.
+  - **Delta global en `main`:** `code_smells`: `238 → 202` (`-36`), `sqale_index`: `1.287 → 1.014 min` (`-273 min`), **cobertura global: `74,8 % → 80,0 %`** (`78,7 %` líneas `3.576/4.541` / `82,7 %` ramas; New Code `92,6 %` — alcanzando el umbral `>= 80 %` del Plan Rector), duplicación: `2,0 % → 1,9 %`, manteniendo **`0` vulnerabilidades / `0` bugs / `0` hotspots / `A/A/A`**.
 

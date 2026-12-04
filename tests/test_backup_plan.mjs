@@ -132,3 +132,40 @@ test("assessStorage evalúa cuota, persistencia, antigüedad de respaldo y tama�
   assert.equal(plan.formatBytes(1536), "1.5 KB");
   assert.equal(plan.formatBytes(2 * 1024 * 1024), "2.0 MB");
 });
+
+test("QA-01.5A: assessStorage sin cuota, cuota ajustada (>85 %), uso >=80 %/>=90 %, sin respaldo y resolveImportPlan sin makeId", () => {
+  const now = Date.parse("2026-12-04T12:00:00Z");
+
+  const noQuota = plan.assessStorage({ persisted: true, lastExportAt: null, now });
+  assert.equal(noQuota.hasQuota, false);
+  assert.equal(noQuota.availableBytes, null);
+  assert.equal(noQuota.backupStale, true);
+  assert.equal(noQuota.level, "warning");
+
+  const tight = plan.assessStorage({
+    usage: 82 * 1024 * 1024,
+    quota: 100 * 1024 * 1024,
+    persisted: true,
+    lastExportAt: "2026-12-03T00:00:00Z",
+    now,
+    incomingBytes: 16 * 1024 * 1024
+  });
+  assert.equal(tight.quotaTight, true);
+  assert.equal(tight.quotaExceeds, false);
+  assert.equal(tight.level, "warning");
+  assert.match(tight.quotaWarning, /15 %/);
+
+  const almostFull = plan.assessStorage({
+    usage: 95 * 1024 * 1024,
+    quota: 100 * 1024 * 1024,
+    persisted: true,
+    lastExportAt: "2026-12-03T00:00:00Z",
+    now
+  });
+  assert.equal(almostFull.level, "critical");
+  assert.ok(almostFull.warnings.some(w => w.includes("casi lleno")));
+
+  const classified = plan.classifyImport([makeRecord("c-1", "Local")], [makeRecord("c-1", "Backup")]);
+  assert.throws(() => plan.resolveImportPlan(classified, "duplicate"), TypeError);
+  assert.throws(() => plan.resolveImportPlan(null, "skip"), /Clasificación/);
+});

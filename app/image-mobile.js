@@ -161,22 +161,56 @@
     return 1;
   }
 
+  function isStandaloneMarker(marker) {
+    return marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8);
+  }
+
+  function readNextJpegMarker(bytes, offset) {
+    let pos = offset;
+    while (pos < bytes.length && bytes[pos] === 0xff) {
+      pos += 1;
+    }
+    if (pos >= bytes.length) {
+      return null;
+    }
+    const marker = bytes[pos++];
+    if (marker === 0xd9 || marker === 0xda) {
+      return null; // EOI o SOS: fin de cabeceras.
+    }
+    return { marker, nextOffset: pos };
+  }
+
+  function isExifApp1(bytes, marker, offset, segmentEnd) {
+    return (
+      marker === 0xe1 &&
+      offset + 8 <= segmentEnd &&
+      asciiAt(bytes, offset + 2, 4) === "Exif" &&
+      bytes[offset + 6] === 0x00 &&
+      bytes[offset + 7] === 0x00
+    );
+  }
+
   function readExifOrientation(rawBytes) {
     const bytes = toBytes(rawBytes);
-    if (bytes.length < 12 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return 1;
+    if (bytes.length < 12 || bytes[0] !== 0xff || bytes[1] !== 0xd8) {
+      return 1;
+    }
     let offset = 2;
     while (offset + 1 < bytes.length) {
-      while (offset < bytes.length && bytes[offset] === 0xff) offset += 1;
-      if (offset >= bytes.length) break;
-      const marker = bytes[offset++];
-      if (marker === 0xd9 || marker === 0xda) break; // EOI o SOS: fin de cabeceras.
-      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) continue; // Sin longitud.
+      const step = readNextJpegMarker(bytes, offset);
+      if (!step) {
+        break;
+      }
+      offset = step.nextOffset;
+      if (isStandaloneMarker(step.marker)) {
+        continue; // Sin longitud.
+      }
       const length = uint16(bytes, offset, false);
-      if (length < 2) break;
+      if (length < 2) {
+        break;
+      }
       const segmentEnd = Math.min(bytes.length, offset + length);
-      if (marker === 0xe1 && offset + 8 <= segmentEnd &&
-          asciiAt(bytes, offset + 2, 4) === "Exif" &&
-          bytes[offset + 6] === 0x00 && bytes[offset + 7] === 0x00) {
+      if (isExifApp1(bytes, step.marker, offset, segmentEnd)) {
         return readTiffOrientation(bytes, offset + 8, segmentEnd);
       }
       offset += length;

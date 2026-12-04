@@ -111,6 +111,13 @@ test("readExifOrientation lee orientaciones 1..8 en big-endian, little-endian y 
   assert.equal(img.readExifOrientation(new Uint8Array([0xff, 0xd8, 0xff, 0xd9])), 1);
   assert.equal(img.readExifOrientation(new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x04, 0x45, 0x78])), 1);
   assert.equal(img.readExifOrientation(new Uint8Array([0x89, 0x50, 0x4e, 0x47])), 1);
+
+  // QA-01.5A: marcadores sin longitud (RST0 0xD0 / TEM 0x01), SOS (0xDA), longitud < 2 y EOF tras 0xFF.
+  const withStandalone = makeExifJpeg(3, false, [0xff, 0x01, 0xff, 0xd0]);
+  assert.equal(img.readExifOrientation(withStandalone), 3);
+  assert.equal(img.readExifOrientation(new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0, 0, 0, 0, 0, 0, 0, 0])), 1);
+  assert.equal(img.readExifOrientation(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x01, 0, 0, 0, 0, 0, 0])), 1);
+  assert.equal(img.readExifOrientation(new Uint8Array([0xff, 0xd8, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff])), 1);
 });
 
 test("orientationMatrix y orientedDimensions mapean exactamente las 8 orientaciones EXIF", () => {
