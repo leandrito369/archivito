@@ -4,13 +4,23 @@ import {sha256Hex} from "./shared-crypto.mjs";
 const DB="archivito-incremental-cert-v1",LIMIT=64*1024*1024,LEASE=30000;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,HEX=/^[0-9a-f]{64}$/;
 const uuid=x=>typeof x==="string"&&UUID.test(x),hex=x=>typeof x==="string"&&HEX.test(x);
-const fail=()=>{throw Error("Estado de certificación inválido o concurrente.");};
+const fail=()=>{throw new Error("Estado de certificación inválido o concurrente.");};
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
 async function open(){
  return new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{for(const n of ["jobs","heads","cache"])r.result.createObjectStore(n,{keyPath:"id"});};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);r.onblocked=()=>no(Error("Base bloqueada."));});
 }
 const same=(a,b)=>a===null||b===null?a===b:a.revision===b.revision&&a.operationId===b.operationId;
-const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort((a,b)=>a.localeCompare(b)).map(k=>[k,canonical(x[k])])):x;
+function canonical(x){
+ if(Array.isArray(x)){return x.map(canonical);}
+ if(x&&typeof x==="object"){
+  return Object.fromEntries(
+   Object.keys(x)
+    .toSorted((a,b)=>a.localeCompare(b))
+    .map(k=>[k,canonical(x[k])]),
+  );
+ }
+ return x;
+}
 const baseOf=w=>w?{revision:w.header.revision,operationId:w.header.operationId}:null;
 export async function openIncrementalLabStore(scope){
  if(!uuid(scope?.userId)||!uuid(scope?.archiveId)||!hex(scope?.keyId))fail();
@@ -100,43 +110,99 @@ async function verifiedChunks(job,assertLease){
  }
  return {chunks,h};
 }
-// Renewal is serialized. A local token is NOT a distributed server fence.
-// Never send a new request knowingly under an expired/replaced lease.
-export async function drainIncrementalLab({store,memoryId,remote,authorize,signal}){
- if(signal?.aborted)return {state:"idle"};
- await authorize();if(signal?.aborted)return {state:"idle"};
- const job=await store.claim(memoryId);if(!job)return {state:"idle"};
- const ctl=new AbortController(),cancel=()=>ctl.abort();
- signal?.addEventListener("abort",cancel,{once:true});if(signal?.aborted)cancel();
- let renewal=Promise.resolve(),lost=false;
+function isValidConflictResult(result,expectedOpId){
+ if(
+  result.operationId!==expectedOpId||
+  !Number.isSafeInteger(result.actualRevision)||
+  result.actualRevision<0
+ ){
+  return false;
+ }
+ if(result.actualRevision===0){return result.actualOperationId===null;}
+ return uuid(result.actualOperationId);
+}
+function assertValidDrainResult(result,h){
+ if(result?.state==="synced"){
+  if(result.operationId!==h.operationId||result.revision!==h.revision||typeof result.replayed!=="boolean"){fail();}
+  return;
+ }
+ if(result?.state==="conflict"){
+  if(!isValidConflictResult(result,h.operationId)){fail();}
+  return;
+ }
+ if(result?.state!=="error"){fail();}
+}
+async function renewLeaseOnce(store,memoryId,token,state,cancel){
+ if(state.lost){return;}
+ try{
+  if(!(await store.renew(memoryId,token))){
+   state.lost=true;
+   cancel();
+  }
+ }catch{
+  state.lost=true;
+  cancel();
+ }
+}
+function createLeaseController(store,memoryId,token,signal){
+ const ctl=new AbortController();
+ const cancel=()=>ctl.abort();
+ signal?.addEventListener("abort",cancel,{once:true});
+ if(signal?.aborted){cancel();}
+ const state={lost:false};
+ let renewal=Promise.resolve();
  function renew(){
-  renewal=renewal.then(async()=>{
-   if(lost)return;
-   try{if(!await store.renew(memoryId,job.token)){lost=true;cancel();}}
-   catch{lost=true;cancel();}
-  });
+  renewal=renewal.then(()=>renewLeaseOnce(store,memoryId,token,state,cancel));
   return renewal;
  }
  async function assertLease(){
-  if(ctl.signal.aborted)fail();
+  if(ctl.signal.aborted){fail();}
   await renew();
-  if(lost||ctl.signal.aborted)fail();
+  if(state.lost||ctl.signal.aborted){fail();}
  }
  const timer=setInterval(()=>{void renew();},LEASE/3);
+ return {
+  signal:ctl.signal,
+  assertLease,
+  isLost:()=>state.lost,
+  async stop(){
+   clearInterval(timer);
+   signal?.removeEventListener("abort",cancel);
+   await renewal;
+  },
+ };
+}
+// Renewal is serialized. A local token is NOT a distributed server fence.
+// Never send a new request knowingly under an expired/replaced lease.
+export async function drainIncrementalLab({store,memoryId,remote,authorize,signal}){
+ if(signal?.aborted){return {state:"idle"};}
+ await authorize();
+ if(signal?.aborted){return {state:"idle"};}
+ const job=await store.claim(memoryId);
+ if(!job){return {state:"idle"};}
+ const lease=createLeaseController(store,memoryId,job.token,signal);
  let result;
  try{
-  await assertLease();
-  const {chunks,h}=await verifiedChunks(job,assertLease);
-  await authorize();await assertLease();
-  result=await remote.publish(job.wire,async p=>{await assertLease();return chunks.get(p)?.slice();},{signal:ctl.signal,assertLease});
-  await authorize();await assertLease();
-  if(result?.state==="synced"){
-   if(result.operationId!==h.operationId||result.revision!==h.revision||typeof result.replayed!=="boolean")fail();
-  }else if(result?.state==="conflict"){
-   if(result.operationId!==h.operationId||!Number.isSafeInteger(result.actualRevision)||result.actualRevision<0||(result.actualRevision===0?result.actualOperationId!==null:!uuid(result.actualOperationId)))fail();
-  }else if(result?.state!=="error")fail();
- }catch{result={state:"error"};}
- finally{clearInterval(timer);signal?.removeEventListener("abort",cancel);await renewal;}
- if(lost)return {state:"stale"};
- return await store.finish(memoryId,job.token,result)?result:{state:"stale"};
+  await lease.assertLease();
+  const {chunks,h}=await verifiedChunks(job,lease.assertLease);
+  await authorize();
+  await lease.assertLease();
+  result=await remote.publish(
+   job.wire,
+   async p=>{
+    await lease.assertLease();
+    return chunks.get(p)?.slice();
+   },
+   {signal:lease.signal,assertLease:lease.assertLease},
+  );
+  await authorize();
+  await lease.assertLease();
+  assertValidDrainResult(result,h);
+ }catch{
+  result={state:"error"};
+ }finally{
+  await lease.stop();
+ }
+ if(lease.isLost()){return {state:"stale"};}
+ return (await store.finish(memoryId,job.token,result))?result:{state:"stale"};
 }

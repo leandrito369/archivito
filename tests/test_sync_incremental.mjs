@@ -68,3 +68,15 @@ test("new asset is mandatory and exact, no extra or cross-memory reference",asyn
  await assert.rejects(validateIncrementalDelta({...two,newAssets:l.one.newAssets},l.one.header));
  await assert.rejects(validateIncrementalDelta(two,{...l.one.header,memoryId:randomUUID()}));
 });
+test("QA-01.5A: reject invalid revision-1 prior, invalid pages/crops and invalid thumb in decode",async()=>{
+ const l=await lab();
+ await assert.rejects(prepareIncremental(l.key,l.c,l.r,l.prior(l.one)));
+ await assert.rejects(prepareIncremental(l.key,l.c,{...l.r,schemaVersion:2}));
+ const badCrop=structuredClone(l.r);badCrop.pages[0].frontDerived=null;
+ await assert.rejects(prepareIncremental(l.key,l.c,badCrop));
+ const dupPage=structuredClone(l.r);dupPage.pages.push({...dupPage.pages[1]});
+ await assert.rejects(prepareIncremental(l.key,l.c,dupPage));
+ await assert.rejects(validateIncrementalDelta(l.one,l.one.header));
+ await assert.rejects(decodeIncremental(l.key,l.expected(l.one),l.one.header,{...l.tools,makeThumb:async()=>new Blob([],{type:"image/png"})}));
+ await assert.rejects(decodeIncremental(l.key,l.expected(l.one),l.one.header,{}));
+});

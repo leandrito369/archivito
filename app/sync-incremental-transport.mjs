@@ -5,7 +5,7 @@ import {sha256Hex,toBase64Url} from "./shared-crypto.mjs";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const uuid=x=>typeof x==="string"&&UUID.test(x);
 const exact=(x,ks)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===ks.length&&ks.every(k=>Object.hasOwn(x,k));
-const fail=()=>{throw Error("Transacción incremental rechazada.");};
+const fail=()=>{throw new Error("Transacción incremental rechazada.");};
 const key=(a,b)=>a+"/"+b;
 const fields=["id","born","size","nonce","cipherSha256"];
 const sameRef=(a,b)=>a&&b&&fields.every(k=>a[k]===b[k]);
@@ -38,53 +38,130 @@ function validateBase(base,revision){
 }
 const head=h=>h?{revision:h.revision,operationId:h.operationId}:null;
 const sameHead=(a,b)=>a===null||b===null?a===b:a.revision===b.revision&&a.operationId===b.operationId;
+function checkReplayOrKey(archive,h,hash){
+ const receipt=archive?.receipts.get(h.operationId);
+ if(receipt){
+  if(receipt.hash!==hash){fail();}
+  return {...receipt.result,replayed:true};
+ }
+ if(archive&&archive.keyId!==h.keyId){fail();}
+ return null;
+}
+function verifyCommitRefs(archive,h,fresh){
+ for(const r of h.refs){
+  const stored=archive?.assets.get(r.id);
+  if(r.born===h.revision){
+   if(stored||!fresh.has(r.id)){fail();}
+  }else if(!stored||stored.memoryId!==h.memoryId||!sameRef(stored.ref,r)){
+   fail();
+  }
+ }
+}
+function commitArchiveRevision({archives,archive,h,history,fresh,hash,verified,headerSize,quotaBytes,maxRevisions}){
+ const used=(archive?.usedBytes??0)+verified.newBytes+headerSize;
+ if(used>quotaBytes||(archive?.receipts.size??0)>=maxRevisions){
+  throw new Error("Cuota incremental excedida.");
+ }
+ const result={state:"synced",operationId:h.operationId,revision:h.revision,replayed:false};
+ // No external code or awaits after validation. Retain every earlier header
+ // and asset, including assets removed from the newest revision.
+ const target=archive??{
+  keyId:h.keyId,
+  records:new Map(),
+  assets:new Map(),
+  receipts:new Map(),
+  usedBytes:0,
+  headerBytes:0,
+  assetBytes:0,
+ };
+ for(const r of h.refs){
+  if(fresh.has(r.id)){
+   target.assets.set(r.id,{memoryId:h.memoryId,ref:r,ciphertext:fresh.get(r.id)});
+  }
+ }
+ target.records.set(h.memoryId,[...history,h]);
+ target.receipts.set(h.operationId,{hash,result});
+ target.usedBytes=used;
+ target.headerBytes+=headerSize;
+ target.assetBytes+=verified.newBytes;
+ archives.set(h.archiveId,target);
+ return {...result};
+}
+function collectAuditReferences(archive){
+ const counts=new Map();
+ const latestIds=new Set();
+ if(!archive){return {counts,latestIds};}
+ for(const history of archive.records.values()){
+  for(const h of history){
+   for(const r of h.refs){
+    counts.set(r.id,(counts.get(r.id)??0)+1);
+   }
+  }
+  for(const r of history.at(-1).refs){
+   latestIds.add(r.id);
+  }
+ }
+ return {counts,latestIds};
+}
+function countAuditAnomalies(archive,counts,latestIds){
+ let historyOnly=0;
+ let unreferenced=0;
+ let missing=0;
+ for(const id of archive?.assets.keys()??[]){
+  if(!counts.has(id)){
+   unreferenced+=1;
+  }else if(!latestIds.has(id)){
+   historyOnly+=1;
+  }
+ }
+ for(const id of counts.keys()){
+  if(!archive?.assets.has(id)){
+   missing+=1;
+  }
+ }
+ return {historyOnly,unreferenced,missing};
+}
 export function createIncrementalTransport({quotaBytes=256*1024*1024,maxRevisions=512}={}){
- if(!Number.isSafeInteger(quotaBytes)||quotaBytes<1||!Number.isSafeInteger(maxRevisions)||maxRevisions<1)fail();
+ if(!Number.isSafeInteger(quotaBytes)||quotaBytes<1||!Number.isSafeInteger(maxRevisions)||maxRevisions<1){fail();}
  const archives=new Map();
  const conflict=(h,current)=>({state:"conflict",operationId:h.operationId,actualRevision:current?.revision??0,actualOperationId:current?.operationId??null});
  const get=a=>archives.get(a);
  return {
   async publish(input,expectedBase){
-   const d=structuredClone(input),base=structuredClone(expectedBase);
-   const h=validateIncrementalHeader(d?.header);validateBase(base,h.revision);
-   if(base?.operationId===h.operationId)fail();
+   const d=structuredClone(input);
+   const base=structuredClone(expectedBase);
+   const h=validateIncrementalHeader(d?.header);
+   validateBase(base,h.revision);
+   if(base?.operationId===h.operationId){fail();}
    const {hash,headerSize}=await fingerprint(d,base);
    let archive=get(h.archiveId);
-   const receipt=archive?.receipts.get(h.operationId);
-   if(receipt){
-    if(receipt.hash!==hash)fail();
-    return {...receipt.result,replayed:true};
-   }
-   if(archive&&archive.keyId!==h.keyId)fail();
+   const earlyReplay=checkReplayOrKey(archive,h,hash);
+   if(earlyReplay){return earlyReplay;}
    const current=archive?.records.get(h.memoryId)?.at(-1)??null;
-   if(!sameHead(head(current),base))return conflict(h,current);
+   if(!sameHead(head(current),base)){return conflict(h,current);}
    const verified=await validateIncrementalDelta(d,current);
    // Final CAS after ALL awaits; synchronous mutation below is the simulated
    // commit boundary. Concurrent requests cannot interleave in this section.
    archive=get(h.archiveId);
-   const replay=archive?.receipts.get(h.operationId);
-   if(replay){if(replay.hash!==hash)fail();return {...replay.result,replayed:true};}
-   if(archive&&archive.keyId!==h.keyId)fail();
-   const history=archive?.records.get(h.memoryId)??[],latest=history.at(-1)??null;
-   if(!sameHead(head(latest),base))return conflict(h,latest);
+   const replay=checkReplayOrKey(archive,h,hash);
+   if(replay){return replay;}
+   const history=archive?.records.get(h.memoryId)??[];
+   const latest=history.at(-1)??null;
+   if(!sameHead(head(latest),base)){return conflict(h,latest);}
    const fresh=new Map(d.newAssets.map(a=>[a.id,a.ciphertext]));
-   for(const r of h.refs){
-    const stored=archive?.assets.get(r.id);
-    if(r.born===h.revision){if(stored||!fresh.has(r.id))fail();}
-    else if(!stored||stored.memoryId!==h.memoryId||!sameRef(stored.ref,r))fail();
-   }
-   const used=(archive?.usedBytes??0)+verified.newBytes+headerSize;
-   if(used>quotaBytes||(archive?.receipts.size??0)>=maxRevisions)throw Error("Cuota incremental excedida.");
-   const result={state:"synced",operationId:h.operationId,revision:h.revision,replayed:false};
-   // No external code or awaits after validation. Retain every earlier header
-   // and asset, including assets removed from the newest revision.
-   const target=archive??{keyId:h.keyId,records:new Map(),assets:new Map(),receipts:new Map(),usedBytes:0,headerBytes:0,assetBytes:0};
-   for(const r of h.refs)if(fresh.has(r.id))target.assets.set(r.id,{memoryId:h.memoryId,ref:r,ciphertext:fresh.get(r.id)});
-   target.records.set(h.memoryId,[...history,h]);
-   target.receipts.set(h.operationId,{hash,result});
-   target.usedBytes=used;target.headerBytes+=headerSize;target.assetBytes+=verified.newBytes;
-   archives.set(h.archiveId,target);
-   return {...result};
+   verifyCommitRefs(archive,h,fresh);
+   return commitArchiveRevision({
+    archives,
+    archive,
+    h,
+    history,
+    fresh,
+    hash,
+    verified,
+    headerSize,
+    quotaBytes,
+    maxRevisions,
+   });
   },
   latest(archiveId,memoryId){
    if(!uuid(archiveId)||!uuid(memoryId))fail();
@@ -105,20 +182,22 @@ export function createIncrementalTransport({quotaBytes=256*1024*1024,maxRevision
    return a.ciphertext.slice();
   },
   audit(archiveId){
-   if(!uuid(archiveId))fail();
-   const a=get(archiveId),counts=new Map(),latestIds=new Set();
-   if(a)for(const history of a.records.values()){
-    for(const h of history)for(const r of h.refs)counts.set(r.id,(counts.get(r.id)??0)+1);
-    for(const r of history.at(-1).refs)latestIds.add(r.id);
-   }
-   let historyOnly=0,unreferenced=0,missing=0;
-   for(const id of a?.assets.keys()??[]){
-    if(!counts.has(id))unreferenced++;
-    else if(!latestIds.has(id))historyOnly++;
-   }
-   for(const id of counts.keys())if(!a?.assets.has(id))missing++;
-   return {revisions:a?.receipts.size??0,memories:a?.records.size??0,assets:a?.assets.size??0,assetBytes:a?.assetBytes??0,
-    headerBytes:a?.headerBytes??0,usedBytes:a?.usedBytes??0,historyOnly,unreferenced,missing,references:[...counts.values()].reduce((n,x)=>n+x,0)};
+   if(!uuid(archiveId)){fail();}
+   const a=get(archiveId);
+   const {counts,latestIds}=collectAuditReferences(a);
+   const {historyOnly,unreferenced,missing}=countAuditAnomalies(a,counts,latestIds);
+   return {
+    revisions:a?.receipts.size??0,
+    memories:a?.records.size??0,
+    assets:a?.assets.size??0,
+    assetBytes:a?.assetBytes??0,
+    headerBytes:a?.headerBytes??0,
+    usedBytes:a?.usedBytes??0,
+    historyOnly,
+    unreferenced,
+    missing,
+    references:[...counts.values()].reduce((n,x)=>n+x,0),
+   };
   }
  };
 }

@@ -77,3 +77,13 @@ test("removed asset remains reachable only through history; audit never deletes"
  assert.throws(()=>t.readAsset(expected(two),l.one.header.refs[1]));
  assert.ok((await l.decode(t,l.a,l.one)).back);assert.equal((await l.decode(t,l.a,two)).back,null);
 });
+test("QA-01.5A: audit on empty archive, invalid constructor params and base operationId reuse rejected",async()=>{
+ assert.throws(()=>createIncrementalTransport({quotaBytes:0}));
+ assert.throws(()=>createIncrementalTransport({maxRevisions:0}));
+ const t=createIncrementalTransport();
+ assert.deepEqual(t.audit(randomUUID()),{revisions:0,memories:0,assets:0,assetBytes:0,headerBytes:0,usedBytes:0,historyOnly:0,unreferenced:0,missing:0,references:0});
+ const l=await lab();
+ await t.publish(l.one,null);
+ const sameOpRev2=await prepareIncremental(l.a,{...l.c,revision:2,operationId:randomUUID()},l.record,prior(l.one));
+ await assert.rejects(t.publish(sameOpRev2,{revision:1,operationId:sameOpRev2.header.operationId}));
+});
