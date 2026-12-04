@@ -7,6 +7,8 @@ const HEX=/^[0-9a-f]{64}$/;
 const MAX_ASSET=35*1024*1024, MAX_TOTAL=128*1024*1024, MAX_META=256*1024;
 const fields=["id","kind","title","date","from","to","note","tags","favorite","createdAt","updatedAt"];
 const sides=["front","back","frontDerived","backDerived"];
+const PAGE_KEYS=["id","caption","frontCrop","backCrop",...sides];
+const DESCRIPTOR_KEYS=["id","mime","size","sha256"];
 const types=new Set(["image/jpeg","image/png","image/webp","image/gif"]);
 const kinds=new Set(["letter","postcard","envelope","photo","other"]);
 const encoder=new TextEncoder();
@@ -56,32 +58,48 @@ export function validateV3Package(p){
  }
  return p;
 }
+function validateEncodePage(p,pageIds){
+ const invalid=!p||!str(p.id,120)||!p.id||pageIds.has(p.id)||!str(p.caption??"",200)||!p.front;
+ if(invalid)fail();
+ pageIds.add(p.id);
+ const badRelation=(p.frontCrop!=null&&!p.frontDerived)||(p.backCrop!=null&&!p.backDerived)||(p.backDerived&&!p.back);
+ if(badRelation)fail();
+ return {
+  id:p.id,caption:p.caption??"",
+  frontCrop:validateRecordCrop(p.frontCrop??null),backCrop:validateRecordCrop(p.backCrop??null),
+  front:null,back:null,frontDerived:null,backDerived:null
+ };
+}
+function collectPageSides(p,page,state){
+ for(const side of sides){
+  const b=p[side];
+  if(b==null)continue;
+  if(!(b instanceof Blob)||!types.has(b.type)||b.size<1||b.size>MAX_ASSET)fail();
+  state.total+=b.size;
+  if(state.total>MAX_TOTAL)fail();
+  const id=crypto.randomUUID();
+  if(state.ids.has(id))fail();
+  state.ids.add(id);
+  const descriptor={id,mime:b.type,size:b.size};
+  page[side]=descriptor;
+  state.pending.push({b,descriptor});
+ }
+}
 export async function encodeV3Record(key,c,record){
  c=context(c);
  // Snapshot before awaits; Blobs are immutable and structuredClone preserves their bytes.
  const r=structuredClone(record);
- if(!r||r.schemaVersion!==3||!Array.isArray(r.pages)||r.pages.length<1||r.pages.length>25)fail();
+ if(r?.schemaVersion!==3||!Array.isArray(r.pages)||r.pages.length<1||r.pages.length>25)fail();
  const m=validateRecordMetadata(Object.fromEntries(fields.map(k=>[k,r[k]])));
- const ids=new Set([c.memoryId]),pageIds=new Set(),pages=[],assets=[];
- let total=0;
+ const pageIds=new Set(),pages=[],assets=[];
  // Preflight every page and all byte limits before encryption.
- const pending=[];
+ const state={ids:new Set([c.memoryId]),pending:[],total:0};
  for(const p of r.pages){
-  if(!p||!str(p.id,120)||!p.id||pageIds.has(p.id)||!str(p.caption??"",200)||!p.front)fail();
-  pageIds.add(p.id);
-  if(p.frontCrop!=null&&!p.frontDerived||p.backCrop!=null&&!p.backDerived||p.backDerived&&!p.back)fail();
-  const page={id:p.id,caption:p.caption??"",frontCrop:validateRecordCrop(p.frontCrop??null),backCrop:validateRecordCrop(p.backCrop??null),front:null,back:null,frontDerived:null,backDerived:null};
-  for(const side of sides){
-   const b=p[side];if(b==null)continue;
-   if(!(b instanceof Blob)||!types.has(b.type)||b.size<1||b.size>MAX_ASSET)fail();
-   total+=b.size;if(total>MAX_TOTAL)fail();
-   const id=crypto.randomUUID();if(ids.has(id))fail();ids.add(id);
-   const descriptor={id,mime:b.type,size:b.size};
-   page[side]=descriptor;pending.push({b,descriptor});
-  }
+  const page=validateEncodePage(p,pageIds);
+  collectPageSides(p,page,state);
   pages.push(page);
  }
- for(const {b,descriptor:d} of pending){
+ for(const {b,descriptor:d} of state.pending){
   const bytes=new Uint8Array(await b.arrayBuffer());d.sha256=await sha256Hex(bytes);
   assets.push(await seal(key,ctx(c,d.id,"asset"),bytes));
  }
@@ -90,32 +108,62 @@ export async function encodeV3Record(key,c,record){
  const metadata=await sealMetadata(key,ctx(c,c.memoryId,"metadata"),manifest);
  return validateV3Package({format:FORMAT,...c,keyId:key.keyId,metadata,assets});
 }
+function validateDecodeManifest(m,c){
+ const invalid=!exact(m,["format","operationId","record","pages"])||
+  m.format!==MANIFEST||m.operationId!==c.operationId||
+  !Array.isArray(m.pages)||m.pages.length<1||m.pages.length>25;
+ if(invalid)fail();
+}
+function validateDecodedPage(page,pageIds){
+ const invalid=!exact(page,PAGE_KEYS)||!str(page.id,120)||!page.id||pageIds.has(page.id)||
+  !str(page.caption,200)||!page.front||
+  (page.frontCrop!==null&&!page.frontDerived)||
+  (page.backCrop!==null&&!page.backDerived)||
+  (page.backDerived&&!page.back);
+ if(invalid)fail();
+ pageIds.add(page.id);
+ return {
+  id:page.id,caption:page.caption,
+  frontCrop:validateRecordCrop(page.frontCrop),
+  backCrop:validateRecordCrop(page.backCrop)
+ };
+}
+function validateAssetDescriptor(d,used,byId){
+ const invalid=!exact(d,DESCRIPTOR_KEYS)||!uuid(d.id)||used.has(d.id)||
+  !types.has(d.mime)||!Number.isSafeInteger(d.size)||d.size<1||d.size>MAX_ASSET||
+  typeof d.sha256!=="string"||!HEX.test(d.sha256)||!byId.has(d.id);
+ if(invalid)fail();
+}
+async function openAssetSide(key,c,d,used,byId){
+ if(d===null)return null;
+ validateAssetDescriptor(d,used,byId);
+ used.add(d.id);
+ const bytes=await open(key,ctx(c,d.id,"asset"),byId.get(d.id));
+ if(bytes.length!==d.size||await sha256Hex(bytes)!==d.sha256)fail();
+ return new Blob([bytes],{type:d.mime});
+}
+function assertValidThumb(thumb){
+ if(!(thumb instanceof Blob)||thumb.size<1||!types.has(thumb.type))fail();
+}
 export async function decodeV3Record(key,expected,p,{makeThumb,validateImage}={}){
  // Snapshot prevents mutations between asynchronous integrity checks.
  p=structuredClone(p);validateV3Package(p);
  const c=context(expected);
  if(Object.keys(c).some(k=>c[k]!==p[k])||p.keyId!==key.keyId||typeof makeThumb!=="function"||typeof validateImage!=="function")fail();
  const m=await openMetadata(key,ctx(c,c.memoryId,"metadata"),p.metadata);
- if(!exact(m,["format","operationId","record","pages"])||m.format!==MANIFEST||m.operationId!==c.operationId||!Array.isArray(m.pages)||m.pages.length<1||m.pages.length>25)fail();
+ validateDecodeManifest(m,c);
  const record=validateRecordMetadata(m.record),byId=new Map(p.assets.map(e=>[e.objectId,e])),used=new Set(),pageIds=new Set(),pages=[];
  for(const page of m.pages){
-  if(!exact(page,["id","caption","frontCrop","backCrop",...sides])||!str(page.id,120)||!page.id||pageIds.has(page.id)||!str(page.caption,200)||!page.front||
-  page.frontCrop!==null&&!page.frontDerived||page.backCrop!==null&&!page.backDerived||page.backDerived&&!page.back)fail();
-  pageIds.add(page.id);
-  const decoded={id:page.id,caption:page.caption,frontCrop:validateRecordCrop(page.frontCrop),backCrop:validateRecordCrop(page.backCrop)};
+  const decoded=validateDecodedPage(page,pageIds);
   for(const side of sides){
-   const d=page[side];if(d===null){decoded[side]=null;continue;}
-   if(!exact(d,["id","mime","size","sha256"])||!uuid(d.id)||used.has(d.id)||!types.has(d.mime)||!Number.isSafeInteger(d.size)||d.size<1||d.size>MAX_ASSET||typeof d.sha256!=="string"||!HEX.test(d.sha256)||!byId.has(d.id))fail();
-   used.add(d.id);
-   const bytes=await open(key,ctx(c,d.id,"asset"),byId.get(d.id));
-   if(bytes.length!==d.size||await sha256Hex(bytes)!==d.sha256)fail();
-   decoded[side]=new Blob([bytes],{type:d.mime});
+   decoded[side]=await openAssetSide(key,c,page[side],used,byId);
   }
   pages.push(decoded);
  }
  if(used.size!==p.assets.length)fail();
  // All bytes authenticated before invoking local image validators and thumbnail generator.
- for(const page of pages)for(const side of sides)if(page[side])await validateImage(page[side]);
- for(const page of pages){page.thumb=await makeThumb(page.frontDerived||page.front);if(!(page.thumb instanceof Blob)||page.thumb.size<1||!types.has(page.thumb.type))fail();}
+ const allBlobs=pages.flatMap(page=>sides.map(side=>page[side]).filter(Boolean));
+ for(const blob of allBlobs)await validateImage(blob);
+ for(const page of pages){page.thumb=await makeThumb(page.frontDerived||page.front);assertValidThumb(page.thumb);}
  return {...record,schemaVersion:3,pages,front:pages[0].front,back:pages[0].back,thumb:pages[0].thumb};
 }

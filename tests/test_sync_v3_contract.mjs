@@ -54,3 +54,15 @@ test("image validation failure aborts materialization",async()=>{
  const k=await key(),c=context(),p=await encodeV3Record(k,c,record());
  await assert.rejects(decodeV3Record(k,c,p,{...tools,validateImage:async()=>{throw Error("invalid image");}}));
 });
+test("QA-01.5A: caracterización de rechazos en encode/decode sin mutar original",async()=>{
+ const k=await key(),c=context(),r=record();
+ const p=await encodeV3Record(k,c,r);
+ // Herramientas faltantes o miniatura inválida rechazan en cerrado.
+ await assert.rejects(decodeV3Record(k,c,p,{}));
+ await assert.rejects(decodeV3Record(k,c,p,{...tools,makeThumb:async()=>new Blob([],{type:"image/jpeg"})}));
+ await assert.rejects(decodeV3Record(k,c,p,{...tools,makeThumb:async()=>new Blob([new Uint8Array([1])],{type:"text/plain"})}));
+ // Crop sin derivado, schemaVersion distinto o tipo MIME no permitido rechazan antes de cifrar.
+ const badSchema=record();badSchema.schemaVersion=2;await assert.rejects(encodeV3Record(k,c,badSchema));
+ const badCrop=record();badCrop.pages[0].frontDerived=null;await assert.rejects(encodeV3Record(k,c,badCrop));
+ const badMime=record();badMime.pages[0].front=blob(1,"image/bmp");await assert.rejects(encodeV3Record(k,c,badMime));
+});
