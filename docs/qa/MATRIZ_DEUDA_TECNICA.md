@@ -1,9 +1,9 @@
 # Matriz de deuda técnica y dependencias — Revisión 02 (`QA-01.1F` / `QA-01.1R`)
 
 - **Plan rector vigente:** [PLAN_RECTOR_QA_01.md](./PLAN_RECTOR_QA_01.md) (Revisión 02)
-- **Estado vigente verificado (`main`):** `63ec58a409e234b71d6e0e20ed3cd9c9939f0a35` (análisis `e66fe80c-3084-43d7-9bf7-078cb0a12327`, tras cerrar **`QA-01.2`** y **`QA-01.3A`–`01.3C`** en PR #77–#79)
+- **Estado vigente verificado (`main`):** `c54b5a342fffe8789f5c7a4bfe0055a77572c5ab` (análisis `055f1a23-b53b-44e6-8f6f-1e34b3ab3a4f`, tras cerrar **100 % de `QA-01.2`** y **100 % de `QA-01.3`** en PR #77–#80)
 - **Inventario histórico preservado (`216` incidencias):** [INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv](./INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv)
-- **Inventario activo reconciliado (`265` filas: `73` corregidas + `192` abiertas):** [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv)
+- **Inventario activo reconciliado (`265` filas: `79` corregidas + `186` abiertas):** [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv)
 - **Informe de recalibración:** [QA_01_1R_RECALIBRACION_SONARJS.md](./QA_01_1R_RECALIBRACION_SONARJS.md)
 
 ---
@@ -24,21 +24,21 @@
 | **`QA-01.3A`** (retención/v3) | P1 | `QA-01.2` + `QA-01.5A` | Disjunto de `01.3B` | `qa/01-3a-complejidad-retencion-v3` | **Cerrado** (PR #77 → `2295f2e`; `-5` `QA-01.3A` + `-6` `QA-01.4`, `74,8 %` cob.) |
 | **`QA-01.3B`** (motor incremental) | P1 | `QA-01.3A` + `QA-01.5A` | Disjunto de `01.3C` | `qa/01-3b-complejidad-motor-incremental` | **Cerrado** (PR #78 → `9845d09`; `-11` `QA-01.3B` + `-25` `QA-01.4`, **`80,0 %` cob.**) |
 | **`QA-01.3C`** (auth/UI) | P1 | `QA-01.3B` + `QA-01.5A` | Disjunto de `01.3D` | `qa/01-3c-complejidad-auth-ui` | **Cerrado** (PR #79 → `63ec58a`; `-8` `QA-01.3C` + `-2` `QA-01.4A`, **`80,9 %` cob.**) |
-| **`QA-01.3D`** (Edge Function) | P1 | `QA-01.3C` + `QA-01.5A` | `QA-01.4` solo en archivos disjuntos | `qa/01-3d-complejidad-edge-function` | **Último subcorte de `QA-01.3` (`1` smell / `7 min`)** |
-| **`QA-01.4A`–`01.4E`** | P1/P2 | `QA-01.2` + `QA-01.5A` | `QA-01.3` solo en archivos disjuntos | `qa/01-4a-*` .. `qa/01-4d-*` | Pendiente |
+| **`QA-01.3D`** (Edge Function) | P1 | `QA-01.3C` + `QA-01.5A` | Disjunto de `01.4` | `qa/01-3d-complejidad-edge-function` | **Cerrado** (PR #80 → `c54b5a3`; **`QA-01.3` 100 % cerrado**, **`81,3 %` cob.**) |
+| **`QA-01.4A`–`01.4E`** | P1/P2 | `QA-01.3` + `QA-01.5A` | Subcortes disjuntos | `qa/01-4a-*` .. `qa/01-4e-*` | **Siguiente corte activo (`QA-01.4A`)** |
 | **`QA-01.5B`** | P1 | `QA-01.3` y `QA-01.4` | Ninguno | `qa/01-5b-coverage` | Pendiente |
 | **`QA-01.6`** | P0 cierre | `QA-01.5B` | Ninguno | `qa/01-6-certification` | Pendiente |
 
 ---
 
-## 2. Resumen de asignación vigente tras cierre verificado de `QA-01.3C` (`main` `63ec58a`)
+## 2. Resumen de asignación vigente tras cierre 100 % de `QA-01.3` (`main` `c54b5a3`)
 
-| Corte | Prioridad | Incidencias abiertas (`192`) | Cerradas verificadas (`73`) | Esfuerzo abierto (`931 min`) | Notas Revisión 02 |
+| Corte | Prioridad | Incidencias abiertas (`186`) | Cerradas verificadas (`79`) | Esfuerzo abierto (`899 min`) | Notas Revisión 02 |
 | --- | --- | ---: | ---: | ---: | --- |
 | **`QA-01.2`** (`01.2A`–`01.2D`) | P0 — Crítico | **`0`** (`0` vulns + `0` bugs) | **`16`** (`01.2A` #70, `01.2B` #72, `01.2C` #73, `01.2D` #74) | **`0 min`** | **CERRADO 100 % en `main` (`27e45e8`): `0` vulns, `0` bugs, `0` hotspots, `A/A/A` global** |
-| **`QA-01.3`** (`01.3A`–`01.3D`) | P1 — Alto | **1** (`1` `typescript:S3776`) | **`24`** (`01.3A` #77 + `01.3B` #78 + `01.3C` #79) | `7 min` | `96 %` cerrado (`-312 min`); resta únicamente `QA-01.3D` (`index.ts:13`) |
-| **`QA-01.4`** (`01.4A`–`01.4E`) | P1/P2 | **191** (`181` accionables + `10` restringidas MD5 `E.5.6`) | **`33`** (incidentales PR #77–#79) | `924 min` | `-28` estilo `01.4A` + `-5` `S9382` consolidadas preservando orden secuencial |
-| **`QA-01.5A` / `QA-01.5B`** | P0 / P1 | _Transversal + cobertura final_ | — | — | **Cobertura global real en `80,9 %`** (`63ec58a`); `01.5B` auditará `lcov-validator`, `crypto-v4`, `backup-v4`, `capture-existing` y `auth-entry` |
+| **`QA-01.3`** (`01.3A`–`01.3D`) | P1 — Alto | **`0`** | **`25`** (`01.3A` #77, `01.3B` #78, `01.3C` #79, `01.3D` #80) | **`0 min`** | **CERRADO 100 % en `main` (`c54b5a3`): `0` `S3776`, `0` `S3358`, `0` `S1788` (`-319 min`)** |
+| **`QA-01.4`** (`01.4A`–`01.4E`) | P1/P2 | **186** (`176` accionables + `10` restringidas MD5 `E.5.6`) | **`38`** (incidentales PR #77–#80) | `899 min` | Siguiente bloque activo (`01.4A` estilo JS/TS, `01.4B` `S9382`, `01.4C` HTML/CSS/Py, `01.4D` SQL, `01.4E` obsoleto) |
+| **`QA-01.5A` / `QA-01.5B`** | P0 / P1 | _Transversal + cobertura final_ | — | — | **Cobertura global real en `81,3 %`** (`80,1 %` líneas, `84,1 %` ramas); `01.5B` auditará cobertura final |
 | **`QA-01.6`** | P0 — Cierre | _Certificación integral_ | — | — | Suites locales + Cloud `E.3`–`E.5.6`, auditoría remota solo lectura y `ACTA_CIERRE_QA_01.md` |
 
 ---
