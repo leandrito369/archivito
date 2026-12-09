@@ -125,7 +125,9 @@ def main():
     # Lost acquisition: no reclaim while live; same operation only after expiry.
     run(claim(a,sa),error="certification lease denied")
     run(f"update {SC}.fences set lease_until=clock_timestamp()-interval '1 second' where operation_id={lit(op)};")
-    new=json.loads(run(claim(a,sa)));assert new["generation"]==2 and new["result"]["replayed"] is True
+    new=json.loads(run(claim(a,sa)))
+    assert new["generation"]==2
+    assert new["result"]["replayed"] is True
     run(api(a,sa,"commit",archive,p_wire=w,**token),error="certification fence denied")
     run(f"update auth.sessions set not_after=clock_timestamp()-interval '1 second' where id={lit(sb)};")
     run(api(b,sb,"head",archive,p_memory=MEMORY),error="certification session denied")

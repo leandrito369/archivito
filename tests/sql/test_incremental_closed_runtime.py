@@ -126,7 +126,8 @@ def http(action,token_value=None,method="POST",origin=ORIGIN,body=None,extra=Non
 def check(name,expected,*args,**kw):
     status,h,body=http(*args,**kw)
     assert status==expected,(name,status,expected)
-    assert h.get("Cache-Control")=="no-store" and h.get("Access-Control-Allow-Origin")==ORIGIN
+    assert h.get("Cache-Control")=="no-store"
+    assert h.get("Access-Control-Allow-Origin")==ORIGIN
     assert body==b"" if expected==204 else json.loads(body)=={"error":"rejected"}
     print("PASS",name,status,flush=True)
 def main():

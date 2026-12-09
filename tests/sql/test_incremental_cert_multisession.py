@@ -33,7 +33,8 @@ def cmd(name="cert-control"):
 def run(sql, error=None):
     r = subprocess.run(cmd(), input=sql, text=True, capture_output=True, timeout=25)
     if error is not None:
-        assert r.returncode and error in r.stderr, (r.returncode, r.stderr, r.stdout)
+        assert r.returncode != 0, (r.returncode, r.stderr, r.stdout)
+        assert error in r.stderr, (r.returncode, r.stderr, r.stdout)
     else:
         assert r.returncode == 0, r.stderr
     return r.stdout.strip()
@@ -78,7 +79,8 @@ def release(p):
 def finish(p, error=None):
     out, err = p.communicate(timeout=20)
     if error is not None:
-        assert p.returncode and error in err, (out, err)
+        assert p.returncode != 0, (out, err)
+        assert error in err, (out, err)
     else:
         assert p.returncode == 0, err
     return out.strip()
@@ -187,7 +189,8 @@ def main():
     p=waiter(step(x,x["a"],f,"commit",w));release(h)
     finish(p,"certification fence denied");assert counts(x)=="0"
     f2=json_run(f"select jsonb_build_object('generation',generation,'token',token) from {SC}.fences where operation_id={op};")
-    assert f2["generation"]==2 and f2["token"]!=f["token"]
+    assert f2["generation"]==2
+    assert f2["token"]!=f["token"]
     assert json_run(step(x,x["a"],f2,"commit",w))["state"]=="synced"
     assert json_run(step(x,x["a"],f2,"commit",w))["replayed"] is True
     assert counts(x)=="1"
@@ -200,7 +203,9 @@ def main():
     wa,wb=wire(x,2,base),wire(x,2,base)
     fa=json_run(claim_sql(x,x["a"],wa));fb=json_run(claim_sql(x,x["b"],wb))
     h=hold(step(x,x["a"],fa,"commit",wa));p=waiter(step(x,x["b"],fb,"commit",wb));release(h)
-    conflict=json.loads(finish(p));assert conflict["state"]=="conflict" and conflict["actualOperationId"]==wa["header"]["operationId"]
+    conflict=json.loads(finish(p))
+    assert conflict["state"]=="conflict"
+    assert conflict["actualOperationId"]==wa["header"]["operationId"]
     assert counts(x)=="2"
     assert run(f"select count(*) from archivito_inc.assets where archive_id={lit(x['archive'])};")=="1"
     # Revocation is checked by the actual RPC, not the window allowlist alone.
