@@ -1,9 +1,9 @@
 # Matriz de deuda técnica y dependencias — Revisión 02 (`QA-01.1F` / `QA-01.1R`)
 
 - **Plan rector vigente:** [PLAN_RECTOR_QA_01.md](./PLAN_RECTOR_QA_01.md) (Revisión 02)
-- **Estado vigente verificado (`main`):** `c54b5a342fffe8789f5c7a4bfe0055a77572c5ab` (análisis `055f1a23-b53b-44e6-8f6f-1e34b3ab3a4f`, tras cerrar **100 % de `QA-01.2`** y **100 % de `QA-01.3`** en PR #77–#80)
+- **Estado vigente verificado (`main`):** `3d0bda807ce9b0cfc7d6d0199785da4dbc57f605` (análisis `0ba131ed-c97c-4f20-ad56-053180ff4108`, tras cerrar **100 % de `QA-01.2`**, **100 % de `QA-01.3`** y **100 % de `QA-01.4A`** en PR #81)
 - **Inventario histórico preservado (`216` incidencias):** [INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv](./INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv)
-- **Inventario activo reconciliado (`265` filas: `79` corregidas + `186` abiertas):** [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv)
+- **Inventario activo reconciliado (`265` filas: `183` corregidas + `82` abiertas):** [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv)
 - **Informe de recalibración:** [QA_01_1R_RECALIBRACION_SONARJS.md](./QA_01_1R_RECALIBRACION_SONARJS.md)
 
 ---
@@ -25,20 +25,21 @@
 | **`QA-01.3B`** (motor incremental) | P1 | `QA-01.3A` + `QA-01.5A` | Disjunto de `01.3C` | `qa/01-3b-complejidad-motor-incremental` | **Cerrado** (PR #78 → `9845d09`; `-11` `QA-01.3B` + `-25` `QA-01.4`, **`80,0 %` cob.**) |
 | **`QA-01.3C`** (auth/UI) | P1 | `QA-01.3B` + `QA-01.5A` | Disjunto de `01.3D` | `qa/01-3c-complejidad-auth-ui` | **Cerrado** (PR #79 → `63ec58a`; `-8` `QA-01.3C` + `-2` `QA-01.4A`, **`80,9 %` cob.**) |
 | **`QA-01.3D`** (Edge Function) | P1 | `QA-01.3C` + `QA-01.5A` | Disjunto de `01.4` | `qa/01-3d-complejidad-edge-function` | **Cerrado** (PR #80 → `c54b5a3`; **`QA-01.3` 100 % cerrado**, **`81,3 %` cob.**) |
-| **`QA-01.4A`–`01.4E`** | P1/P2 | `QA-01.3` + `QA-01.5A` | Subcortes disjuntos | `qa/01-4a-*` .. `qa/01-4e-*` | **Siguiente corte activo (`QA-01.4A`)** |
+| **`QA-01.4A`** (estilo JS/TS) | P1 | `QA-01.3` + `QA-01.5A` | Disjunto de `01.4B` | `qa/01-4a-estilo-js-ts` | **Cerrado** (PR #81 → `3d0bda8`; `-104` smells, **`83,4 %` cob.**) |
+| **`QA-01.4B`–`01.4E`** | P1/P2 | `QA-01.4A` + `QA-01.5A` | Subcortes disjuntos | `qa/01-4b-*` .. `qa/01-4e-*` | **Siguiente corte activo (`QA-01.4B` — `39` `S9382`)** |
 | **`QA-01.5B`** | P1 | `QA-01.3` y `QA-01.4` | Ninguno | `qa/01-5b-coverage` | Pendiente |
 | **`QA-01.6`** | P0 cierre | `QA-01.5B` | Ninguno | `qa/01-6-certification` | Pendiente |
 
 ---
 
-## 2. Resumen de asignación vigente tras cierre 100 % de `QA-01.3` (`main` `c54b5a3`)
+## 2. Resumen de asignación vigente tras cierre 100 % de `QA-01.4A` (`main` `3d0bda8`)
 
-| Corte | Prioridad | Incidencias abiertas (`186`) | Cerradas verificadas (`79`) | Esfuerzo abierto (`899 min`) | Notas Revisión 02 |
+| Corte | Prioridad | Incidencias abiertas (`82`) | Cerradas verificadas (`183`) | Esfuerzo abierto (`382 min`) | Notas Revisión 02 |
 | --- | --- | ---: | ---: | ---: | --- |
 | **`QA-01.2`** (`01.2A`–`01.2D`) | P0 — Crítico | **`0`** (`0` vulns + `0` bugs) | **`16`** (`01.2A` #70, `01.2B` #72, `01.2C` #73, `01.2D` #74) | **`0 min`** | **CERRADO 100 % en `main` (`27e45e8`): `0` vulns, `0` bugs, `0` hotspots, `A/A/A` global** |
 | **`QA-01.3`** (`01.3A`–`01.3D`) | P1 — Alto | **`0`** | **`25`** (`01.3A` #77, `01.3B` #78, `01.3C` #79, `01.3D` #80) | **`0 min`** | **CERRADO 100 % en `main` (`c54b5a3`): `0` `S3776`, `0` `S3358`, `0` `S1788` (`-319 min`)** |
-| **`QA-01.4`** (`01.4A`–`01.4E`) | P1/P2 | **186** (`176` accionables + `10` restringidas MD5 `E.5.6`) | **`38`** (incidentales PR #77–#80) | `899 min` | Siguiente bloque activo (`01.4A` estilo JS/TS, `01.4B` `S9382`, `01.4C` HTML/CSS/Py, `01.4D` SQL, `01.4E` obsoleto) |
-| **`QA-01.5A` / `QA-01.5B`** | P0 / P1 | _Transversal + cobertura final_ | — | — | **Cobertura global real en `81,3 %`** (`80,1 %` líneas, `84,1 %` ramas); `01.5B` auditará cobertura final |
+| **`QA-01.4`** (`01.4A`–`01.4E`) | P1/P2 | **82** (`72` accionables/evaluables + `10` restringidas MD5 `E.5.6`) | **`142`** (`38` incidentales PR #77–#80 + **`104` `QA-01.4A` PR #81**) | `382 min` | **`01.4A` CERRADO 100 %**; siguen `01.4B` (`39` `S9382`), `01.4C` (`18` HTML/CSS/Py), `01.4D` (`25` SQL), `01.4E` (obsoleto) |
+| **`QA-01.5A` / `QA-01.5B`** | P0 / P1 | _Transversal + cobertura final_ | — | — | **Cobertura global real en `83,4 %`** (`83,1 %` líneas, `84,3 %` ramas); `01.5B` auditará cobertura final |
 | **`QA-01.6`** | P0 — Cierre | _Certificación integral_ | — | — | Suites locales + Cloud `E.3`–`E.5.6`, auditoría remota solo lectura y `ACTA_CIERRE_QA_01.md` |
 
 ---

@@ -4,7 +4,8 @@
 - **Infraestructura de medición (`QA-01.0`):** **Cerrada y certificada** (análisis basado en CI con `SONAR_TOKEN`, `sonar-project.properties` y cobertura JS LCOV nativa en `.github/workflows/sonarcloud.yml`; `sonar.autoscan.enabled = false`).
 - **Línea base pre-recalibración preservada (`main`):** `90ec57b89ae2aaf17ecf49dac8fb1d0540300847` (código `0.4B`, análisis `1599a6bc-97af-42db-8d55-8c7923ee9cd3`) y `2a7009e7cdb439c787dad1896b5a271dafc53c2a` (PR #68 documental, análisis `da366be1-4b10-445c-ad7c-e987515263a8`, métricas idénticas).
 - **Línea base definitiva recalibrada (`main`):** **`4b896a5914f3db914bbf7241b4534ce8a9c29e05`** (tras integrar PR #69 `QA-01.1R` y PR #70 `QA-01.2A`; análisis SonarCloud `e1b4b416-3b83-4385-8718-06f20aae8f8b`).
-- **Estado vigente tras cierre 100 % de `QA-01.3` (`main`):** **`c54b5a342fffe8789f5c7a4bfe0055a77572c5ab`** (PR #80; análisis SonarCloud **`055f1a23-b53b-44e6-8f6f-1e34b3ab3a4f`**, `2026-12-09T17:29:38+0000`, `3/3` workflows `main` ✅): **`186` incidencias abiertas** (`-6` en `QA-01.3D`, **`0` abiertas en `QA-01.3` — `25/25` cerradas**; **`0` vulnerabilidades — `A`**, **`0` bugs — `A`**, `186` code smells — `A`, **`0` hotspots**; `sqale_index = 899 min`), **cobertura global `81,3 %`** (`80,1 %` líneas `3.778/4.718`, `84,1 %` ramas; New Code `93,2 %`) y duplicación **`1,8 %`**.
+- **Estado vigente tras cierre 100 % de `QA-01.4A` (`main`):** **`3d0bda807ce9b0cfc7d6d0199785da4dbc57f605`** (PR #81; análisis SonarCloud **`0ba131ed-c97c-4f20-ad56-053180ff4108`**, `2026-12-09T17:51:40+0000`, `3/3` workflows `main` ✅: `SonarCloud` `48366684933`, `Cloudflare Pages` `48366685190`, `Navegador local` `48366685105`): **`82` incidencias abiertas** (`-104` exactas en `QA-01.4A`, **`0` smells JS/TS de estilo**; **`0` vulnerabilidades — `A`**, **`0` bugs — `A`**, `82` code smells — `A`, **`0` hotspots**; `sqale_index = 382 min`), **cobertura global `83,4 %`** (`83,1 %` líneas `4.087/4.921`, `84,3 %` ramas `1.857/2.204`; New Code `92,0 %`) y duplicación **`1,8 %`**.
+- **Hito previo — cierre 100 % de `QA-01.3` (`main`):** **`c54b5a342fffe8789f5c7a4bfe0055a77572c5ab`** (PR #80; análisis SonarCloud **`055f1a23-b53b-44e6-8f6f-1e34b3ab3a4f`**, `2026-12-09T17:29:38+0000`, `3/3` workflows `main` ✅): `186` smells (`0` abiertas en `QA-01.3` — `25/25` cerradas; `sqale_index = 899 min`), cobertura global `81,3 %` (`80,1 %` líneas, `84,1 %` ramas).
 - **Hito previo — cierre verificado de `QA-01.3C` (`main`):** **`63ec58a409e234b71d6e0e20ed3cd9c9939f0a35`** (PR #79; análisis **`e66fe80c-3084-43d7-9bf7-078cb0a12327`**): `192` smells, `80,9 %` cobertura global.
 - **Hito previo — cierre completo de `QA-01.2` (`main`):** **`27e45e8259bf0dce1b002d4ac2eb8efbe888d7e6`** / **`64861d5`** (PR #73, #74, #76; análisis **`a76a5a7f-8eb7-4297-9e67-eec7206804af`**): **`249` incidencias abiertas** (**`0` vulnerabilidades**, **`0` bugs**, **`0` hotspots**, **`A/A/A` global**) y cobertura global **`73,6 %`**.
 
@@ -61,6 +62,16 @@
 | Esfuerzo total abierto (`sqale_index`) | `1.405 min` | `1.287 min` | `1.014 min` | `931 min` | **`899 min`** (`-506 min` en `QA-01.3`) |
 | Cobertura global / líneas / ramas | `73,6 %` / `70,9 %` / `79,9 %` | `74,8 %` / `72,3 %` / `80,7 %` | `80,0 %` / `78,7 %` / `82,7 %` | `80,9 %` / `79,6 %` / `83,9 %` | **`81,3 %` / `80,1 %` / `84,1 %`** |
 | Quality Gate New Code / Duplicación | `OK` (`88,7 %`) / `2,1 %` | `OK` (`91,3 %`) / `2,0 %` | `OK` (`92,6 %`) / `1,9 %` | `OK` (`93,1 %`) / `1,8 %` | **`OK` (`93,2 %`) / `1,8 %`** |
+
+### 1.3 Evolución verificada durante `QA-01.4` en `main` (`c54b5a3` → `3d0bda8`)
+
+| Indicador | Cierre `QA-01.3` (`c54b5a3` · #80) | Cierre `QA-01.4A` (`3d0bda8` · #81) |
+| --- | ---: | ---: |
+| Análisis SonarCloud ID | `055f1a23-...` | **`0ba131ed-c97c-4f20-ad56-053180ff4108`** |
+| Incidencias abiertas (smells) | `186` (`0` V / `0` B) | **`82`** (`-104` exactas · **`100 %` `QA-01.4A`**) |
+| Esfuerzo total abierto (`sqale_index`) | `899 min` | **`382 min`** (`-517 min` / `-8h 37m`) |
+| Cobertura global / líneas / ramas | `81,3 %` / `80,1 %` / `84,1 %` | **`83,4 %` / `83,1 %` (`4.087/4.921`) / `84,3 %`** |
+| Quality Gate New Code / Duplicación | `OK` (`93,2 %`) / `1,8 %` | **`OK` (`92,0 %`) / `1,8 %`** |
 
 ---
 
