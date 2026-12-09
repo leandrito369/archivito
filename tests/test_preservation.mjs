@@ -186,3 +186,25 @@ test("papelera (moveToTrash, restoreFromTrash, partitionByTrash) y compatibilida
   assert.equal("deletedAt" in encodedActive, false);
   assert.equal(encodedTrashed.deletedAt, "2026-11-29T15:00:00.000Z");
 });
+
+test("QA-01.4B (S9382): stampPageHashes calcula 4 caras en orden determinista y rechaza hoja inválida", async () => {
+  await assert.rejects(() => Preservation.stampPageHashes(null), /Hoja inválida/);
+  const f = new Uint8Array([1, 2, 3]);
+  const b = new Uint8Array([4, 5, 6]);
+  const fd = new Uint8Array([7, 8, 9]);
+  const bd = new Uint8Array([10, 11, 12]);
+  const page = {
+    id: "p-4b",
+    front: fakeBlob(f),
+    back: fakeBlob(b),
+    frontDerived: fakeBlob(fd),
+    backDerived: fakeBlob(bd)
+  };
+  const stamped = await Preservation.stampPageHashes(page);
+  assert.equal(stamped.frontSha256, sha(f));
+  assert.equal(stamped.backSha256, sha(b));
+  assert.equal(stamped.frontDerivedSha256, sha(fd));
+  assert.equal(stamped.backDerivedSha256, sha(bd));
+  const reused = await Preservation.stampPageHashes(stamped, stamped);
+  assert.deepEqual(reused, stamped);
+});

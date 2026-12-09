@@ -44,20 +44,31 @@
       : [asPage({id:"legacy",front:record.front,back:record.back,thumb:record.thumb},0)];
     return {...record,schemaVersion:record.schemaVersion>=3?3:2,deletedAt:deletedAtOrNull(record.deletedAt),pages};
   }
+  async function encodePage(page, blobToDataURL) {
+    const [front, back, frontDerived, backDerived] = await Promise.all([
+      blobToDataURL(page.front),
+      page.back ? blobToDataURL(page.back) : null,
+      page.frontDerived ? blobToDataURL(page.frontDerived) : null,
+      page.backDerived ? blobToDataURL(page.backDerived) : null
+    ]);
+    return {
+      id: page.id,
+      caption: page.caption,
+      front,
+      back,
+      frontDerived,
+      backDerived,
+      frontCrop: page.frontCrop,
+      backCrop: page.backCrop
+    };
+  }
   async function encode(record, blobToDataURL) {
-    const normalized=normalize(record);
-    const pages=[];
+    const normalized = normalize(record);
+    const pages = [];
     for (const page of normalized.pages) {
-      pages.push({
-        id:page.id,caption:page.caption,
-        front:await blobToDataURL(page.front),
-        back:page.back?await blobToDataURL(page.back):null,
-        frontDerived:page.frontDerived?await blobToDataURL(page.frontDerived):null,
-        backDerived:page.backDerived?await blobToDataURL(page.backDerived):null,
-        frontCrop:page.frontCrop,backCrop:page.backCrop
-      });
+      pages.push(await encodePage(page, blobToDataURL));
     }
-    return {...copyMeta(normalized),pages};
+    return { ...copyMeta(normalized), pages };
   }
   function boundedText(x,max=100) {return String(x??"").slice(0,max);}
   function decodeDerivedSide(isV3, rawImage, rawCrop, dataToBlob) {

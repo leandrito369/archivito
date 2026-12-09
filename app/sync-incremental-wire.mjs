@@ -33,23 +33,38 @@ export function validateIncrementalWire(w){
  if(new TextEncoder().encode(JSON.stringify(w)).length>MAX_HEADER)fail();
  return decoded;
 }
+function buildUploadSpecs(h,byId,objects){
+ const specs=[];
+ for(const r of h.refs){
+  if(r.born!==h.revision){continue;}
+  const b=byId.get(r.id);
+  const count=Math.ceil(b.length/CHUNK);
+  const entries=[];
+  for(let i=0;i<count;i++){
+   const bytes=b.subarray(i*CHUNK,(i+1)*CHUNK);
+   const name=path(h,r,i);
+   objects.set(name,bytes);
+   entries.push({index:i,path:name,bytes});
+  }
+  specs.push({id:r.id,entries});
+ }
+ return specs;
+}
 export async function makeIncrementalWire(input,previous=null,expectedBase=null){
  const d=structuredClone(input),prior=structuredClone(previous),base=structuredClone(expectedBase);
  await validateIncrementalDelta(d,prior);
  const h=d.header;
  validateBase(h,base);
- if(prior&&(base.revision!==prior.revision||base.operationId!==prior.operationId))fail();
+ if(prior&&(base.revision!==prior.revision||base.operationId!==prior.operationId)){fail();}
  const e=h.metadata,w={format:FORMAT,header:{...h,metadata:{...e,nonce:toBase64Url(e.nonce),ciphertext:toBase64Url(e.ciphertext)}},base,uploads:[]},objects=new Map();
  const byId=new Map(d.newAssets.map(a=>[a.id,a.ciphertext]));
- for(const r of h.refs){
-  if(r.born!==h.revision)continue;
-  const b=byId.get(r.id),chunks=[];
-  for(let i=0;i<Math.ceil(b.length/CHUNK);i++){
-   const bytes=b.subarray(i*CHUNK,(i+1)*CHUNK),name=path(h,r,i);
-   chunks.push({index:i,path:name,size:bytes.length,sha256:await sha256Hex(bytes)});objects.set(name,bytes);
-  }
-  w.uploads.push({id:r.id,chunks});
- }
+ const specs=buildUploadSpecs(h,byId,objects);
+ w.uploads=await Promise.all(specs.map(async({id,entries})=>({
+  id,
+  chunks:await Promise.all(entries.map(async({index,path:name,bytes})=>({
+   index,path:name,size:bytes.length,sha256:await sha256Hex(bytes),
+  }))),
+ })));
  validateIncrementalWire(w);
  return {
   wire:w,

@@ -31,7 +31,13 @@
   - [test_sync_incremental_lab_ui.mjs](../../tests/test_sync_incremental_lab_ui.mjs): cobertura real de `app/sync-incremental-lab-ui.mjs` y `app/sync-v3-metrics.mjs`, más ampliaciones en `test_backup_plan.mjs` y `test_session_key.mjs`.
 - Suites obligatorias: `npm run test:coverage`, `npm run build:pages`, `npm run test:pages`, `node --check` sobre JS/HTML/TS, `browser-smoke.yml` (Chromium + Firefox), `incremental-closed-runtime.yml`, `incremental-supabase-*.yml` y `sonarcloud.yml`.
 
-## 3. Trazabilidad y criterio de cierre
+## 3. Cierre verificado en `main`
 
-Las `104` incidencias objetivo de `QA-01.4A` se marcarán como `Corregida` en `INVENTARIO_SONARCLOUD.csv` únicamente tras verificar su cierre en `main` post-fusión conforme al protocolo de 13 pasos.
+- **Integración:** PR #81 (`squash`) → `main` **`3d0bda807ce9b0cfc7d6d0199785da4dbc57f605`** (`3/3` workflows `main` ✅: `SonarCloud` run `48366684933`, `Cloudflare Pages` run `48366685190`, `Navegador local` run `48366685105`).
+- **Análisis SonarCloud verificado (`main`):** **`0ba131ed-c97c-4f20-ad56-053180ff4108`** (`2026-12-09T17:51:40+0000`, `revision = 3d0bda807ce9b0cfc7d6d0199785da4dbc57f605`, Quality Gate **`OK`**, **`A/A/A`** global).
+- **Resultados verificados:**
+  - **`104/104` incidencias `QA-01.4A` cerradas (`100 %`):** `code_smells` descendió de **`186` → `82`** (`-104`; `0` vulnerabilidades, `0` bugs, `0` hotspots; `sqale_index` descendió de **`899 min` → `382 min`**, `-517 min`).
+  - **Cobertura global:** ascendió de **`81,3 %` → `83,4 %`** (`+2,1 %`; `83,1 %` líneas `4.087/4.921`, `84,3 %` ramas `1.857/2.204`, New Code `92,0 %`; duplicación `1,8 %`).
+  - **Re-rastreos `S9382` contabilizados honestamente:** `3` incidencias preexistentes `javascript:S9382` en líneas desplazadas por llaves `S2681` (`app/sync-incremental-local.mjs:50,53` y `app/sync-incremental-wire.mjs:75`) recibieron claves nuevas en SonarCloud (`AaJb71hYfk6BsDhpybuO`, `AaJb71hYfk6BsDhpybuP`, `AaJb71jufk6BsDhpybuQ`) y fueron actualizadas **en su lugar** en `INVENTARIO_SONARCLOUD.csv` (sin inflar el conteo de `Corregida`: `183 Corregida` + `82` abiertas = `265` filas exactas, `382 min` exactos).
+- **Estado del subcorte:** **Cerrado 100 %** en `main` (`3d0bda8`). Siguiente lote: **`QA-01.4B`** (análisis caso por caso de las `39` `javascript:S9382`).
 

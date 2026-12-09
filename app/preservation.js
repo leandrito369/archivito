@@ -65,21 +65,24 @@
     return sha256Bytes(await blob.arrayBuffer());
   }
 
-  async function stampPageHashes(page, previousPage = null) {
-    if (!page || typeof page !== "object") throw new Error("Hoja inválida para calcular hashes.");
-    const next = { ...page };
-    for (const side of ALL_SIDES) {
-      const key = hashKeyFor(side);
-      const blob = page[side];
-      if (!isBlobLike(blob)) {
-        next[key] = null;
-      } else if (previousPage && previousPage[side] === blob && isSha256Hex(previousPage[key])) {
-        next[key] = previousPage[key];
-      } else {
-        next[key] = await sha256Blob(blob);
-      }
+  async function resolveSideHash(page, previousPage, side) {
+    const key = hashKeyFor(side);
+    const blob = page[side];
+    if (!isBlobLike(blob)) {
+      return [key, null];
     }
-    return next;
+    if (previousPage && previousPage[side] === blob && isSha256Hex(previousPage[key])) {
+      return [key, previousPage[key]];
+    }
+    return [key, await sha256Blob(blob)];
+  }
+
+  async function stampPageHashes(page, previousPage = null) {
+    if (!page || typeof page !== "object") {
+      throw new Error("Hoja inválida para calcular hashes.");
+    }
+    const entries = await Promise.all(ALL_SIDES.map(side => resolveSideHash(page, previousPage, side)));
+    return { ...page, ...Object.fromEntries(entries) };
   }
 
   async function stampRecordHashes(record, previousRecord = null) {
