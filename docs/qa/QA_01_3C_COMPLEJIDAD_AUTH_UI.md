@@ -36,6 +36,11 @@
 - Ampliadas [test_backup_plan.mjs](../../tests/test_backup_plan.mjs), [test_image_mobile.mjs](../../tests/test_image_mobile.mjs), [test_perspective.cjs](../../tests/test_perspective.cjs) y [test_qa_01_2d_bugs.mjs](../../tests/test_qa_01_2d_bugs.mjs).
 - Suites obligatorias: `npm run test:coverage`, `npm run build:pages`, `npm run test:pages`, `node --check` sobre HTML/JS y `browser-smoke.yml` (Chromium + Firefox reales, incluyendo `test_digitalizacion.py`, `test_capture_existing.py`, `test_archive_v3.py`, `test_backup_v4.py`, `test_mobile_exif.py` y `test_three_viewer.py`).
 
-## 4. Trazabilidad y criterio de cierre
+## 4. Trazabilidad y cierre verificado en `main`
 
-Las `8` incidencias objetivo de `QA-01.3C` se marcarán como `Corregida` en `INVENTARIO_SONARCLOUD.csv` únicamente tras verificar su cierre en `main` post-fusión conforme al protocolo de 13 pasos.
+- **PR / integración:** PR #79 fusionado en `main` (`63ec58a409e234b71d6e0e20ed3cd9c9939f0a35`).
+- **CI `main`:** `Cloudflare Pages` (`19s`), `SonarCloud` (`1m18s`) y `Navegador local` (`1m47s`) — **3/3 PASS** (en PR #79 también **4/4 PASS** con Chromium + Firefox).
+- **SonarCloud `main` (análisis `e66fe80c-3084-43d7-9bf7-078cb0a12327`, `2026-12-04T15:59:23+0000`):**
+  - Las **`8` incidencias objetivo de `QA-01.3C`** (`5` `S3776` + `2` `S3358` + `1` `S1788`, `76 min`) quedaron **verificadas cerradas** (`Corregida` en `INVENTARIO_SONARCLOUD.csv`).
+  - Adicionalmente se resolvieron `2` incidencias incidentales (`QA-01.4A`: `AaI93BKTFKYJujZFu1Vv` `S7786` y `AaIEtAyrOxTf-myh2C6w` `S7723`), manteniendo `1` `S9382` re-rastreada en `app/archive-v3.js:136` (`AaJByMrRtv0sEcAujDZc`) como `Pendiente` para `QA-01.4B`.
+  - **Delta global en `main`:** `code_smells`: `202 → 192` (`-10`), `sqale_index`: `1.014 → 931 min` (`-83 min`), **cobertura global: `80,0 % → 80,9 %`** (`79,6 %` líneas / `83,9 %` ramas; New Code `93,1 %`), duplicación: `1,9 % → 1,8 %`, manteniendo **`0` vulnerabilidades / `0` bugs / `0` hotspots / `A/A/A`**.

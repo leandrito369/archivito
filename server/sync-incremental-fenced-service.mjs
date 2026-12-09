@@ -59,3 +59,66 @@ export async function handleFencedIncremental({action,body,block,fence,token,ver
  if(action==="catalog")return service.catalog(token,body);
  return service.getBlock(token,body);
 }
+export async function readBoundedBody(req,max){
+ const reader=req.body?.getReader();
+ if(!reader){throw new Error("body");}
+ const parts=[];
+ let length=0;
+ try{
+  for(;;){
+   const {done,value}=await reader.read();
+   if(done){break;}
+   length+=value.length;
+   if(length>max){throw new Error("size");}
+   parts.push(value);
+  }
+ }finally{
+  await reader.cancel().catch(()=>{});
+ }
+ const out=new Uint8Array(length);
+ let offset=0;
+ for(const part of parts){
+  out.set(part,offset);
+  offset+=part.length;
+ }
+ return out;
+}
+export async function readEdgePayload(req,action,params,corsHeaders){
+ const reject415=()=>
+  new Response(JSON.stringify({error:"rejected"}),{
+   status:415,
+   headers:{...corsHeaders,"Content-Type":"application/json"},
+  });
+ if(action==="block"){
+  if(req.headers.get("content-type")!=="application/octet-stream"){return reject415();}
+  return {
+   body:null,
+   block:{
+    archiveId:params.get("archiveId"),
+    operationId:params.get("operationId"),
+    path:params.get("path"),
+    bytes:await readBoundedBody(req,4194304),
+   },
+  };
+ }
+ if(req.headers.get("content-type")?.split(";")[0]!=="application/json"){return reject415();}
+ const bytes=await readBoundedBody(req,600000);
+ return {
+  body:JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes)),
+  block:undefined,
+ };
+}
+export function buildEdgeResponse(action,result,corsHeaders){
+ if(action==="download"){
+  if(!(result instanceof Uint8Array)){throw new TypeError("download bytes");}
+  // Own ArrayBuffer for BodyInit (Deno/TypeScript typed-array generics).
+  return new Response(new Uint8Array(result).buffer,{
+   status:200,
+   headers:{...corsHeaders,"Content-Type":"application/octet-stream"},
+  });
+ }
+ return new Response(JSON.stringify(result),{
+  status:200,
+  headers:{...corsHeaders,"Content-Type":"application/json"},
+ });
+}
