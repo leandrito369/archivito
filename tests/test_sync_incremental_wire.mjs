@@ -39,3 +39,31 @@ test("missing and tampered blocks, foreign memory and false birth rejected",asyn
  await assert.rejects(readIncrementalAsset(l.w.wire,{...l.expected,memoryId:randomUUID()},r,async p=>l.w.chunk(p)));
  await assert.rejects(readIncrementalAsset(l.w.wire,l.expected,{...r,born:2},async p=>l.w.chunk(p)));
 });
+test("QA-01.4B (S9382): makeIncrementalWire preserva orden determinista multi-activo y multi-bloque",async()=>{
+ const key=await unlockRecoveryCode(await generateRecoveryCode());
+ const c={archiveId:randomUUID(),memoryId:randomUUID(),operationId:randomUUID(),revision:1};
+ const r={
+  id:"local-multi",schemaVersion:3,kind:"letter",title:"Multi",date:"",from:"",to:"",note:"",tags:[],favorite:false,
+  createdAt:"2026-12-09",updatedAt:"2026-12-09",
+  pages:[{
+   id:"p1",caption:"",
+   front:new Blob([new Uint8Array(CHUNK+19).fill(1)],{type:"image/png"}),
+   back:new Blob([new Uint8Array(CHUNK+31).fill(2)],{type:"image/png"}),
+   frontDerived:null,backDerived:null,frontCrop:null,backCrop:null,
+  }],
+ };
+ const delta=await prepareIncremental(key,c,r);
+ const built=await makeIncrementalWire(delta);
+ assert.deepEqual(built.wire.uploads.map(u=>u.id),delta.header.refs.map(ref=>ref.id));
+ for(const u of built.wire.uploads){
+  assert.deepEqual(u.chunks.map(ch=>ch.index),[0,1]);
+ }
+ const expected={...c,keyId:key.keyId};
+ const out=await decodeIncremental(key,expected,validateIncrementalWire(built.wire),{
+  readAsset:ref=>readIncrementalAsset(built.wire,expected,ref,async p=>built.chunk(p)),
+  validateImage:async()=>{},
+  makeThumb:async b=>b,
+ });
+ assert.equal(out.pages[0].front.size,CHUNK+19);
+ assert.equal(out.pages[0].back.size,CHUNK+31);
+});

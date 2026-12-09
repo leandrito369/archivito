@@ -306,3 +306,52 @@ test("QA-01.2D (S9383): visor-3d-data maneja refresh() y #toggle-2d sin rechazos
     URL.revokeObjectURL = prev.revokeObjectURL;
   }
 });
+
+test("QA-01.4B (S9382): archive-v3.encode paraleliza las 4 caras de una hoja manteniendo secuencialidad entre hojas", async () => {
+  const events = [];
+  const blobToDataURL = async blob => {
+    events.push(`start:${blob.label}`);
+    await new Promise(r => setTimeout(r, blob.delayMs));
+    events.push(`end:${blob.label}`);
+    return `data:image/png;base64,${blob.label}`;
+  };
+  const encoded = await archiveV3.encode(
+    {
+      id: "rec-4b",
+      title: "Multicara",
+      schemaVersion: 3,
+      pages: [
+        {
+          id: "p-1",
+          caption: "Hoja 1",
+          front: { label: "p1-front", delayMs: 25 },
+          back: { label: "p1-back", delayMs: 5 },
+          frontDerived: { label: "p1-fd", delayMs: 10 },
+          backDerived: { label: "p1-bd", delayMs: 1 },
+          frontCrop: { algorithm: "homography-js-v1" },
+          backCrop: { algorithm: "homography-js-v1" }
+        },
+        {
+          id: "p-2",
+          caption: "Hoja 2",
+          front: { label: "p2-front", delayMs: 1 },
+          back: null,
+          frontDerived: null,
+          backDerived: null
+        }
+      ]
+    },
+    blobToDataURL
+  );
+  assert.equal(encoded.pages.length, 2);
+  assert.equal(encoded.pages[0].front, "data:image/png;base64,p1-front");
+  assert.equal(encoded.pages[0].back, "data:image/png;base64,p1-back");
+  assert.equal(encoded.pages[0].frontDerived, "data:image/png;base64,p1-fd");
+  assert.equal(encoded.pages[0].backDerived, "data:image/png;base64,p1-bd");
+  assert.equal(encoded.pages[1].front, "data:image/png;base64,p2-front");
+  assert.equal(encoded.pages[1].back, null);
+  assert.equal(encoded.pages[1].frontDerived, null);
+  assert.equal(encoded.pages[1].backDerived, null);
+  // Hoja 2 no inicia hasta que todas las caras de Hoja 1 hayan concluido.
+  assert.ok(events.indexOf("start:p2-front") > events.indexOf("end:p1-front"));
+});

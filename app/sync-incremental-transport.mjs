@@ -20,14 +20,18 @@ function headerBytes(h){
 }
 async function fingerprint(d,base){
  const h=validateIncrementalHeader(d.header),refs=new Map(h.refs.filter(r=>r.born===h.revision).map(r=>[r.id,r]));
- if(!exact(d,["header","newAssets"])||!Array.isArray(d.newAssets)||d.newAssets.length!==refs.size)fail();
- const assets=[];
+ if(!exact(d,["header","newAssets"])||!Array.isArray(d.newAssets)||d.newAssets.length!==refs.size){fail();}
+ const pending=[];
  for(const a of d.newAssets){
-  if(!exact(a,["id","ciphertext"])||!refs.has(a.id)||!(a.ciphertext instanceof Uint8Array))fail();
+  if(!exact(a,["id","ciphertext"])||!refs.has(a.id)||!(a.ciphertext instanceof Uint8Array)){fail();}
   const r=refs.get(a.id);refs.delete(a.id);
-  if(a.ciphertext.length!==r.size||await sha256Hex(a.ciphertext)!==r.cipherSha256)fail();
-  assets.push([a.id,r.cipherSha256]);
+  if(a.ciphertext.length!==r.size){fail();}
+  pending.push({id:a.id,ciphertext:a.ciphertext,cipherSha256:r.cipherSha256});
  }
+ const assets=await Promise.all(pending.map(async({id,ciphertext,cipherSha256})=>{
+  if(await sha256Hex(ciphertext)!==cipherSha256){fail();}
+  return [id,cipherSha256];
+ }));
  assets.sort((a,b)=>a[0].localeCompare(b[0]));
  const serialized=headerBytes(h);
  return {hash:await sha256Hex(enc.encode(JSON.stringify([base===null?null:[base.revision,base.operationId],await sha256Hex(serialized),assets]))),headerSize:serialized.byteLength};

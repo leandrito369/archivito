@@ -253,15 +253,22 @@ function indexFreshAssets(newAssets){
  }
  return fresh;
 }
-async function verifyDeltaRef(h,r,fresh,oldRefs){
- if(r.born===h.revision){
-  const b=fresh.get(r.id);
-  if(oldRefs.has(r.id)||!b||b.length!==r.size||(await sha256Hex(b))!==r.cipherSha256){fail();}
-  fresh.delete(r.id);
-  return b.length;
+function collectDeltaVerification(h,fresh,oldRefs){
+ let newBytes=0;
+ const toHash=[];
+ for(const r of h.refs){
+  if(r.born===h.revision){
+   const b=fresh.get(r.id);
+   if(oldRefs.has(r.id)||!b||b.length!==r.size){fail();}
+   fresh.delete(r.id);
+   newBytes+=b.length;
+   toHash.push({bytes:b,cipherSha256:r.cipherSha256});
+  }else if(!oldRefs.has(r.id)||!refEqual(r,oldRefs.get(r.id))){
+   fail();
+  }
  }
- if(!oldRefs.has(r.id)||!refEqual(r,oldRefs.get(r.id))){fail();}
- return 0;
+ if(fresh.size){fail();}
+ return {newBytes,toHash};
 }
 export async function validateIncrementalDelta(input,previous=null){
  const delta=structuredClone(input);
@@ -269,11 +276,10 @@ export async function validateIncrementalDelta(input,previous=null){
  const h=validateIncrementalHeader(delta.header);
  const oldRefs=collectPreviousRefs(h,previous);
  const fresh=indexFreshAssets(delta.newAssets);
- let newBytes=0;
- for(const r of h.refs){
-  newBytes+=await verifyDeltaRef(h,r,fresh,oldRefs);
- }
- if(fresh.size){fail();}
+ const {newBytes,toHash}=collectDeltaVerification(h,fresh,oldRefs);
+ await Promise.all(toHash.map(async({bytes,cipherSha256})=>{
+  if((await sha256Hex(bytes))!==cipherSha256){fail();}
+ }));
  return {newBytes,newAssets:delta.newAssets.length,reusedAssets:h.refs.length-delta.newAssets.length};
 }
 async function decryptIncrementalSide(key,h,d,readAsset){

@@ -88,6 +88,12 @@ function collectPageSides(p,page,state){
   state.pending.push({b,descriptor});
  }
 }
+async function sealPendingAsset(key,c,b,d){
+ const bytes=new Uint8Array(await b.arrayBuffer());
+ const [sha256,sealed]=await Promise.all([sha256Hex(bytes),seal(key,ctx(c,d.id,"asset"),bytes)]);
+ d.sha256=sha256;
+ return sealed;
+}
 export async function encodeV3Record(key,c,record){
  c=context(c);
  // Snapshot before awaits; Blobs are immutable and structuredClone preserves their bytes.
@@ -103,8 +109,7 @@ export async function encodeV3Record(key,c,record){
   pages.push(page);
  }
  for(const {b,descriptor:d} of state.pending){
-  const bytes=new Uint8Array(await b.arrayBuffer());d.sha256=await sha256Hex(bytes);
-  assets.push(await seal(key,ctx(c,d.id,"asset"),bytes));
+  assets.push(await sealPendingAsset(key,c,b,d));
  }
  const manifest={format:MANIFEST,operationId:c.operationId,record:m,pages};
  if(encoder.encode(JSON.stringify(manifest)).length>MAX_META)fail();

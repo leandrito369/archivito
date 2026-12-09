@@ -23,18 +23,20 @@ const mandatory = new Set([
 ]);
 async function exists(path) { try { return (await stat(path)).isFile(); } catch { return false; } }
 
+async function copyPublicFile(name) {
+  const input = join(src, name);
+  if (!(await exists(input))) {
+    if (mandatory.has(name)) { throw new Error("Archivo obligatorio faltante: " + name); }
+    return;
+  }
+  if (![".html", ".js"].includes(extname(name))) { throw new Error("Extensión no permitida: " + name); }
+  await copyFile(input, join(appOut, name));
+}
+
 async function main() {
   await rm(destination, { recursive: true, force: true });
   await mkdir(appOut, { recursive: true });
-  for (const name of publicFiles) {
-    const input = join(src, name);
-    if (!(await exists(input))) {
-      if (mandatory.has(name)) throw new Error("Archivo obligatorio faltante: " + name);
-      continue;
-    }
-    if (![".html", ".js"].includes(extname(name))) throw new Error("Extensión no permitida: " + name);
-    await copyFile(input, join(appOut, name));
-  }
+  await Promise.all([...publicFiles].map(copyPublicFile));
 
   // Única entrada ESM que importa paquetes. Se crea un bundle autónomo.
   await build({
