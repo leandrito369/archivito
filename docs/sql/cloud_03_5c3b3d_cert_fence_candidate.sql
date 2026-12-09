@@ -50,7 +50,7 @@ begin
        '73ac551b-2df8-4da7-91b8-4adf18d83901'::uuid,
        '73ac551b-2df8-4da7-91b8-4adf18d83902'::uuid,
        '73ac551b-2df8-4da7-91b8-4adf18d83903'::uuid)
-  then raise exception using errcode='42501',message='certification denied'; end if;
+  then raise insufficient_privilege using message='certification denied'; end if;
   return w;
 end $$;
 
@@ -61,34 +61,36 @@ create function archivito_inc_cert_candidate.claim(
   p_operation uuid,p_revision integer,p_digest text,p_bytes bigint
 ) returns archivito_inc_cert_candidate.fences
 language plpgsql security invoker set search_path='' as $$
-declare w archivito_inc_cert_candidate.windows%rowtype; f archivito_inc_cert_candidate.fences%rowtype;
-        t timestamptz; used bigint; n bigint;
+declare
+  c_lease constant interval := interval '30 seconds';
+  w archivito_inc_cert_candidate.windows%rowtype; f archivito_inc_cert_candidate.fences%rowtype;
+  t timestamptz; used bigint; n bigint;
 begin
   w:=archivito_inc_cert_candidate.guard_window(p_window,p_archive,p_actor,p_key,p_memory);
   if p_operation is null or p_revision is null or p_revision not between 1 and 24
      or (p_revision=1 and p_actor is distinct from w.owner_id)
      or p_digest is null or p_digest !~ '^[0-9a-f]{64}$'
      or p_bytes is null or p_bytes not between 1 and w.quota_bytes
-  then raise exception using errcode='42501',message='certification denied'; end if;
+  then raise insufficient_privilege using message='certification denied'; end if;
   select * into f from archivito_inc_cert_candidate.fences
     where window_id=p_window and operation_id=p_operation for update;
   t:=clock_timestamp();
-  if t>=w.expires_at then raise exception using errcode='42501',message='certification expired';end if;
+  if t>=w.expires_at then raise insufficient_privilege using message='certification expired';end if;
   if found then
     if f.actor is distinct from p_actor or f.memory_id is distinct from p_memory
        or f.revision is distinct from p_revision or f.wire_digest is distinct from p_digest
        or f.reserved_bytes is distinct from p_bytes or f.lease_until>t
-    then raise exception using errcode='42501',message='certification lease denied';end if;
+    then raise insufficient_privilege using message='certification lease denied';end if;
     update archivito_inc_cert_candidate.fences
-       set generation=generation+1,token=gen_random_uuid(),lease_until=least(t+interval '30 seconds',w.expires_at)
+       set generation=generation+1,token=gen_random_uuid(),lease_until=least(t+c_lease,w.expires_at)
        where window_id=p_window and operation_id=p_operation returning * into f;
   else
     select coalesce(sum(reserved_bytes),0),count(*) into used,n from archivito_inc_cert_candidate.fences where window_id=p_window;
     if used+p_bytes>w.quota_bytes or n>=w.max_operations
-    then raise exception using errcode='42501',message='certification quota';end if;
+    then raise insufficient_privilege using message='certification quota';end if;
     insert into archivito_inc_cert_candidate.fences values(
       p_window,p_operation,p_actor,p_memory,p_revision,p_digest,p_bytes,1,
-      gen_random_uuid(),least(t+interval '30 seconds',w.expires_at)) returning * into f;
+      gen_random_uuid(),least(t+c_lease,w.expires_at)) returning * into f;
   end if;
   return f;
 end $$;
@@ -111,7 +113,7 @@ begin
   if not found or t>=w.expires_at or t>=f.lease_until or p_actor is distinct from f.actor
      or p_memory is distinct from f.memory_id or p_generation is distinct from f.generation
      or p_token is distinct from f.token or p_digest is distinct from f.wire_digest
-  then raise exception using errcode='42501',message='certification fence denied';end if;
+  then raise insufficient_privilege using message='certification fence denied';end if;
   if p_renew is true then
     update archivito_inc_cert_candidate.fences set lease_until=least(t+interval '30 seconds',w.expires_at)
     where window_id=p_window and operation_id=p_operation;

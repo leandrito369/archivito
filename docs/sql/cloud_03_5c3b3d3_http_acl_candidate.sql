@@ -32,14 +32,17 @@ create policy inc_cert_exec_read on public.archives for select to archivito_cert
 create policy inc_cert_exec_lock on public.archives for update to archivito_cert_executor using(true) with check(false);
 create policy inc_cert_exec_read on public.archive_members for select to archivito_cert_executor using(true);
 create policy inc_cert_exec_lock on public.archive_members for update to archivito_cert_executor using(true) with check(false);
-do $$ declare t text; begin
- foreach t in array array['gates','operations','manifests','heads','assets','blocks','refs','holds'] loop
+do $$ declare
+ t text;
+ rw_tables constant text[] := array['operations','manifests','heads','assets','blocks'];
+begin
+ foreach t in array array['gates','refs','holds'] || rw_tables loop
   execute format('create policy inc_cert_exec_read on archivito_inc.%I for select to archivito_cert_executor using(true)',t);
  end loop;
- foreach t in array array['operations','manifests','heads','assets','blocks','refs'] loop
+ foreach t in array rw_tables || array['refs'] loop
   execute format('create policy inc_cert_exec_insert on archivito_inc.%I for insert to archivito_cert_executor with check(true)',t);
  end loop;
- foreach t in array array['operations','manifests','heads','assets','blocks'] loop
+ foreach t in array rw_tables loop
   execute format('create policy inc_cert_exec_update on archivito_inc.%I for update to archivito_cert_executor using(true) with check(true)',t);
  end loop;
 end $$;
@@ -120,15 +123,17 @@ end $e56_step$;
 create function archivito_inc_cert_candidate.lock_actor_context(
  p_actor uuid,p_session uuid,p_archive uuid,p_role text,p_key text
 ) returns void language plpgsql security invoker set search_path='' as $$
-declare r text; k text;
+declare
+ c_denied constant text := 'certification denied';
+ r text; k text;
 begin
  if p_actor is null or p_session is null or p_archive is null
     or p_role is null or p_role not in('owner','editor') or p_key is null
- then raise insufficient_privilege using message='certification denied';end if;
+ then raise insufficient_privilege using message=c_denied;end if;
  -- Exclusive gate lock upfront: no SHARE -> UPDATE upgrade during core step.
  -- Closed gate still rejects in the actual core RPC; this helper cannot open it.
  perform 1 from archivito_inc.gates where archive_id=p_archive for update;
- if not found then raise insufficient_privilege using message='certification denied';end if;
+ if not found then raise insufficient_privilege using message=c_denied;end if;
  perform archivito_inc_cert_candidate.lock_session(p_actor,p_session);
  select role into r from public.archive_members where archive_id=p_archive and user_id=p_actor for share;
  select key_fingerprint into k from public.archives where id=p_archive for share;
@@ -143,14 +148,16 @@ grant execute on function archivito_inc_cert_candidate.lock_actor_context(uuid,u
 -- A final guard after core work revalidates expiry and session not_after.
 create function archivito_inc_cert_candidate.actor_guard(p_actor uuid,p_session uuid,p_archive uuid)
 returns archivito_inc_cert_candidate.windows language plpgsql security invoker set search_path='' as $$
-declare w archivito_inc_cert_candidate.windows%rowtype;
+declare
+ c_denied constant text := 'certification denied';
+ w archivito_inc_cert_candidate.windows%rowtype;
 begin
  select * into w from archivito_inc_cert_candidate.windows where archive_id=p_archive for update;
  if not found or w.enabled is distinct from true or clock_timestamp()<w.opened_at or clock_timestamp()>=w.expires_at
- then raise insufficient_privilege using message='certification denied';end if;
- if p_actor is null or p_session is null or p_actor not in(w.owner_id,w.editor_id) then raise insufficient_privilege using message='certification denied';end if;
+ then raise insufficient_privilege using message=c_denied;end if;
+ if p_actor is null or p_session is null or p_actor not in(w.owner_id,w.editor_id) then raise insufficient_privilege using message=c_denied;end if;
  perform archivito_inc_cert_candidate.lock_actor_context(p_actor,p_session,p_archive,case when p_actor=w.owner_id then 'owner' else 'editor' end,w.key_id);
- if clock_timestamp()>=w.expires_at then raise insufficient_privilege using message='certification denied';end if;
+ if clock_timestamp()>=w.expires_at then raise insufficient_privilege using message=c_denied;end if;
  return w;
 end $$;
 
@@ -161,25 +168,28 @@ create function archivito_inc_cert_candidate.dispatch(
  p_memory uuid default null,p_operation uuid default null,p_asset uuid default null,
  p_hash text default null,p_generation bigint default null,p_token uuid default null
 ) returns jsonb language plpgsql security definer set search_path='' set lock_timeout='5s' as $$
-declare win archivito_inc_cert_candidate.windows%rowtype; i record; f archivito_inc_cert_candidate.fences%rowtype;
+declare
+ c_claim constant text := 'claim';
+ c_intent constant text := 'intent';
+ win archivito_inc_cert_candidate.windows%rowtype; i record; f archivito_inc_cert_candidate.fences%rowtype;
  result jsonb; mem uuid;
 begin
- if p_action is null or p_action not in('claim','lookup','attest','commit','intent','head','revision','catalog') then raise exception 'invalid action';end if;
+ if p_action is null or p_action not in(c_claim,'lookup','attest','commit',c_intent,'head','revision','catalog') then raise exception 'invalid action';end if;
  win:=archivito_inc_cert_candidate.actor_guard(p_actor,p_session,p_archive);
- if p_action in('claim','lookup','attest','commit') then
+ if p_action in(c_claim,'lookup','attest','commit') then
   select * into strict i from archivito_inc_cert_candidate.wire_identity(p_wire);
   if i.archive_id is distinct from p_archive then raise exception 'scope';end if;
-  if p_action='claim' then
+  if p_action=c_claim then
    if p_generation is not null or p_token is not null then raise exception 'unexpected fence';end if;
    result:=archivito_inc_cert_candidate.claim_begin(win.id,p_actor,p_wire);
   else
    result:=archivito_inc_cert_candidate.fenced_step(win.id,p_actor,p_generation,p_token,p_action,p_wire,p_asset,p_hash);
   end if;
- elsif p_action='intent' then
+ elsif p_action=c_intent then
   select * into f from archivito_inc_cert_candidate.fences where window_id=win.id and operation_id=p_operation;
   if not found then raise insufficient_privilege using message='certification fence denied';end if;
   perform archivito_inc_cert_candidate.assert_fence(win.id,p_archive,p_actor,win.key_id,f.memory_id,p_operation,p_generation,p_token,f.wire_digest,true);
-  result:=public.sync_inc_inspect(p_actor,p_archive,'intent',null,p_operation,null);
+  result:=public.sync_inc_inspect(p_actor,p_archive,c_intent,null,p_operation,null);
   select * into strict i from archivito_inc_cert_candidate.wire_identity(result);
   if i.digest is distinct from f.wire_digest or i.memory_id is distinct from f.memory_id then raise exception 'intent mismatch';end if;
   perform archivito_inc_cert_candidate.assert_fence(win.id,p_archive,p_actor,win.key_id,f.memory_id,p_operation,p_generation,p_token,f.wire_digest);
