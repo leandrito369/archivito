@@ -168,4 +168,5 @@ test("QA-01.5A: assessStorage sin cuota, cuota ajustada (>85 %), uso >=80 %/>=90
   const classified = plan.classifyImport([makeRecord("c-1", "Local")], [makeRecord("c-1", "Backup")]);
   assert.throws(() => plan.resolveImportPlan(classified, "duplicate"), TypeError);
   assert.throws(() => plan.resolveImportPlan(null, "skip"), /Clasificación/);
+  assert.throws(() => plan.classifyImport(null, []), TypeError);
 });

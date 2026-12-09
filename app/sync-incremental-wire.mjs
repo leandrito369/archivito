@@ -7,7 +7,7 @@ const FORMAT="archivito-incremental-wire-v1",MAX_HEADER=600000;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,HEX=/^[0-9a-f]{64}$/;
 const uuid=x=>typeof x==="string"&&UUID.test(x),hex=x=>typeof x==="string"&&HEX.test(x);
 const exact=(x,k)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===k.length&&k.every(a=>Object.hasOwn(x,a));
-const fail=()=>{throw Error("Wire incremental inválido.");};
+const fail=()=>{throw new Error("Wire incremental inválido.");};
 const path=(h,r,i)=>[h.archiveId,h.memoryId,r.id,String(i)].join("/");
 function validateBase(h,b){
  if(h.revision===1){if(b!==null)fail();}
@@ -51,7 +51,14 @@ export async function makeIncrementalWire(input,previous=null,expectedBase=null)
   w.uploads.push({id:r.id,chunks});
  }
  validateIncrementalWire(w);
- return {wire:w,chunk(name){const b=objects.get(name);if(!b)fail();return b.slice();}};
+ return {
+  wire:w,
+  chunk(name){
+   const b=objects.get(name);
+   if(!b){fail();}
+   return b.slice();
+  },
+ };
 }
 // Reconstruct ONE immutable asset using its birth wire, not a later revision.
 // Caller must obtain birth wire via authorized committed reference lookup.
@@ -64,7 +71,10 @@ export async function readIncrementalAsset(input,expected,ref,readChunk){
  const out=new Uint8Array(r.size);let offset=0;
  for(const c of u.chunks){
   const b=await readChunk(c.path,c.size);if(!(b instanceof Uint8Array)||b.length!==c.size)fail();
-  const snap=b.slice();if(await sha256Hex(snap)!==c.sha256)fail();out.set(snap,offset);offset+=snap.length;
+  const snap=b.slice();
+  if(await sha256Hex(snap)!==c.sha256){fail();}
+  out.set(snap,offset);
+  offset+=snap.length;
  }
  if(await sha256Hex(out)!==r.cipherSha256)fail();
  return out;

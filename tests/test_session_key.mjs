@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
 if(!globalThis.crypto?.subtle)Object.defineProperty(globalThis,"crypto",{value:webcrypto,configurable:true});
-import {createSessionKeyGate} from "../app/session-key.mjs";
+import {createSessionKeyGate,inspectKeyAccess} from "../app/session-key.mjs";
 import {generateRecoveryCode,unlockRecoveryCode} from "../app/shared-crypto.mjs";
 const base={state:"authorized",userId:"u",role:"owner",archiveId:"a",fingerprint:null};
 test("sólo propietario con archivo no configurado genera candidato",async()=>{
@@ -45,4 +45,23 @@ test("local epoch guard uses no network and fails immediately after lock",async(
   const before=reads;assert.deepEqual(localGuard(),scope);assert.deepEqual(localGuard(),scope);assert.equal(reads,before);
   await authorize();assert.equal(reads,before+1);gate.lock();assert.throws(localGuard);
  }));
+});
+test("QA-01.5A: inspectKeyAccess valida huella y rechaza error de tabla archives",async()=>{
+ const makeClient=(archiveRes)=>({
+  auth:{
+   getSession:async()=>({data:{session:{access_token:"tok"}},error:null}),
+   getUser:async()=>({data:{user:{id:"u-1"}},error:null}),
+  },
+  from:(table)=>{
+   if(table==="archive_members"){
+    return {select:()=>({eq:async()=>({data:[{archive_id:"a-1",role:"owner"}],error:null})})};
+   }
+   return {select:()=>({eq:()=>({maybeSingle:async()=>archiveRes})})};
+  },
+ });
+ const ok=await inspectKeyAccess(makeClient({data:{id:"a-1",key_fingerprint:null},error:null}));
+ assert.equal(ok.state,"authorized");assert.equal(ok.fingerprint,null);
+ await assert.rejects(inspectKeyAccess(makeClient({data:null,error:new Error("db")})),/configuración de clave/);
+ const signedOut=await inspectKeyAccess({auth:{getSession:async()=>({data:{session:null},error:null})}});
+ assert.equal(signedOut.state,"signed-out");
 });

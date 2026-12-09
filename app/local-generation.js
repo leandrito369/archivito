@@ -7,7 +7,7 @@
  function generation(record){
   const g=record?.syncGeneration;
   if(g===undefined||g===null)return null;
-  if(typeof g!=="string"||!pattern.test(g))throw Error("Generación local inválida.");
+  if(typeof g!=="string"||!pattern.test(g))throw new Error("Generación local inválida.");
   return g;
  }
  function secureUuid(cryptoApi=root.crypto){
@@ -21,7 +21,7 @@
   throw new Error("El navegador no ofrece generación criptográfica aleatoria segura (Web Crypto).");
  }
  function stamp(record){
-  if(!record||typeof record!=="object"||typeof record.id!=="string"||!record.id)throw Error("Recuerdo inválido.");
+  if(!record||typeof record!=="object"||typeof record.id!=="string"||!record.id)throw new Error("Recuerdo inválido.");
   return {...record,syncGeneration:secureUuid()};
  }
  root.ArchivitoLocalGeneration=Object.freeze({generation,stamp,secureUuid});

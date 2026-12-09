@@ -98,7 +98,7 @@
   }
 
   function rectify(source, points, maxSide = MAX_SIDE) {
-    if (!source || !source.data || !source.width || !source.height)
+    if (!source?.data || !source.width || !source.height)
       throw new Error("Fotografía de entrada inválida.");
     const {width, height} = estimateSize(points, source.width, source.height, maxSide);
     const srcCorners = points.map(p => ({x: p.x * (source.width - 1),

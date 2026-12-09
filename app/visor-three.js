@@ -6,7 +6,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 export function createThreeViewer(stage, {onFailure=()=>{}}={}) {
   const math=globalThis.ArchivitoPaperMath;
-  if(!math) throw Error("Falta el módulo de geometría local.");
+  if(!math) throw new Error("Falta el módulo de geometría local.");
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:"low-power"});
   renderer.setClearColor(0x000000,0);
   renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -185,9 +185,10 @@ export function createThreeViewer(stage, {onFailure=()=>{}}={}) {
     renderer.domElement.remove();
   }
   renderer.domElement.addEventListener("webglcontextlost",event=>{
-    event.preventDefault();onFailure(Error("Se perdió el contexto WebGL."));dispose();
+    event.preventDefault();onFailure(new Error("Se perdió el contexto WebGL."));dispose();
   },{once:true});
   resize();reset();
-  renderer.setAnimationLoop(()=>{if(disposed)return;controls.update();renderer.render(scene,camera);});
+  renderer.setAnimationLoop(()=>{if(disposed){return;}
+    controls.update();renderer.render(scene,camera);});
   return {setPage,showSide,setCurvature,zoom,reset,dispose};
 }

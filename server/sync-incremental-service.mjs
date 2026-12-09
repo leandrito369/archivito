@@ -4,8 +4,12 @@ import {sha256Hex} from "../app/shared-crypto.mjs";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const HEX=/^[0-9a-f]{64}$/;
 const uuid=x=>typeof x==="string"&&UUID.test(x),hex=x=>typeof x==="string"&&HEX.test(x);
-const fail=()=>{throw Error("Operación incremental rechazada.");};
+const fail=()=>{throw new Error("Operación incremental rechazada.");};
 const exact=(x,k)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===k.length&&k.every(a=>Object.hasOwn(x,a));
+function query(q){
+ if(!q||!uuid(q.archiveId)||!uuid(q.memoryId)||!uuid(q.operationId)||!uuid(q.assetId)){fail();}
+ return {archiveId:q.archiveId,memoryId:q.memoryId,operationId:q.operationId,assetId:q.assetId};
+}
 export function validateCatalog(c,q){
  if(!exact(c,["archiveId","memoryId","operationId","keyId","ref","chunks"])||c.archiveId!==q.archiveId||c.memoryId!==q.memoryId||c.operationId!==q.operationId||!hex(c.keyId))fail();
  const r=c.ref;
@@ -19,22 +23,24 @@ export function validateCatalog(c,q){
 }
 export function createIncrementalService({verifyUser,step,inspect,upload,download,enabled=false}){
  async function actor(token){
-  if(enabled!==true||typeof token!=="string"||!token)fail();
-  const u=await verifyUser(token);if(!u||!uuid(u.id))fail();return u.id;
+  if(enabled!==true||typeof token!=="string"||!token){fail();}
+  const u=await verifyUser(token);
+  if(!u||!uuid(u.id)){fail();}
+  return u.id;
  }
  async function load(user,a,o){
-  if(!uuid(a)||!uuid(o))fail();
-  const w=structuredClone(await inspect(user,a,"intent",null,o,null)),h=validateIncrementalWire(w);
-  if(h.archiveId!==a||h.operationId!==o)fail();return {w,h};
+  if(!uuid(a)||!uuid(o)){fail();}
+  const w=structuredClone(await inspect(user,a,"intent",null,o,null));
+  const h=validateIncrementalWire(w);
+  if(h.archiveId!==a||h.operationId!==o){fail();}
+  return {w,h};
  }
  async function readExact(b){
   const bytes=await download(b.path,b.size);
-  if(!(bytes instanceof Uint8Array)||bytes.length!==b.size)fail();
-  const copy=bytes.slice();if(await sha256Hex(copy)!==b.sha256)fail();return copy;
- }
- function query(q){
-  if(!q||!uuid(q.archiveId)||!uuid(q.memoryId)||!uuid(q.operationId)||!uuid(q.assetId))fail();
-  return {archiveId:q.archiveId,memoryId:q.memoryId,operationId:q.operationId,assetId:q.assetId};
+  if(!(bytes instanceof Uint8Array)||bytes.length!==b.size){fail();}
+  const copy=bytes.slice();
+  if(await sha256Hex(copy)!==b.sha256){fail();}
+  return copy;
  }
  async function catalog(user,q){
   return validateCatalog(structuredClone(await inspect(user,q.archiveId,"catalog",q.memoryId,q.operationId,q.assetId)),q);
@@ -80,11 +86,15 @@ export function createIncrementalService({verifyUser,step,inspect,upload,downloa
    const w=await inspect(u,archiveId,operationId===null?"head":"revision",memoryId,operationId,null);
    if(w===null&&operationId===null)return null;
    const h=validateIncrementalWire(w);if(h.archiveId!==archiveId||h.memoryId!==memoryId||operationId!==null&&h.operationId!==operationId)fail();
-   if(await actor(token)!==u)fail();return w;
+   if(await actor(token)!==u){fail();}
+   return w;
   },
   async catalog(token,input){
-   const q=query(input),u=await actor(token),c=await catalog(u,q);
-   if(await actor(token)!==u)fail();return c;
+   const q=query(input);
+   const u=await actor(token);
+   const c=await catalog(u,q);
+   if(await actor(token)!==u){fail();}
+   return c;
   },
   async getBlock(token,input){
    const q=query(input),index=input.index,u=await actor(token);

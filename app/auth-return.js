@@ -14,7 +14,7 @@
   if(typeof module!=="undefined"&&module.exports)module.exports=root.ArchivitoAuthReturn;
   if(typeof location==="object"&&typeof location.replace==="function"&&typeof document==="object"){
     const target=resolveAuthReturn(location.search);
-    if(target&&target.startsWith("./acceso.html?")){
+    if(target?.startsWith("./acceso.html?")){
       document.documentElement.style.visibility="hidden";
       location.replace(target);
     }

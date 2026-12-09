@@ -76,7 +76,7 @@ async function enable3D(){
 }
 function refresh(){if(!flat&&viewer){update();void redraw();}else update();}
 async function loadRecord(){
- if(!id||id.length>200)throw Error("Abrí este visor desde una carta de la biblioteca.");
+ if(!id||id.length>200)throw new Error("Abrí este visor desde una carta de la biblioteca.");
  $("#return-link").href="./index.html?recuerdo="+encodeURIComponent(id)+"&hoja="+(Number.isInteger(desired)&&desired>=0?desired:0);
  const db=await new Promise((resolve,reject)=>{
    const q=indexedDB.open("nuestro-archivo-cartas-v1",1);
@@ -88,9 +88,9 @@ async function loadRecord(){
    const req=db.transaction("letters","readonly").objectStore("letters").get(id);
    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
  });}finally{db.close();}
- if(!raw)throw Error("Carta no encontrada en este navegador y origen.");
+ if(!raw)throw new Error("Carta no encontrada en este navegador y origen.");
  item=ArchivitoArchiveV3.normalize(raw);pages=item.pages;
- if(!pages.length)throw Error("Esta carta no tiene hojas.");
+ if(!pages.length)throw new Error("Esta carta no tiene hojas.");
  index=Number.isInteger(desired)?Math.min(pages.length-1,Math.max(0,desired)):0;
  $("#title").textContent=item.title;
  const trashPrefix=item.deletedAt?"En papelera · ":"";

@@ -12,7 +12,7 @@ const DESCRIPTOR_KEYS=["id","mime","size","sha256"];
 const types=new Set(["image/jpeg","image/png","image/webp","image/gif"]);
 const kinds=new Set(["letter","postcard","envelope","photo","other"]);
 const encoder=new TextEncoder();
-const fail=()=>{throw Error("Recuerdo v3 no compatible con el contrato cifrado; no se modificó el original.");};
+const fail=()=>{throw new Error("Recuerdo v3 no compatible con el contrato cifrado; no se modificó el original.");};
 const uuid=x=>typeof x==="string"&&UUID.test(x);
 const str=(x,n)=>typeof x==="string"&&x.length<=n;
 const exact=(x,k)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===k.length&&k.every(a=>Object.hasOwn(x,a));
@@ -35,7 +35,10 @@ export function validateRecordCrop(value,depth=0){
  if(value===null||typeof value==="boolean"||str(value,2048)||typeof value==="number"&&Number.isFinite(value))return value;
  if(Array.isArray(value)&&value.length<=64)return value.map(x=>validateRecordCrop(x,depth+1));
  if(value&&Object.getPrototypeOf(value)===Object.prototype&&Object.keys(value).length<=64){
-  const entries=Object.entries(value).map(([k,v])=>{if(!str(k,80)||["__proto__","constructor","prototype"].includes(k))fail();return [k,validateRecordCrop(v,depth+1)];});
+  const entries=Object.entries(value).map(([k,v])=>{
+   if(!str(k,80)||["__proto__","constructor","prototype"].includes(k)){fail();}
+   return [k,validateRecordCrop(v,depth+1)];
+  });
   return Object.fromEntries(entries);
  }
  fail();

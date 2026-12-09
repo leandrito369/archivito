@@ -17,14 +17,14 @@ function bytes(value) {
 export function toBase64Url(value) {
   const input = bytes(value);
   let s = "";
-  for (let i=0;i<input.length;i+=16384) s += String.fromCharCode(...input.subarray(i,i+16384));
+  for (let i=0;i<input.length;i+=16384) s += String.fromCodePoint(...input.subarray(i,i+16384));
   return btoa(s).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
 }
 export function fromBase64Url(value, maxBytes=MAX_BYTES+16) {
   if (typeof value!=="string" || value.length>Math.ceil(maxBytes*4/3) ||
       !/^[A-Za-z0-9_-]*$/.test(value) || value.length%4===1) throw new Error("Base64url inválido.");
   const raw=atob(value.replaceAll("-","+").replaceAll("_","/").padEnd(Math.ceil(value.length/4)*4,"="));
-  const out=Uint8Array.from(raw,c=>c.charCodeAt(0));
+  const out=Uint8Array.from(raw,c=>c.codePointAt(0));
   if(out.length>maxBytes || toBase64Url(out)!==value) throw new Error("Base64url no canónico.");
   return out;
 }

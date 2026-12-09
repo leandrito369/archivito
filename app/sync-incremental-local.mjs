@@ -7,7 +7,7 @@ const uuid=x=>typeof x==="string"&&UUID.test(x),hex=x=>typeof x==="string"&&HEX.
 const fail=()=>{throw new Error("Estado de certificación inválido o concurrente.");};
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
 async function open(){
- return new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{for(const n of ["jobs","heads","cache"])r.result.createObjectStore(n,{keyPath:"id"});};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);r.onblocked=()=>no(Error("Base bloqueada."));});
+ return new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{for(const n of ["jobs","heads","cache"])r.result.createObjectStore(n,{keyPath:"id"});};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error("Base bloqueada."));});
 }
 const same=(a,b)=>a===null||b===null?a===b:a.revision===b.revision&&a.operationId===b.operationId;
 function canonical(x){
@@ -26,10 +26,17 @@ export async function openIncrementalLabStore(scope){
  if(!uuid(scope?.userId)||!uuid(scope?.archiveId)||!hex(scope?.keyId))fail();
  scope={userId:scope.userId,archiveId:scope.archiveId,keyId:scope.keyId};
  const db=await open(),prefix=[scope.userId,scope.archiveId,scope.keyId].join("/")+"/";
- function id(m){if(!uuid(m))fail();return prefix+m;}
- function scoped(w,m){const h=validateIncrementalWire(w);if(h.archiveId!==scope.archiveId||h.keyId!==scope.keyId||h.memoryId!==m)fail();return h;}
+ function id(m){
+  if(!uuid(m)){fail();}
+  return prefix+m;
+ }
+ function scoped(w,m){
+  const h=validateIncrementalWire(w);
+  if(h.archiveId!==scope.archiveId||h.keyId!==scope.keyId||h.memoryId!==m){fail();}
+  return h;
+ }
  async function tx(names,mode,fn){
-  const t=db.transaction(names,mode),done=new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=()=>no(t.error||Error("Transacción abortada."));});done.catch(()=>{});
+  const t=db.transaction(names,mode),done=new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=()=>no(t.error||new Error("Transacción abortada."));});done.catch(()=>{});
   try{const out=await fn(...names.map(n=>t.objectStore(n)));await done;return out;}
   catch(e){try{t.abort();}catch{}await done.catch(()=>{});throw e;}
  }
@@ -38,9 +45,20 @@ export async function openIncrementalLabStore(scope){
   async status(m){return tx(["jobs","heads"],"readonly",async(j,h)=>{const job=await req(j.get(id(m))),head=await req(h.get(id(m)));return {pending:job?{state:job.state,revision:job.wire.header.revision,newAssets:job.wire.uploads.length,newBytes:job.chunks.reduce((n,c)=>n+c.bytes.length,0)}:null,wire:head?.wire??null};});},
   async prepare(m,input,readChunk){
    const w=structuredClone(input),h=scoped(w,m),chunks=[];let size=new TextEncoder().encode(JSON.stringify(w)).length;
-   for(const u of w.uploads)for(const b of u.chunks){const x=await readChunk(b.path);if(!(x instanceof Uint8Array)||x.length!==b.size)fail();const bytes=x.slice();if(await sha256Hex(bytes)!==b.sha256)fail();size+=bytes.length;if(size>LIMIT)fail();chunks.push({path:b.path,bytes});}
+   for(const u of w.uploads){
+    for(const b of u.chunks){
+     const x=await readChunk(b.path);
+     if(!(x instanceof Uint8Array)||x.length!==b.size){fail();}
+     const bytes=x.slice();
+     if(await sha256Hex(bytes)!==b.sha256){fail();}
+     size+=bytes.length;
+     if(size>LIMIT){fail();}
+     chunks.push({path:b.path,bytes});
+    }
+   }
    return tx(["jobs","heads"],"readwrite",async(j,heads)=>{
-    if(await req(j.get(id(m))))fail();const head=await req(heads.get(id(m)));
+    if(await req(j.get(id(m)))){fail();}
+    const head=await req(heads.get(id(m)));
     if(!same(baseOf(head?.wire??null),w.base))fail();
     const all=await req(j.getAll());if(all.length>=8||all.reduce((n,r)=>n+r.size,0)+size>LIMIT)fail();
     await req(j.add({id:id(m),wire:w,chunks,size,state:"pending",token:null,until:0}));return h.revision;
@@ -54,10 +72,19 @@ export async function openIncrementalLabStore(scope){
     row.state="uploading";row.token=crypto.randomUUID();row.until=now+LEASE;await req(j.put(row));return row;
    });
   },
-  async renew(m,token){return tx(["jobs"],"readwrite",async j=>{const r=await req(j.get(id(m)));if(!r||r.state!=="uploading"||r.token!==token||r.until<=Date.now())return false;r.until=Date.now()+LEASE;await req(j.put(r));return true;});},
+  async renew(m,token){
+   return tx(["jobs"],"readwrite",async j=>{
+    const r=await req(j.get(id(m)));
+    if(r?.state!=="uploading"||r.token!==token||r.until<=Date.now()){return false;}
+    r.until=Date.now()+LEASE;
+    await req(j.put(r));
+    return true;
+   });
+  },
   async finish(m,token,result){
    return tx(["jobs","heads"],"readwrite",async(j,h)=>{
-    const r=await req(j.get(id(m)));if(!r||r.state!=="uploading"||r.token!==token||r.until<=Date.now())return false;
+    const r=await req(j.get(id(m)));
+    if(r?.state!=="uploading"||r.token!==token||r.until<=Date.now()){return false;}
     if(result?.state==="synced"){
      if(result.operationId!==r.wire.header.operationId||result.revision!==r.wire.header.revision||typeof result.replayed!=="boolean")fail();
      const old=await req(h.get(id(m)));if(!same(baseOf(old?.wire??null),r.wire.base))fail();
@@ -85,7 +112,10 @@ export async function openIncrementalLabStore(scope){
    const cacheId=id(m)+"/"+ref.id+"/"+ref.cipherSha256;
    const old=await tx(["cache"],"readonly",s=>req(s.get(cacheId)));
    if(old&&old.bytes instanceof Uint8Array&&old.bytes.length===ref.size&&await sha256Hex(old.bytes)===ref.cipherSha256)return {bytes:old.bytes,hit:true};
-   const b=await readRemote();if(!(b instanceof Uint8Array)||b.length!==ref.size)fail();const bytes=b.slice();if(await sha256Hex(bytes)!==ref.cipherSha256)fail();
+   const b=await readRemote();
+   if(!(b instanceof Uint8Array)||b.length!==ref.size){fail();}
+   const bytes=b.slice();
+   if(await sha256Hex(bytes)!==ref.cipherSha256){fail();}
    // Cache failure must not lose an otherwise verified download.
    try{await tx(["cache"],"readwrite",async s=>{
     const all=await req(s.getAll()),used=all.filter(x=>x.id!==cacheId).reduce((n,x)=>n+x.size,0);

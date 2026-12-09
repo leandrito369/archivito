@@ -11,22 +11,22 @@
 
   function ensureSecure(){
     if(!root.crypto?.subtle||!root.crypto?.getRandomValues)
-      throw Error("Web Crypto requiere HTTPS o localhost compatible.");
+      throw new Error("Web Crypto requiere HTTPS o localhost compatible.");
   }
   function b64(bytes){
     const size=8192;
     let out="";
     for(let i=0;i<bytes.length;i+=size)
-      out+=String.fromCharCode(...bytes.subarray(i,i+size));
+      out+=String.fromCodePoint(...bytes.subarray(i,i+size));
     return btoa(out);
   }
   function fromB64(value){
     if(typeof value!=="string"||value.length>MAX_ENVELOPE_BYTES*1.38||
        !/^[A-Za-z0-9+/]*={0,2}$/.test(value)||value.length%4!==0)
-      throw Error("Campo binario del respaldo inválido.");
+      throw new Error("Campo binario del respaldo inválido.");
     const text=atob(value);
     const bytes=new Uint8Array(text.length);
-    for(let i=0;i<text.length;i++)bytes[i]=text.charCodeAt(i);
+    for(let i=0;i<text.length;i++)bytes[i]=text.codePointAt(i);
     return bytes;
   }
   async function keyFor(password,salt,iterations){
@@ -49,14 +49,14 @@
        obj.cipher!=="AES-256-GCM"||obj.kdf!=="PBKDF2-HMAC-SHA256"||
        obj.iterations!==ITERATIONS||
        typeof obj.ciphertext!=="string")
-      throw Error("Formato de respaldo cifrado no compatible.");
+      throw new Error("Formato de respaldo cifrado no compatible.");
     if(fromB64(obj.salt).length!==32||fromB64(obj.iv).length!==12)
-      throw Error("Parámetros criptográficos inválidos.");
+      throw new Error("Parámetros criptográficos inválidos.");
   }
   async function encrypt(payload,password){
     ensureSecure();
     if(typeof password!=="string"||[...password].length<12)
-      throw Error("Usá una frase de contraseña de al menos 12 caracteres.");
+      throw new Error("Usá una frase de contraseña de al menos 12 caracteres.");
     const salt=root.crypto.getRandomValues(new Uint8Array(32));
     const iv=root.crypto.getRandomValues(new Uint8Array(12));
     const fields={format:FORMAT,version:VERSION,cipher:"AES-256-GCM",
@@ -64,7 +64,7 @@
     const key=await keyFor(password,salt,ITERATIONS);
     const plaintext=ENC.encode(JSON.stringify(payload));
     if(plaintext.length>160*1024*1024)
-      throw Error("Colección demasiado grande para este respaldo v4; dividila en conjuntos más pequeños.");
+      throw new Error("Colección demasiado grande para este respaldo v4; dividila en conjuntos más pequeños.");
     const encrypted=await root.crypto.subtle.encrypt({
       name:"AES-GCM",iv,additionalData:ENC.encode(header(fields)),tagLength:128
     },key,plaintext);
@@ -72,7 +72,7 @@
   }
   async function decrypt(envelope,password){
     ensureSecure();assertEnvelope(envelope);
-    if(typeof password!=="string"||!password)throw Error("Ingresá la contraseña.");
+    if(typeof password!=="string"||!password)throw new Error("Ingresá la contraseña.");
     const key=await keyFor(password,fromB64(envelope.salt),ITERATIONS);
     let plaintext;
     try{
@@ -81,14 +81,14 @@
         additionalData:ENC.encode(header(envelope)),tagLength:128
       },key,fromB64(envelope.ciphertext));
     }catch(_){
-      throw Error("Contraseña incorrecta o respaldo modificado. No se importó ningún recuerdo.");
+      throw new Error("Contraseña incorrecta o respaldo modificado. No se importó ningún recuerdo.");
     }
     try{return JSON.parse(DEC.decode(plaintext));}
-    catch(_){throw Error("Contenido del respaldo no válido.");}
+    catch(_){throw new Error("Contenido del respaldo no válido.");}
   }
   async function sha256(blob){
     ensureSecure();
-    if(!(blob instanceof Blob))throw Error("Se esperaba una fotografía Blob.");
+    if(!(blob instanceof Blob))throw new Error("Se esperaba una fotografía Blob.");
     const digest=new Uint8Array(await root.crypto.subtle.digest("SHA-256",await blob.arrayBuffer()));
     return Array.from(digest,n=>n.toString(16).padStart(2,"0")).join("");
   }
@@ -107,13 +107,13 @@
   async function verifyManifest(record,manifest){
     if(!manifest||record.id!==manifest.id||
        !Array.isArray(manifest.pages)||record.pages.length!==manifest.pages.length)
-      throw Error("Manifiesto de integridad incompatible.");
+      throw new Error("Manifiesto de integridad incompatible.");
     const real=await manifestFor(record);
     for(let i=0;i<real.pages.length;i++) {
       const a=real.pages[i],b=manifest.pages[i];
       if(!b||["id","front","back","frontDerived","backDerived"]
         .some(field=>a[field]!==b[field]))
-        throw Error("No coinciden los hashes del archivo; importación cancelada.");
+        throw new Error("No coinciden los hashes del archivo; importación cancelada.");
     }
   }
   root.ArchivitoCryptoV4={

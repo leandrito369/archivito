@@ -2,18 +2,18 @@
 import {createIncrementalService} from "./sync-incremental-service.mjs";
 import {validateIncrementalWire} from "../app/sync-incremental-wire.mjs";
 const uuid=x=>typeof x==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x);
-const fail=()=>{throw Error("Certification denied");};
+const fail=()=>{throw new Error("Certification denied");};
 export function parseFence(g,t){
  if(g===null&&t===null)return null;
- if(typeof g!=="string"||!/^[1-9][0-9]*$/.test(g)||!Number.isSafeInteger(Number(g))||!uuid(t))fail();
+ if(typeof g!=="string"||!/^[1-9]\d*$/.test(g)||!Number.isSafeInteger(Number(g))||!uuid(t))fail();
  return {generation:Number(g),token:t};
 }
 export function verifiedSession(jwt,userId){
  if(!uuid(userId)||typeof jwt!=="string")fail();
  const parts=jwt.split(".");if(parts.length!==3)fail();
  // Call ONLY after server auth.getUser(jwt) succeeds. This does not verify JWT.
- const b=parts[1].replace(/-/g,"+").replace(/_/g,"/");
- const p=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))));
+ const b=parts[1].replaceAll("-","+").replaceAll("_","/");
+ const p=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.codePointAt(0))));
  if(p.sub!==userId||p.role!=="authenticated"||!uuid(p.session_id))fail();
  return p.session_id;
 }
@@ -26,7 +26,11 @@ export async function handleFencedIncremental({action,body,block,fence,token,ver
   return {id:u.id,session:verifiedSession(token,u.id)};
  };
  const initial=await actor();
- async function checkActor(){const a=await actor();if(a.id!==initial.id||a.session!==initial.session)fail();return a;}
+ async function checkActor(){
+  const a=await actor();
+  if(a.id!==initial.id||a.session!==initial.session){fail();}
+  return a;
+ }
  async function dispatch(a,p){
   const u=await checkActor();
   if(a!==u.id)fail();
@@ -49,8 +53,20 @@ export async function handleFencedIncremental({action,body,block,fence,token,ver
    const p={p_action:phase,p_archive:archive,p_memory:memory,p_operation:operation,p_asset:asset,...(phase==="intent"?fenceArgs:{})};
    const result=await dispatch(a,p);lastInspect={a,p};return result;
   },
-  upload:async(path,bytes)=>{if(lastInspect?.p.p_action!=="intent")fail();await dispatch(lastInspect.a,lastInspect.p);const r=await upload(path,bytes);await dispatch(lastInspect.a,lastInspect.p);return r;},
-  download:async(path,size)=>{if(!lastInspect||!["intent","catalog"].includes(lastInspect.p.p_action))fail();await dispatch(lastInspect.a,lastInspect.p);const r=await download(path,size);await dispatch(lastInspect.a,lastInspect.p);return r;}
+  upload:async(path,bytes)=>{
+   if(lastInspect?.p.p_action!=="intent"){fail();}
+   await dispatch(lastInspect.a,lastInspect.p);
+   const r=await upload(path,bytes);
+   await dispatch(lastInspect.a,lastInspect.p);
+   return r;
+  },
+  download:async(path,size)=>{
+   if(!lastInspect||!["intent","catalog"].includes(lastInspect.p.p_action)){fail();}
+   await dispatch(lastInspect.a,lastInspect.p);
+   const r=await download(path,size);
+   await dispatch(lastInspect.a,lastInspect.p);
+   return r;
+  }
  });
  if(action==="block")return service.putBlock(token,block);
  if(action==="attest")return service.attestAsset(token,body);

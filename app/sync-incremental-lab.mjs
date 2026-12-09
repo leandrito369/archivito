@@ -10,10 +10,29 @@ async function image(n,label){
  for(let i=0;i<raw.length;i+=65536)crypto.getRandomValues(raw.subarray(i,Math.min(raw.length,i+65536)));
  for(let i=0,j=0;i<p.data.length;i+=4){p.data[i]=raw[j++];p.data[i+1]=raw[j++];p.data[i+2]=raw[j++];p.data[i+3]=255;}
  ctx.putImageData(p,0,0);ctx.fillStyle="#fff";ctx.fillRect(0,0,n,44);ctx.fillStyle="#333";ctx.font="16px sans-serif";ctx.fillText("FICTICIA · "+label,8,26);
- const b=await new Promise(r=>c.toBlob(r,"image/png"));if(!b)fail();return b;
+ const b=await new Promise(r=>c.toBlob(r,"image/png"));
+ if(!b){fail();}
+ return b;
 }
-async function validateImage(b){if(b.type!=="image/png"||b.size>20*1024*1024)fail();const p=await createImageBitmap(b);try{if(p.width<1||p.height<1||p.width>2000||p.height>2000)fail();}finally{p.close();}}
-async function thumb(b){const p=await createImageBitmap(b);try{const c=document.createElement("canvas");c.width=120;c.height=120;c.getContext("2d").drawImage(p,0,0,120,120);const t=await new Promise(r=>c.toBlob(r,"image/png"));if(!t)fail();return t;}finally{p.close();}}
+async function validateImage(b){
+ if(b.type!=="image/png"||b.size>20*1024*1024){fail();}
+ const p=await createImageBitmap(b);
+ try{
+  if(p.width<1||p.height<1||p.width>2000||p.height>2000){fail();}
+ }finally{p.close();}
+}
+async function thumb(b){
+ const p=await createImageBitmap(b);
+ try{
+  const c=document.createElement("canvas");
+  c.width=120;
+  c.height=120;
+  c.getContext("2d").drawImage(p,0,0,120,120);
+  const t=await new Promise(r=>c.toBlob(r,"image/png"));
+  if(!t){fail();}
+  return t;
+ }finally{p.close();}
+}
 async function sample(m,size){
  const n={small:280,medium:1500,large:1900}[size],front=await image(n,"frente"),back=await image(160,"reverso"),now=new Date().toISOString();
  return {id:m,schemaVersion:3,kind:"letter",title:"Carta ficticia incremental",date:"2026-11-25",from:"Muestra A",to:"Muestra B",note:"Sin información personal.",tags:["certificacion"],favorite:false,createdAt:now,updatedAt:now,pages:[{id:"p1",caption:"Muestra",front,back,frontDerived:null,backDerived:null,frontCrop:null,backCrop:null}]};

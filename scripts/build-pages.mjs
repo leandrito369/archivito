@@ -11,12 +11,12 @@ const src = join(repo, "app"), destination = join(repo, "dist");
 const appOut = join(destination, "app");
 
 // Lista explícita: ningún archivo inesperado ni herramienta de laboratorio dentro de app/ se publica.
-const publicFiles = [
+const publicFiles = new Set([
   "index.html", "digitalizar.html", "visor-3d.html",
   "archive-v3.js", "local-generation.js", "backup-plan.js", "image-mobile.js", "preservation.js", "capture-existing.js", "paper-math.js",
   "perspective.js", "visor-3d-data.js", "acceso.html", "auth-return.js",
   "respaldo-v4.html", "crypto-v4.js", "backup-v4.js"
-];
+]);
 const mandatory = new Set([
   "index.html", "digitalizar.html", "visor-3d.html", "acceso.html", "auth-return.js",
   "local-generation.js", "backup-plan.js", "image-mobile.js", "preservation.js", "respaldo-v4.html", "crypto-v4.js", "backup-v4.js"
@@ -32,7 +32,7 @@ async function main() {
       if (mandatory.has(name)) throw new Error("Archivo obligatorio faltante: " + name);
       continue;
     }
-    if (![".html", ".js"].includes(extname(name))) throw Error("Extensión no permitida: " + name);
+    if (![".html", ".js"].includes(extname(name))) throw new Error("Extensión no permitida: " + name);
     await copyFile(input, join(appOut, name));
   }
 
@@ -54,10 +54,10 @@ async function main() {
   const supabaseUrl = process.env.ARCHIVITO_SUPABASE_URL || "";
   const supabaseKey = process.env.ARCHIVITO_SUPABASE_PUBLISHABLE_KEY || "";
   if (Boolean(supabaseUrl) !== Boolean(supabaseKey))
-    throw Error("Configurá ambas variables públicas de Supabase o ninguna.");
+    throw new Error("Configurá ambas variables públicas de Supabase o ninguna.");
   if (supabaseUrl && (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(supabaseUrl) ||
       !/^sb_publishable_[a-zA-Z0-9_-]+$/.test(supabaseKey)))
-    throw Error("Sólo se admite URL HTTPS de Supabase y publishable key.");
+    throw new Error("Sólo se admite URL HTTPS de Supabase y publishable key.");
   await build({
     entryPoints:[join(src,"auth-entry.js")],
     outfile:join(appOut,"auth-entry.js"),
@@ -70,14 +70,14 @@ async function main() {
   });
   const libraryPath=join(appOut,"index.html");
   const library=await readFile(libraryPath,"utf8");
-  if(!library.includes("<head>")||!library.includes("</body>"))throw Error("HTML de biblioteca inesperado.");
+  if(!library.includes("<head>")||!library.includes("</body>"))throw new Error("HTML de biblioteca inesperado.");
   await writeFile(libraryPath,library.replace("<head>",'<head><meta name="referrer" content="no-referrer"><script src="./auth-return.js"></script>')
     .replace("</body>",'<p style="text-align:center;padding:16px"><a href="./acceso.html" style="color:#eac99a">Acceso compartido (Google)</a></p></body>'),"utf8");
 
   const visorFile = join(appOut, "visor-3d.html");
   const html = await readFile(visorFile, "utf8");
   const pattern = /<script type="importmap">[\s\S]*?<\/script>/;
-  if (!pattern.test(html)) throw Error("Falta el importmap a reemplazar.");
+  if (!pattern.test(html)) throw new Error("Falta el importmap a reemplazar.");
   await writeFile(visorFile, html.replace(pattern,
     "<!-- Three.js está integrado en visor-three.js. -->"), "utf8");
 
@@ -100,8 +100,8 @@ async function main() {
   await writeFile(join(destination, "_headers"), headers, "utf8");
 
   const files = await readdir(appOut);
-  if (files.some(name => !publicFiles.includes(name) && !["visor-three.js","auth-entry.js"].includes(name)))
-    throw Error("Archivo no permitido en dist/app.");
+  if (files.some(name => !publicFiles.has(name) && !["visor-three.js","auth-entry.js"].includes(name)))
+    throw new Error("Archivo no permitido en dist/app.");
   console.log("Archivito Pages: build estático en dist/ (" + files.length + " archivos).");
 }
 
