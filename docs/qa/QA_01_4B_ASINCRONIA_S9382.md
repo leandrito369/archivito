@@ -81,4 +81,12 @@
   - [test_preservation.mjs](../../tests/test_preservation.mjs): verifica que `stampPageHashes` calcula determinísticamente las `4` caras, reutiliza hashes de `previousPage` y rechaza hojas inválidas.
   - [test_sync_incremental_wire.mjs](../../tests/test_sync_incremental_wire.mjs): verifica que `makeIncrementalWire` preserva el orden determinista multi-activo y multi-bloque (`uploads` y `chunks[0..1]`) y pasa roundtrip con `decodeIncremental`.
 - Suites obligatorias ejecutadas: `npm run test:coverage`, `npm run build:pages`, `npm run test:pages`, `browser-smoke.yml`, `incremental-closed-runtime.yml`, `incremental-cert-fixture.yml`, `incremental-supabase-*.yml` y `sonarcloud.yml`.
-- **Criterio de cierre:** las `11` incidencias eliminadas y los `2` bucles externos consolidados se reconciliarán exactamente en `INVENTARIO_SONARCLOUD.csv` tras verificar el SHA final en `main` post-fusión (protocolo de 13 pasos).
+## 5. Cierre verificado en `main`
+
+- **Integración:** PR #82 (`squash`) → `main` **`64c3dc68cbff10a82e4f3ae6ce8d62b6081bf657`** (`3/3` workflows `main` ✅: `SonarCloud` run `48381385784`, `Cloudflare Pages` run `48381385892`, `Navegador local` run `48381385835`).
+- **Análisis SonarCloud verificado (`main`):** **`6ad5df93-0dfc-46db-84df-5ac5ce10dbce`** (`2026-12-09T19:04:17+0000`, `revision = 64c3dc68cbff10a82e4f3ae6ce8d62b6081bf657`, Quality Gate **`OK`**, **`A/A/A`** global).
+- **Resultados verificados:**
+  - **`11` incidencias `S9382` cerradas (`Corregida`) + `28` trazadas como `Justificada` (`39/39` cerradas — `0` `Pendiente` en `QA-01.4B`):** `code_smells` descendió de **`82` → `71`** (`-11`; `0` vulnerabilidades, `0` bugs, `0` hotspots; `sqale_index`: **`382 min` → `327 min`**, `-55 min`).
+  - **Reconciliación exacta de los `2` bucles externos consolidados:** `AaJcMdvQysMKrJ5biWYk` (`app/archive-v3.js:69`, reemplazando en su lugar a `AaI93BKHFKYJujZFu1Vm`, con `Vn`/`Vo`/`Vp` marcadas `Corregida`) y `AaJcMdq0ysMKrJ5biWYj` (`app/sync-v3-contract.mjs:112`, reemplazando en su lugar a `AaIdw_Cl5iZkjHIzptKU`, con `KV`/`KW` marcadas `Corregida`), manteniendo paridad exacta `265` filas (`194 Corregida` + `28 Justificada` + `10 Restringida (MD5 E.5.6)` + `33 Pendiente` = `71` abiertas = `327 min`).
+  - **Cobertura global:** ascendió de **`83,4 %` → `83,6 %`** (`83,2 %` líneas `4.131/4.965`, `84,5 %` ramas `1.877/2.221`, New Code `92,0 %`; duplicación `1,8 %`).
+- **Estado del subcorte:** **Cerrado 100 %** en `main` (`64c3dc6`). Siguiente lote: **`QA-01.4C`** (`18` incidencias HTML/CSS/Python).

@@ -41,3 +41,57 @@ test("QA-01.2C: #backup-file posee <label for> y aria-label accesibles mantenien
   assert.match(inputMatch[0], /\baria-label="[^"]+"/);
   assert.equal((html.match(/<script>/g) || []).length, 1, "app/index.html debe mantener exactamente un <script> inline.");
 });
+
+function relativeLuminance(hex) {
+  const clean = hex.replace("#", "");
+  const full = clean.length === 3 ? clean.split("").map(c => c + c).join("") : clean;
+  const [r, g, b] = [0, 2, 4].map(i => {
+    const c = Number.parseInt(full.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(hexA, hexB) {
+  const [l1, l2] = [relativeLuminance(hexA), relativeLuminance(hexB)].sort((a, b) => b - a);
+  return (l1 + 0.05) / (l2 + 0.05);
+}
+
+test("QA-01.4C: etiquetas semánticas <output>/<dialog>, contraste AA y transiciones explícitas", async () => {
+  const indexHtml = await readFile(INDEX_PATH, "utf8");
+  const accesoHtml = await readFile(resolve("app/acceso.html"), "utf8");
+  const digitalizarHtml = await readFile(resolve("app/digitalizar.html"), "utf8");
+  const visorHtml = await readFile(resolve("app/visor-3d.html"), "utf8");
+
+  // Web:S6819 — cero role="status" o role="dialog" redundantes en las 4 vistas productivas.
+  for (const [name, content] of [
+    ["app/index.html", indexHtml],
+    ["app/acceso.html", accesoHtml],
+    ["app/digitalizar.html", digitalizarHtml],
+    ["app/visor-3d.html", visorHtml]
+  ]) {
+    assert.doesNotMatch(content, /\brole="(?:status|dialog)"/, `${name} no debe usar role="status" ni role="dialog".`);
+  }
+
+  assert.match(indexHtml, /<output\b[^>]*\bid="message"[^>]*>/);
+  assert.match(indexHtml, /<dialog\b[^>]*\bid="editor-wrap"[^>]*\bclass="dialogback hidden"[^>]*>|<dialog\b[^>]*\bclass="dialogback hidden"[^>]*\bid="editor-wrap"[^>]*>/);
+  assert.match(indexHtml, /<dialog\b[^>]*\bid="viewer-wrap"[^>]*\bclass="viewer-back hidden"[^>]*>|<dialog\b[^>]*\bclass="viewer-back hidden"[^>]*\bid="viewer-wrap"[^>]*>/);
+  assert.match(accesoHtml, /<output\b[^>]*\bid="status"[^>]*>/);
+  assert.match(accesoHtml, /<output\b[^>]*\bid="key-status"[^>]*>/);
+  assert.match(digitalizarHtml, /<output\b[^>]*\bid="status"[^>]*>/);
+  assert.match(visorHtml, /<output\b[^>]*\bid="status"[^>]*>/);
+
+  // css:S9449 — transiciones explícitas en .btn y .tile sin wildcard implícito `all`.
+  assert.doesNotMatch(indexHtml, /\.(?:btn|tile)\{[^}]*transition:\.18s/);
+  assert.match(indexHtml, /\.btn\{[^}]*transition:background-color \.18s,border-color \.18s,color \.18s/);
+  assert.match(indexHtml, /\.tile\{[^}]*transition:transform \.18s,border-color \.18s,box-shadow \.18s/);
+
+  // css:S7924 — contraste >= 4.5:1 WCAG AA en .point (digitalizar.html) y .fauxpaper (index.html).
+  const pointMatch = digitalizarHtml.match(/\.point\{[^}]*background:(#[0-9a-fA-F]{3,6});color:(#[0-9a-fA-F]{3,6})/);
+  assert.ok(pointMatch, "Debe declararse background y color en .point de app/digitalizar.html.");
+  assert.ok(contrastRatio(pointMatch[1], pointMatch[2]) >= 4.5, "Contraste de .point debe cumplir WCAG AA (>= 4.5:1).");
+
+  const fauxMatch = indexHtml.match(/\.thumb \.fauxpaper\{[^}]*background-color:(#[0-9a-fA-F]{3,6});[^}]*color:(#[0-9a-fA-F]{3,6})/);
+  assert.ok(fauxMatch, "Debe declararse background-color y color en .thumb .fauxpaper de app/index.html.");
+  assert.ok(contrastRatio(fauxMatch[1], fauxMatch[2]) >= 4.5, "Contraste de .fauxpaper debe cumplir WCAG AA (>= 4.5:1).");
+});

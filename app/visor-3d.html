@@ -35,7 +35,7 @@
     .buttonrow button{flex:1;white-space:nowrap;font-size:12px;padding:9px}
     button.active{background:#a3825f;color:#18120c;border-color:#e9c799;font-weight:700}
     input[type=range]{width:100%;accent-color:#e6bd85}
-    #status{padding:11px 13px;border:1px solid #745b41;background:#2d241d;border-radius:10px;margin:12px 0;font-size:12px;color:#dfc4a5}
+    #status{display:block;padding:11px 13px;border:1px solid #745b41;background:#2d241d;border-radius:10px;margin:12px 0;font-size:12px;color:#dfc4a5}
     #status.error{border-color:#ad7466;color:#ffb4ac}
     .pages{display:flex;justify-content:center;align-items:center;gap:18px;flex-wrap:wrap;padding:14px}
     .pages button{font-size:12px}
@@ -68,7 +68,7 @@
       </div>
       <a class="link" href="./index.html" id="return-link">← Volver a la biblioteca</a>
     </header>
-    <div id="status" role="status" aria-live="polite">Abriendo la carta desde la biblioteca local…</div>
+    <output id="status" aria-live="polite">Abriendo la carta desde la biblioteca local…</output>
     <div class="workspace">
       <section class="stage" aria-label="Visor de papel">
         <div id="webgl-stage" hidden></div>

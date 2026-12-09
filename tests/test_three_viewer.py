@@ -59,8 +59,6 @@ class ThreeViewerTests(unittest.TestCase):
             const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
             return [...ctx.getImageData(1,1,1,1).data];
         }""")
-    def snapshot_status(self):
-        return self.page.locator("#status").inner_text()
     def test_fallback_forzado_persiste_y_navega(self):
         self.page.goto(self.page.url+"&modo=2d")
         expect(self.page.locator("#page-position")).to_have_text("Hoja 1 / 2")
