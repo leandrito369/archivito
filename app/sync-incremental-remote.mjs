@@ -124,8 +124,12 @@ export function createIncrementalRemote({client,url,publishableKey,scope,authori
  localGuard!==undefined&&typeof localGuard!=="function"||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>120000)fail();
  const s={userId:scope.userId,archiveId:scope.archiveId,keyId:scope.keyId};
  const measure=(phase,work,bytes=0)=>metrics?metrics.measure(phase,work,bytes):work();
- function check(a){if(enabled!==true||!a||a.unlocked!==true||a.userId!==s.userId||a.archiveId!==s.archiveId||a.keyId!==s.keyId||!["owner","editor"].includes(a.role))fail();}
- async function guard(){if(enabled!==true)fail();check(await measure("auth",authorize));if(localGuard)check(localGuard());}
+ function check(a){if(enabled!==true||a?.unlocked!==true||a.userId!==s.userId||a.archiveId!==s.archiveId||a.keyId!==s.keyId||!["owner","editor"].includes(a.role)){fail();}}
+ async function guard(){
+  if(enabled!==true){fail();}
+  check(await measure("auth",authorize));
+  if(localGuard){check(localGuard());}
+ }
  async function ioGuard(){if(localGuard)check(localGuard());else await guard();}
  function progress(phase,done,total){try{onProgress?.({phase,done,total});}catch{}}
  function scopeHeader(h){if(h.archiveId!==s.archiveId||h.keyId!==s.keyId)fail();}
@@ -157,9 +161,15 @@ export function createIncrementalRemote({client,url,publishableKey,scope,authori
   }finally{clearTimeout(timer);signal?.removeEventListener("abort",cancel);}
  }
  function receipt(r,h){
-  if(!r||r.operationId!==h.operationId)fail();
-  if(r.state==="synced"){if(r.revision!==h.revision||typeof r.replayed!=="boolean")fail();return {state:"synced",operationId:r.operationId,revision:r.revision,replayed:r.replayed};}
-  if(r.state==="conflict"){if(!Number.isSafeInteger(r.actualRevision)||r.actualRevision<0||(r.actualRevision===0?r.actualOperationId!==null:!uuid(r.actualOperationId)))fail();return {state:"conflict",operationId:r.operationId,actualRevision:r.actualRevision,actualOperationId:r.actualOperationId};}
+  if(!r||r.operationId!==h.operationId){fail();}
+  if(r.state==="synced"){
+   if(r.revision!==h.revision||typeof r.replayed!=="boolean"){fail();}
+   return {state:"synced",operationId:r.operationId,revision:r.revision,replayed:r.replayed};
+  }
+  if(r.state==="conflict"){
+   if(!Number.isSafeInteger(r.actualRevision)||r.actualRevision<0||(r.actualRevision===0?r.actualOperationId!==null:!uuid(r.actualOperationId))){fail();}
+   return {state:"conflict",operationId:r.operationId,actualRevision:r.actualRevision,actualOperationId:r.actualOperationId};
+  }
   return null;
  }
  return {
@@ -218,7 +228,9 @@ export function createIncrementalRemote({client,url,publishableKey,scope,authori
     const bytes=await request("download",{...q,index:i},{binarySize:b.size,signal});if(await sha256Hex(bytes)!==b.sha256)fail();
     out.set(bytes,off);off+=bytes.length;progress("download",i+1,c.chunks.length);
    }
-   if(await sha256Hex(out)!==ref.cipherSha256)fail();await guard();return out;
+   if(await sha256Hex(out)!==ref.cipherSha256){fail();}
+   await guard();
+   return out;
   }
  };
 }

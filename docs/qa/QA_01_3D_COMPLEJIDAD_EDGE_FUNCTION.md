@@ -24,7 +24,12 @@
 - Validación de sintaxis TypeScript local (`esbuild` parser TS) + `npm run test:coverage` + `npm run build:pages && npm run test:pages`.
 - En CI: `incremental-closed-runtime.yml` (`deno check` + integración real Deno HTTP + PostgreSQL RPC cerrado), `incremental-supabase-local.yml` (stack Docker local), `incremental-supabase-lifecycle.yml` (`E.4`), `incremental-supabase-promotion.yml` (`E.5`), `browser-smoke.yml`, `pages-build.yml` y `sonarcloud.yml`.
 
-## 4. Trazabilidad y criterio de cierre
+## 4. Trazabilidad y cierre verificado en `main` (`QA-01.3` cerrado 100 %)
 
-La incidencia `AaIdw_HT5iZkjHIzptMc` se marcará como `Corregida` en `INVENTARIO_SONARCLOUD.csv` únicamente tras verificar su cierre en `main` post-fusión, completando el **100 % de `QA-01.3` (`25/25`)**.
+- **PR / integración:** PR #80 fusionado en `main` (`c54b5a342fffe8789f5c7a4bfe0055a77572c5ab`).
+- **CI `main`:** `Cloudflare Pages` (`18s`), `SonarCloud` (`1m33s`) y `Navegador local` — **3/3 PASS** (en PR #80 también **8/8 PASS** incluyendo `deno check`, runtime Deno+PostgreSQL y Supabase local E3/E4/E5).
+- **SonarCloud `main` (análisis `055f1a23-b53b-44e6-8f6f-1e34b3ab3a4f`, `2026-12-09T17:29:38+0000`):**
+  - La incidencia objetivo `AaIdw_HT5iZkjHIzptMc` (`typescript:S3776`) quedó **verificada cerrada** (`Corregida` en `INVENTARIO_SONARCLOUD.csv`), completando el **100 % de `QA-01.3` (`25/25`)**.
+  - Adicionalmente se cerraron `5` incidencias incidentales en `index.ts` (`AaIdw_HT5iZkjHIzptMY`, `MZ`, `Ma`, `Mb`, `Mk`) con **`0` incidencias nuevas ni re-rastreadas**.
+  - **Delta global en `main`:** `code_smells`: `192 → 186` (`-6`), `sqale_index`: `931 → 899 min` (`-32 min`), **cobertura global: `80,9 % → 81,3 %`** (`80,1 %` líneas / `84,1 %` ramas; New Code `93,2 %`), duplicación `1,8 %`, manteniendo **`0` vulnerabilidades / `0` bugs / `0` hotspots / `A/A/A`**.
 

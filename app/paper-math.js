@@ -6,7 +6,7 @@
   const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
   function shape(x,y,width,height,curvature=0.28) {
     if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)
-      throw Error("Dimensiones de papel inválidas.");
+      throw new Error("Dimensiones de papel inválidas.");
     const bend=clamp(curvature,0,1);
     const u=clamp(x/(width/2),-1,1), v=clamp(y/(height/2),-1,1);
     // Centro relativamente plano; márgenes levantados y onda longitudinal tenue.
@@ -14,13 +14,13 @@
   }
   function dimensions(imageWidth,imageHeight) {
     if(!Number.isFinite(imageWidth)||!Number.isFinite(imageHeight)||
-       imageWidth<=0||imageHeight<=0) throw Error("Tamaño de fotografía inválido.");
+       imageWidth<=0||imageHeight<=0) throw new Error("Tamaño de fotografía inválido.");
     const ratio=clamp(imageWidth/imageHeight,.38,2.5);
     return {width:2.4*ratio,height:2.4,ratio};
   }
   function surfaceGeometry(width,height,curvature,side="front",nx=32,ny=32) {
     if(!["front","back"].includes(side)||nx<2||ny<2||nx>128||ny>128)
-      throw Error("Superficie inválida.");
+      throw new Error("Superficie inválida.");
     const positions=new Float32Array((nx+1)*(ny+1)*3);
     let i=0;
     for(let row=0;row<=ny;row++) for(let col=0;col<=nx;col++) {

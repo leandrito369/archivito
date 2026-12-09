@@ -92,7 +92,8 @@ async function init(){
     };
     logout.onclick=async()=>{
       ++seq;clearKeyPanel();logout.disabled=true;
-      try{const {error}=await client.auth.signOut({scope:"local"});if(error)throw error;await refresh();}
+      try{const {error}=await client.auth.signOut({scope:"local"});if(error){throw error;}
+        await refresh();}
       catch{render("error");show("No se pudo cerrar la sesión. Reintentá.");}
     };
     retry.onclick=refresh;

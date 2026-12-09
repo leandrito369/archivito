@@ -33,8 +33,11 @@ async function fingerprint(d,base){
  return {hash:await sha256Hex(enc.encode(JSON.stringify([base===null?null:[base.revision,base.operationId],await sha256Hex(serialized),assets]))),headerSize:serialized.byteLength};
 }
 function validateBase(base,revision){
- if(base===null){if(revision!==1)fail();return;}
- if(!exact(base,["revision","operationId"])||!Number.isSafeInteger(base.revision)||base.revision<1||base.revision!==revision-1||!uuid(base.operationId))fail();
+ if(base===null){
+  if(revision!==1){fail();}
+  return;
+ }
+ if(!exact(base,["revision","operationId"])||!Number.isSafeInteger(base.revision)||base.revision<1||base.revision!==revision-1||!uuid(base.operationId)){fail();}
 }
 const head=h=>h?{revision:h.revision,operationId:h.operationId}:null;
 const sameHead=(a,b)=>a===null||b===null?a===b:a.revision===b.revision&&a.operationId===b.operationId;

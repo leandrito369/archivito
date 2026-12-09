@@ -238,7 +238,7 @@
             t.objectStore("letters").add(ArchivitoLocalGeneration.stamp(record)); // add, never replace an existing recuerdo
             t.oncomplete=()=>{db.close();resolve();};
             t.onerror=()=>{const err=t.error;db.close();reject(err);};
-            t.onabort=()=>{const err=t.error;db.close();reject(err||Error("Transacción abortada"));};
+            t.onabort=()=>{const err=t.error;db.close();reject(err||new Error("Transacción abortada"));};
           } catch(e) {db.close();reject(e);}
         };
       });

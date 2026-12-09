@@ -42,7 +42,7 @@
 
   function classifyImport(existingRecords, incomingRecords) {
     if (!Array.isArray(existingRecords) || !Array.isArray(incomingRecords)) {
-      throw new Error("Listas de recuerdos inválidas para planificar la importación.");
+      throw new TypeError("Listas de recuerdos inválidas para planificar la importación.");
     }
     const existingById = new Map();
     for (const rec of existingRecords) {

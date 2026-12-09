@@ -5,7 +5,7 @@ export async function inspectKeyAccess(client){
  const access=await inspectAccess(client);
  if(access.state!=="authorized")return access;
  const {data,error}=await client.from("archives").select("id,key_fingerprint").eq("id",access.archiveId).maybeSingle();
- if(error||!data||data.id!==access.archiveId||!(data.key_fingerprint===null||HEX.test(data.key_fingerprint)))throw Error("No se pudo verificar la configuración de clave.");
+ if(error||!data||data.id!==access.archiveId||!(data.key_fingerprint===null||HEX.test(data.key_fingerprint)))throw new Error("No se pudo verificar la configuración de clave.");
  return {...access,fingerprint:data.key_fingerprint};
 }
 function same(a,b){
@@ -17,16 +17,16 @@ export function createSessionKeyGate(readAccess){
  const lock=()=>{epoch++;unlocked=null;};
  async function refresh(){
    clear();const e=epoch;const result=await readAccess();
-   if(e!==epoch)throw Error("Verificación obsoleta.");
+   if(e!==epoch)throw new Error("Verificación obsoleta.");
    if(result.state==="authorized")access=result;
    return result;
  }
  async function fresh(){
    const e=epoch,prev=access;
-   if(!prev)throw Error("Sin membresía verificada.");
+   if(!prev)throw new Error("Sin membresía verificada.");
    const next=await readAccess();
-   if(e!==epoch)throw Error("Sesión modificada.");
-   if(!same(prev,next)){clear();throw Error("La autorización o configuración cambió.");}
+   if(e!==epoch)throw new Error("Sesión modificada.");
+   if(!same(prev,next)){clear();throw new Error("La autorización o configuración cambió.");}
    return {e,next};
  }
  return {
@@ -34,11 +34,11 @@ export function createSessionKeyGate(readAccess){
   isUnlocked:()=>Boolean(unlocked),
   async withUnlocked(work){
    const {e,next}=await fresh();
-   if(!unlocked)throw Error("Clave bloqueada.");
+   if(!unlocked)throw new Error("Clave bloqueada.");
    const current=unlocked;
    // This synchronous check only protects the local epoch; it is not remote authorization.
    const localGuard=()=>{
-    if(e!==epoch||unlocked!==current)throw Error("Clave bloqueada.");
+    if(e!==epoch||unlocked!==current)throw new Error("Clave bloqueada.");
     return {userId:next.userId,archiveId:next.archiveId,keyId:current.keyId,role:next.role,unlocked:true};
    };
    const authorize=async()=>{localGuard();await fresh();return localGuard();};
@@ -48,18 +48,18 @@ export function createSessionKeyGate(readAccess){
   },
   async candidate(){
    const {e,next}=await fresh();
-   if(next.role!=="owner"||next.fingerprint!==null)throw Error("Configuración no disponible.");
+   if(next.role!=="owner"||next.fingerprint!==null)throw new Error("Configuración no disponible.");
    const code=await generateRecoveryCode();
    const {keyId}=await unlockRecoveryCode(code);
-   if(e!==epoch)throw Error("Sesión modificada.");
+   if(e!==epoch)throw new Error("Sesión modificada.");
    return {code,fingerprint:keyId};
   },
   async unlock(code){
    lock();const {e,next}=await fresh();
-   if(!HEX.test(next.fingerprint||""))throw Error("Clave sin registrar.");
+   if(!HEX.test(next.fingerprint||""))throw new Error("Clave sin registrar.");
    const candidate=await unlockRecoveryCode(code);
-   if(e!==epoch)throw Error("Sesión modificada.");
-   if(candidate.keyId!==next.fingerprint)throw Error("La clave no corresponde al archivo.");
+   if(e!==epoch)throw new Error("Sesión modificada.");
+   if(candidate.keyId!==next.fingerprint)throw new Error("La clave no corresponde al archivo.");
    unlocked=candidate;
    return true;
   }

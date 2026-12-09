@@ -96,7 +96,7 @@
       throw new Error("Destino de captura inválido.");
     if(!(derived instanceof Blob)||derived.type!=="image/png"||derived.size===0)
       throw new Error("El derivado PNG no es válido.");
-    if(!crop||crop.algorithm!=="homography-js-v1"||
+    if(crop?.algorithm!=="homography-js-v1"||
        !root.ArchivitoPerspective?.valid(crop.points))
       throw new Error("No se puede guardar un recorte inválido.");
     if(target.side==="front" && !(thumb instanceof Blob))

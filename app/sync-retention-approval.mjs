@@ -7,7 +7,7 @@ import {sha256Hex} from "./shared-crypto.mjs";
 const DAY=86400000,UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,HEX=/^[0-9a-f]{64}$/;
 const uuid=x=>typeof x==="string"&&UUID.test(x),hex=x=>typeof x==="string"&&HEX.test(x),nat=x=>Number.isSafeInteger(x)&&x>=0;
 const exact=(x,k)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===k.length&&k.every(y=>Object.hasOwn(x,y));
-const fail=()=>{throw Error("Propuesta de retención no válida o desactualizada.");};
+const fail=()=>{throw new Error("Propuesta de retención no válida o desactualizada.");};
 const enc=new TextEncoder();
 const sorted=(rows,fn)=>[...rows].sort((a,b)=>fn(a).localeCompare(fn(b)));
 const key=r=>r.memoryId+"/"+r.operationId;

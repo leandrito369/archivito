@@ -299,7 +299,7 @@
     tell("Descifrando y verificando todas las fotografías… No se escribieron datos todavía.");
     const encrypted = JSON.parse(await file.text());
     const payload = await CRYPTO.decrypt(encrypted, password);
-    if (!payload || payload.format !== "archivito-v4-payload" ||
+    if (payload?.format !== "archivito-v4-payload" ||
         payload.version !== 4 || payload.sourceFormat !== ARCHIVE.FORMAT ||
         !Array.isArray(payload.records) || !Array.isArray(payload.manifest) ||
         payload.records.length !== payload.manifest.length ||
