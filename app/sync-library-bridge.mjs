@@ -354,10 +354,10 @@ async function reconcileOneLocalRecord(store, record, existing) {
       conflict: null,
       lastError: null,
     });
-    return true;
+    return;
   }
   if (existing.state === "conflict" || existing.state === "syncing") {
-    return true;
+    return;
   }
   if (existing.localGeneration !== currentGen && existing.lastSyncedGeneration !== currentGen) {
     await store.upsertRecord({
@@ -368,7 +368,6 @@ async function reconcileOneLocalRecord(store, record, existing) {
       lastError: null,
     });
   }
-  return true;
 }
 
 async function reconcileLibraryRecords(ctx) {
