@@ -47,3 +47,15 @@
 - **Fuente de verdad SQL:** las 5 suites reales sobre `postgres:17` y Supabase local (`incremental-cert-sql.yml`, `incremental-closed-runtime.yml`, `incremental-supabase-local.yml`, `incremental-supabase-lifecycle.yml`, `incremental-supabase-promotion.yml`) ejecutan de punta a punta todos los scripts modificados verificando sintaxis real, semántica transaccional, RLS, ACL, SQLSTATE `42501`, rollback atómico y huellas MD5 `E.5.6` (`2ba9746f...` / `d010b597...`).
 - **Advertencias PL/SQL (`51` `Unable to fully parse`):** documentadas desde `QA-01.1R` como ruido inherente del parser Oracle PL/SQL frente a sintaxis válida PostgreSQL 17 (`DO $$`, `SECURITY DEFINER`, `SET search_path`, `CREATE POLICY`, operadores `->`/`->>`); no generan bloqueos de Quality Gate ni fallos en PostgreSQL 17.
 - **Criterio de cierre:** las `13` incidencias refactorizadas se marcarán como `Corregida` en `INVENTARIO_SONARCLOUD.csv` únicamente tras verificar su cierre en `main` post-fusión (protocolo de 13 pasos).
+
+---
+
+## 5. Cierre verificado en `main`
+
+- **Integración:** PR #84 (`squash`) → `main` **`3d78202b0d016a23170b3490105dfffdb4786c60`** (`3/3` workflows `main` ✅: `SonarCloud` run `48458106205`, `Cloudflare Pages` run `48458106220`, `Navegador local` run `48458106269`; más `9/9` checks activos `SUCCESS` en PR #84 incluyendo las 5 suites PostgreSQL 17 / Supabase local `E.3`–`E.5.6`).
+- **Análisis SonarCloud verificado (`main`):** **`7b5c2a61-7597-412b-8fa3-bb032bfe4fb0`** (`2026-12-10T02:38:50+0000`, `revision = 3d78202b0d016a23170b3490105dfffdb4786c60`, Quality Gate **`OK`**, **`A/A/A`** global).
+- **Resultados verificados:**
+  - **`13` incidencias `plsql:S1192` cerradas (`Corregida`) + `2` `Falso positivo` DDL + `10` `Restringida (MD5 E.5.6)` intactas (`25/25` resueltas/trazadas):** `code_smells` descendió de **`53` → `40`** (`-13` exactas; `0` vulnerabilidades, `0` bugs, `0` hotspots; `sqale_index`: **`240 min` → `188 min`**, `-52 min`).
+  - **Cero incidencias `Pendiente` en todo el inventario (`265/265` trazadas):** `225 Corregida` + `28 Justificada` (`S9382`) + `10 Restringida (MD5 E.5.6)` + `2 Falso positivo` (`plsql:S1192` DDL) = `40` abiertas = `188 min` exactos.
+  - **Cobertura global:** **`83,6 %`** (`83,2 %` líneas, `84,5 %` ramas, New Code `92,0 %`; duplicación `1,8 %`).
+- **Estado del subcorte:** **Cerrado 100 %** en `main` (`3d78202`). Siguiente y último subcorte de `QA-01.4`: **`QA-01.4E`** (auditoría de código muerto/obsoleto con evidencia).
