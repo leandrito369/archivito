@@ -6,6 +6,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const HEX=/^[0-9a-f]{64}$/;
 const MAX_ASSET=35*1024*1024, MAX_TOTAL=128*1024*1024, MAX_META=256*1024;
 const fields=["id","kind","title","date","from","to","note","tags","favorite","createdAt","updatedAt"];
+const fieldsWithDeletedAt=[...fields,"deletedAt"];
 const sides=["front","back","frontDerived","backDerived"];
 const PAGE_KEYS=["id","caption","frontCrop","backCrop",...sides];
 const DESCRIPTOR_KEYS=["id","mime","size","sha256"];
@@ -21,11 +22,24 @@ function context(c){
  if(!c||!uuid(c.archiveId)||!uuid(c.memoryId)||!uuid(c.operationId)||!Number.isSafeInteger(c.revision)||c.revision<1)fail();
  return {archiveId:c.archiveId,memoryId:c.memoryId,operationId:c.operationId,revision:c.revision};
 }
+export function isValidDeletedAt(value){
+ return value===null||(typeof value==="string"&&value.length>=10&&value.length<=40&&Number.isFinite(Date.parse(value)));
+}
+export function pickRecordMetadata(r){
+ const base=Object.fromEntries(fields.map(k=>[k,r?.[k]]));
+ if(r!==null&&typeof r==="object"&&r.deletedAt!==undefined){
+  base.deletedAt=r.deletedAt;
+ }
+ return validateRecordMetadata(base);
+}
 export function validateRecordMetadata(m){
- if(!exact(m,fields)||!str(m.id,200)||!m.id||!kinds.has(m.kind)||!str(m.title,120)||!m.title||
+ const hasDeletedAt=Boolean(m)&&typeof m==="object"&&!Array.isArray(m)&&Object.hasOwn(m,"deletedAt");
+ const allowedKeys=hasDeletedAt?fieldsWithDeletedAt:fields;
+ if(!exact(m,allowedKeys)||!str(m.id,200)||!m.id||!kinds.has(m.kind)||!str(m.title,120)||!m.title||
  !str(m.date,10)||!str(m.from,100)||!str(m.to,100)||!str(m.note,4000)||
  !Array.isArray(m.tags)||m.tags.length>15||!m.tags.every(x=>str(x,60))||
- typeof m.favorite!=="boolean"||!str(m.createdAt,80)||!m.createdAt||!str(m.updatedAt,80)||!m.updatedAt)fail();
+ typeof m.favorite!=="boolean"||!str(m.createdAt,80)||!m.createdAt||!str(m.updatedAt,80)||!m.updatedAt||
+ (hasDeletedAt&&!isValidDeletedAt(m.deletedAt)))fail();
  return m;
 }
 // Crop is a bounded JSON value; preserve geometry and algorithm metadata without coercion.
@@ -99,7 +113,7 @@ export async function encodeV3Record(key,c,record){
  // Snapshot before awaits; Blobs are immutable and structuredClone preserves their bytes.
  const r=structuredClone(record);
  if(r?.schemaVersion!==3||!Array.isArray(r.pages)||r.pages.length<1||r.pages.length>25)fail();
- const m=validateRecordMetadata(Object.fromEntries(fields.map(k=>[k,r[k]])));
+ const m=pickRecordMetadata(r);
  const pageIds=new Set(),pages=[],assets=[];
  // Preflight every page and all byte limits before encryption.
  const state={ids:new Set([c.memoryId]),pending:[],total:0};
@@ -173,5 +187,5 @@ export async function decodeV3Record(key,expected,p,{makeThumb,validateImage}={}
  const allBlobs=pages.flatMap(page=>sides.map(side=>page[side]).filter(Boolean));
  for(const blob of allBlobs)await validateImage(blob);
  for(const page of pages){page.thumb=await makeThumb(page.frontDerived||page.front);assertValidThumb(page.thumb);}
- return {...record,schemaVersion:3,pages,front:pages[0].front,back:pages[0].back,thumb:pages[0].thumb};
+ return {...record,deletedAt:record.deletedAt??null,schemaVersion:3,pages,front:pages[0].front,back:pages[0].back,thumb:pages[0].thumb};
 }

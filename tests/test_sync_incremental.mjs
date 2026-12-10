@@ -80,3 +80,22 @@ test("QA-01.5A: reject invalid revision-1 prior, invalid pages/crops and invalid
  await assert.rejects(decodeIncremental(l.key,l.expected(l.one),l.one.header,{...l.tools,makeThumb:async()=>new Blob([],{type:"image/png"})}));
  await assert.rejects(decodeIncremental(l.key,l.expected(l.one),l.one.header,{}));
 });
+test("CLOUD-03 (Fase 1 · PR 2): papelera deletedAt y restauración en contrato incremental sin re-subir imágenes",async()=>{
+ const l=await lab();
+ const out1=await decodeIncremental(l.key,l.expected(l.one),l.one.header,l.tools);
+ assert.equal(out1.deletedAt,null);
+
+ const deletedAt="2026-12-10T18:10:00.000Z";
+ const two=await prepareIncremental(l.key,l.next(l.one),{...l.r,deletedAt},l.prior(l.one));
+ assert.deepEqual(await validateIncrementalDelta(two,l.one.header),{newBytes:0,newAssets:0,reusedAssets:5});
+ assert.ok(!JSON.stringify(two.header).includes(deletedAt));
+ const out2=await decodeIncremental(l.key,l.expected(two),two.header,l.tools);
+ assert.equal(out2.deletedAt,deletedAt);
+
+ const three=await prepareIncremental(l.key,l.next(two),{...l.r,deletedAt:null},l.prior(two));
+ assert.deepEqual(await validateIncrementalDelta(three,two.header),{newBytes:0,newAssets:0,reusedAssets:5});
+ const out3=await decodeIncremental(l.key,l.expected(three),three.header,l.tools);
+ assert.equal(out3.deletedAt,null);
+
+ await assert.rejects(prepareIncremental(l.key,l.next(three),{...l.r,deletedAt:"invalido"},l.prior(three)));
+});

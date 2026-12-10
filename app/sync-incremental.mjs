@@ -1,9 +1,8 @@
 // CLOUD-03.5C1 — candidate immutable-asset contract. Pure, offline, not wire v1.
 import {sealMetadata,openMetadata,sha256Hex,toBase64Url,fromBase64Url} from "./shared-crypto.mjs";
-import {validateRecordMetadata,validateRecordCrop} from "./sync-v3-contract.mjs";
+import {validateRecordMetadata,pickRecordMetadata,validateRecordCrop} from "./sync-v3-contract.mjs";
 const FORMAT="archivito-sync-incremental-v1",MANIFEST="archivito-incremental-manifest-v1";
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/,HEX=/^[a-f0-9]{64}$/;
-const fields=["id","kind","title","date","from","to","note","tags","favorite","createdAt","updatedAt"];
 const sides=["front","back","frontDerived","backDerived"],types=new Set(["image/png","image/jpeg","image/webp","image/gif"]);
 const MAX_ASSET=35*1024*1024,MAX_TOTAL=128*1024*1024,MAX_META=256*1024;
 const encoder=new TextEncoder();
@@ -200,7 +199,7 @@ export async function prepareIncremental(key,c,record,prior=null){
  c=context(c);
  const r=structuredClone(record);
  if(r?.schemaVersion!==3||!Array.isArray(r.pages)||r.pages.length<1||r.pages.length>25){fail();}
- const meta=validateRecordMetadata(Object.fromEntries(fields.map(k=>[k,r[k]])));
+ const meta=pickRecordMetadata(r);
  const old=await loadPriorManifest(key,c,prior);
  const prev=new Map(old?.pages.map(p=>[p.id,p])??[]);
  const {pages,pending}=collectPreparedPages(r.pages,prev);
@@ -330,5 +329,5 @@ export async function decodeIncremental(key,expected,input,{readAsset,validateIm
  for(const p of pages){
   p.thumb=assertValidThumb(await makeThumb(p.frontDerived||p.front));
  }
- return {...m.record,schemaVersion:3,pages,front:pages[0].front,back:pages[0].back,thumb:pages[0].thumb};
+ return {...m.record,deletedAt:m.record.deletedAt??null,schemaVersion:3,pages,front:pages[0].front,back:pages[0].back,thumb:pages[0].thumb};
 }

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {webcrypto,randomUUID} from "node:crypto";
 if(!globalThis.crypto?.subtle)Object.defineProperty(globalThis,"crypto",{value:webcrypto,configurable:true});
 import {generateRecoveryCode,unlockRecoveryCode} from "../app/shared-crypto.mjs";
-import {encodeV3Record,decodeV3Record} from "../app/sync-v3-contract.mjs";
+import {encodeV3Record,decodeV3Record,isValidDeletedAt} from "../app/sync-v3-contract.mjs";
 const blob=(n,type="image/png")=>new Blob([new Uint8Array([n,n+1])],{type});
 const context=()=>({archiveId:randomUUID(),memoryId:randomUUID(),operationId:randomUUID(),revision:1});
 const crop={algorithm:"homography-js-v1",points:[{x:1,y:2},{x:3,y:4},{x:5,y:6},{x:7,y:8}],input:{width:100,height:200},output:{width:80,height:160}};
@@ -65,4 +65,28 @@ test("QA-01.5A: caracterización de rechazos en encode/decode sin mutar original
  const badSchema=record();badSchema.schemaVersion=2;await assert.rejects(encodeV3Record(k,c,badSchema));
  const badCrop=record();badCrop.pages[0].frontDerived=null;await assert.rejects(encodeV3Record(k,c,badCrop));
  const badMime=record();badMime.pages[0].front=blob(1,"image/bmp");await assert.rejects(encodeV3Record(k,c,badMime));
+});
+test("CLOUD-03 (Fase 1 · PR 2): deletedAt cifrado (activo, papelera, restaurado y rechazos fail-closed)",async()=>{
+ assert.equal(isValidDeletedAt(null),true);
+ assert.equal(isValidDeletedAt("2026-12-10T18:00:00.000Z"),true);
+ for(const bad of ["","2026","not-a-date",123,"2026-12-10T18:00:00.000000000000000000000Z",{}]){
+  assert.equal(isValidDeletedAt(bad),false);
+ }
+ const k=await key(),c=context();
+ // Registro legacy sin deletedAt se decodifica con deletedAt: null.
+ const legacyOut=await decodeV3Record(k,c,await encodeV3Record(k,c,record()),tools);
+ assert.equal(legacyOut.deletedAt,null);
+
+ // Registro en papelera cifra deletedAt dentro del manifiesto sin exponerlo en claro.
+ const trashed={...record(),deletedAt:"2026-12-10T18:05:00.000Z"};
+ const pkg=await encodeV3Record(k,c,trashed);
+ assert.ok(!JSON.stringify(pkg).includes("2026-12-10T18:05:00.000Z"));
+ const trashedOut=await decodeV3Record(k,c,pkg,tools);
+ assert.equal(trashedOut.deletedAt,"2026-12-10T18:05:00.000Z");
+
+ // Restaurado explícito (deletedAt: null) y rechazo fail-closed de valores inválidos.
+ const restoredOut=await decodeV3Record(k,c,await encodeV3Record(k,c,{...record(),deletedAt:null}),tools);
+ assert.equal(restoredOut.deletedAt,null);
+ await assert.rejects(encodeV3Record(k,c,{...record(),deletedAt:"fecha-invalida"}));
+ await assert.rejects(encodeV3Record(k,c,{...record(),deletedAt:""}));
 });
