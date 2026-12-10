@@ -51,6 +51,13 @@ Solo restan **`3` archivos JS/TS ejecutables** fuera del LCOV unitario de Node (
 
 ---
 
-## 5. Criterio de cierre
+## 5. Criterio de cierre y verificación definitiva en `main`
 
-Este corte cierra **`QA-01.5B`** tras verificar en `main` el salto de cobertura global real en SonarCloud (`83,6 %` → `~91 %`), dejando únicamente el corte final **`QA-01.6`** (certificación integral y emisión de `docs/qa/ACTA_CIERRE_QA_01.md`).
+- **Integración en `main`:** PR #86 (`c6909299333a2647121c52504e970837a16198c1`, `2026-12-10T13:35:51Z`).
+- **Workflows CI en `main` (`3/3` ✅):** `SonarCloud` (`48558057426`), `Cloudflare Pages` (`48558057548`) y `Navegador local` (`48558057500` — `28/28` Playwright Chromium+Firefox).
+- **SonarCloud verificado en `main` (análisis `19fe0496-5d81-410d-89d1-333c4cd17dba`, `2026-12-10T13:36:59+0000`):**
+  - **Cobertura global:** **`90,9 %`** (`+7,3` pp respecto a `83,6 %` en `e881764` y **`+20,6` pp** desde la línea base recalibrada `70,3 %`).
+  - **Cobertura de líneas / ramas:** **`94,0 %`** (`4.939 / 5.255`) / **`84,7 %`** (`2.188 / 2.583`).
+  - **Cobertura New Code:** **`93,9 %`** (`0,0 %` duplicación nueva, Quality Gate **`OK`**).
+  - **Deuda y seguridad:** `0` vulnerabilidades (`A`), `0` bugs (`A`), `0` hotspots, `40` smells (`0` `Pendiente`, `sqale_index = 188 min`, Maintainability `A`), `0` archivos sin UDG.
+- **Estado final:** **`QA-01.5B` CERRADO AL 100 % EN `main`**; ver certificación integral en [ACTA_CIERRE_QA_01.md](./ACTA_CIERRE_QA_01.md).

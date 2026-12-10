@@ -4,7 +4,8 @@
 - **Infraestructura de medición (`QA-01.0`):** **Cerrada y certificada** (análisis basado en CI con `SONAR_TOKEN`, `sonar-project.properties` y cobertura JS LCOV nativa en `.github/workflows/sonarcloud.yml`; `sonar.autoscan.enabled = false`).
 - **Línea base pre-recalibración preservada (`main`):** `90ec57b89ae2aaf17ecf49dac8fb1d0540300847` (código `0.4B`, análisis `1599a6bc-97af-42db-8d55-8c7923ee9cd3`) y `2a7009e7cdb439c787dad1896b5a271dafc53c2a` (PR #68 documental, análisis `da366be1-4b10-445c-ad7c-e987515263a8`, métricas idénticas).
 - **Línea base definitiva recalibrada (`main`):** **`4b896a5914f3db914bbf7241b4534ce8a9c29e05`** (tras integrar PR #69 `QA-01.1R` y PR #70 `QA-01.2A`; análisis SonarCloud `e1b4b416-3b83-4385-8718-06f20aae8f8b`).
-- **Estado vigente tras cierre 100 % de `QA-01.4` (`main`):** **`e881764e5648b0ba6f39876fd77788fc9f2e3e9b`** (PR #85 `QA-01.4E`; análisis SonarCloud **`47545d53-4696-4136-b0e3-1667e45eea43`**, `2026-12-10T02:55:24+0000`, `3/3` workflows `main` ✅: `SonarCloud` `48460297354`, `Cloudflare Pages` `48460297416`, `Navegador local` `48460297232`): **`40` incidencias abiertas** (**`0` `Pendiente` en todo el inventario**: `28` `S9382` justificadas + `10` SQL `Restringida (MD5 E.5.6)` + `2` SQL `Falso positivo` DDL; **`0` vulnerabilidades — `A`**, **`0` bugs — `A`**, `40` code smells — `A`, **`0` hotspots**; `sqale_index = 188 min`), **cobertura global `83,6 %`** (`83,2 %` líneas, `84,5 %` ramas; New Code `92,0 %`) y duplicación **`1,8 %`**.
+- **Estado certificado final — cierre 100 % de `QA-01` (`main`):** **`c6909299333a2647121c52504e970837a16198c1`** (PR #86 `QA-01.5B` + certificación `QA-01.6`; análisis SonarCloud **`19fe0496-5d81-410d-89d1-333c4cd17dba`**, `2026-12-10T13:36:59+0000`, `3/3` workflows `main` ✅: `SonarCloud` `48558057426`, `Cloudflare Pages` `48558057548`, `Navegador local` `48558057500`, más `sql-lab` PostgreSQL 17 `48558327094` ✅): **`40` incidencias abiertas** (**`0` `Pendiente` en todo el inventario**: `28` `S9382` justificadas + `10` SQL `Restringida (MD5 E.5.6)` + `2` SQL `Falso positivo` DDL; **`0` vulnerabilidades — `A`**, **`0` bugs — `A`**, `40` code smells — `A`, **`0` hotspots**; `sqale_index = 188 min`), **cobertura global `90,9 %`** (`94,0 %` líneas [`4.939/5.255`], `84,7 %` ramas [`2.188/2.583`]; New Code **`93,9 %`**, `0,0 %` dup. nueva, Quality Gate **`OK`**) y duplicación global **`1,8 %`**. Ver [ACTA_CIERRE_QA_01.md](./ACTA_CIERRE_QA_01.md).
+- **Hito previo — cierre 100 % de `QA-01.4` (`main`):** **`e881764e5648b0ba6f39876fd77788fc9f2e3e9b`** (PR #85 `QA-01.4E`; análisis SonarCloud **`47545d53-4696-4136-b0e3-1667e45eea43`**, `3/3` workflows `main` ✅): `40` smells (`0` `Pendiente`, `sqale_index = 188 min`), cobertura global `83,6 %`, `4` símbolos muertos eliminados.
 - **Hito previo — cierre 100 % de `QA-01.4D` (`main`):** **`3d78202b0d016a23170b3490105dfffdb4786c60`** (PR #84; análisis SonarCloud **`7b5c2a61-7597-412b-8fa3-bb032bfe4fb0`**, `3/3` workflows `main` ✅): `40` smells (`-13` exactas, `sqale_index = 188 min`), `0` `Pendiente`.
 - **Hito previo — cierre 100 % de `QA-01.4C` (`main`):** **`488435b7767f6512287df196175ccf7cfbf3e169`** (PR #83; análisis SonarCloud **`ea787f94-6eff-496e-b3c7-b165c0b82561`**, `3/3` workflows `main` ✅): `53` smells (`-18` exactas, `sqale_index = 240 min`), cobertura global `83,6 %`.
 - **Hito previo — cierre 100 % de `QA-01.4B` (`main`):** **`64c3dc68cbff10a82e4f3ae6ce8d62b6081bf657`** (PR #82; análisis SonarCloud **`6ad5df93-0dfc-46db-84df-5ac5ce10dbce`**, `3/3` workflows `main` ✅): `71` smells (`-11` exactas + `28` `S9382` justificadas, `sqale_index = 327 min`), cobertura global `83,6 %`.
@@ -76,6 +77,18 @@
 | Esfuerzo total abierto (`sqale_index`) | `899 min` | `382 min` | `327 min` | `240 min` | **`188 min`** (`-52 min`) |
 | Cobertura global / líneas / ramas | `81,3 %` / `80,1 %` / `84,1 %` | `83,4 %` / `83,1 %` / `84,3 %` | `83,6 %` / `83,2 %` / `84,5 %` | `83,6 %` / `83,2 %` / `84,5 %` | **`83,6 %` / `83,2 %` / `84,5 %`** |
 | Quality Gate New Code / Duplicación | `OK` (`93,2 %`) / `1,8 %` | `OK` (`92,0 %`) / `1,8 %` | `OK` (`92,0 %`) / `1,8 %` | `OK` (`92,0 %`) / `1,8 %` | **`OK` (`92,0 %`) / `1,8 %`** |
+
+### 1.4 Cierre final verificado (`QA-01.4E` → `QA-01.5B` → certificación `QA-01.6` en `main`)
+
+| Indicador | Cierre `QA-01.4E` (`e881764` · #85) | Cierre `QA-01.5B` / `QA-01.6` (`c690929` · #86) |
+| --- | ---: | ---: |
+| Análisis SonarCloud ID | `47545d53-4696-4136-b0e3-1667e45eea43` | **`19fe0496-5d81-410d-89d1-333c4cd17dba`** |
+| Incidencias abiertas (`V / B / S / H`) | `40` (`0 / 0 / 40 / 0`, `0` `Pendiente`) | **`40` (`0 / 0 / 40 / 0`, `0` `Pendiente`)** |
+| Esfuerzo abierto (`sqale_index`) / Ratings | `188 min` / `A / A / A` | **`188 min` / `A / A / A`** |
+| Cobertura global (`coverage`) | `83,6 %` | **`90,9 %`** (`+20,6` pp desde `4b896a5`) |
+| Cobertura líneas / ramas | `83,2 %` / `84,5 %` | **`94,0 %` (`4.939/5.255`) / `84,7 %` (`2.188/2.583`)** |
+| Quality Gate New Code / Duplicación | `OK` (`92,0 %`) / `1,8 %` | **`OK` (`93,9 %` · `0,0 %` dup.) / `1,8 %`** |
+| Módulos LCOV validados (`npm run test:coverage`) | `28` (`96,25 %` líneas) | **`31` (`97,86 %` líneas · `121/121` PASS)** |
 
 ---
 
@@ -176,7 +189,9 @@ Si el flujo CI de SonarCloud debiera revertirse por indisponibilidad del token o
 
 ## 7. Referencias y reproducibilidad
 
-- Inventario completo de 216 incidencias (`90ec57b`): [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv)
+- Acta de cierre y certificación final (`QA-01.6`): [ACTA_CIERRE_QA_01.md](./ACTA_CIERRE_QA_01.md)
+- Inventario activo reconciliado (`265` filas, `0` `Pendiente`, `c690929`): [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv)
+- Inventario histórico pre-recalibración (`216` filas, `90ec57b`): [INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv](./INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv)
 - Diagnóstico detallado (`QA-01.1`): [QA_01_1_DIAGNOSTICO.md](./QA_01_1_DIAGNOSTICO.md)
 - Matriz de deuda y prioridades: [MATRIZ_DEUDA_TECNICA.md](./MATRIZ_DEUDA_TECNICA.md)
 
