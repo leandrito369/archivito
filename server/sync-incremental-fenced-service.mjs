@@ -1,8 +1,57 @@
 // Request-scoped bridge. All Storage I/O is bracketed by guarded SQL inspection.
 import {createIncrementalService} from "./sync-incremental-service.mjs";
-import {validateIncrementalWire} from "../app/sync-incremental-wire.mjs";
+import {validateIncrementalWire,validateIncrementalHeads} from "../app/sync-incremental-wire.mjs";
 const uuid=x=>typeof x==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x);
+const exact=(o,keys)=>Boolean(o)&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
 const fail=()=>{throw new Error("Certification denied");};
+export const DEFAULT_ALLOWED_ORIGIN="http://localhost:8000";
+const CORS_ALLOW_HEADERS="authorization,apikey,x-client-info,content-type,x-archivito-generation,x-archivito-fence";
+const LOCAL_HTTP_HOSTS=new Set(["localhost","127.0.0.1"]);
+function assertValidOrigin(entry){
+ if(typeof entry!=="string"||!entry||entry.includes("*")){fail();}
+ let parsed;
+ try{parsed=new URL(entry);}catch{fail();}
+ if(parsed.origin!==entry){fail();}
+ const isHttps=parsed.protocol==="https:";
+ const isLocalHttp=parsed.protocol==="http:"&&LOCAL_HTTP_HOSTS.has(parsed.hostname);
+ if(!isHttps&&!isLocalHttp){fail();}
+}
+export function parseAllowedOrigins(raw){
+ if(raw===undefined||raw===null){return [DEFAULT_ALLOWED_ORIGIN];}
+ if(typeof raw!=="string"){fail();}
+ const trimmed=raw.trim();
+ if(!trimmed){return [DEFAULT_ALLOWED_ORIGIN];}
+ const items=trimmed.split(",").map(part=>part.trim());
+ if(items.length>16){fail();}
+ const seen=new Set();
+ for(const item of items){
+  assertValidOrigin(item);
+  if(seen.has(item)){fail();}
+  seen.add(item);
+ }
+ return items;
+}
+export function resolveCorsHeaders(requestOrigin,allowedOrigins){
+ if(!Array.isArray(allowedOrigins)||allowedOrigins.length===0){fail();}
+ const allowed=typeof requestOrigin==="string"&&allowedOrigins.includes(requestOrigin);
+ const allowOrigin=allowed?requestOrigin:allowedOrigins[0];
+ return {
+  allowed,
+  headers:{
+   "Access-Control-Allow-Origin":allowOrigin,
+   "Access-Control-Allow-Headers":CORS_ALLOW_HEADERS,
+   "Access-Control-Allow-Methods":"POST,OPTIONS",
+   "Cache-Control":"no-store",
+   Vary:"Origin",
+  },
+ };
+}
+async function handleHeadsAction({body,initial,dispatch,checkActor}){
+ if(!exact(body,["archiveId"])||!uuid(body.archiveId)){fail();}
+ const result=await dispatch(initial.id,{p_action:"heads",p_archive:body.archiveId});
+ await checkActor();
+ return validateIncrementalHeads(result,body.archiveId);
+}
 export function parseFence(g,t){
  if(g===null&&t===null)return null;
  if(typeof g!=="string"||!/^[1-9]\d*$/.test(g)||!Number.isSafeInteger(Number(g))||!uuid(t))fail();
@@ -19,7 +68,7 @@ export function verifiedSession(jwt,userId){
 }
 export async function handleFencedIncremental({action,body,block,fence,token,verifyUser,rpc,upload,download}){
  const writes=["block","attest","commit"];
- if(!["claim",...writes,"manifest","catalog","download"].includes(action))fail();
+ if(!["claim",...writes,"manifest","heads","catalog","download"].includes(action))fail();
  if(writes.includes(action)!==Boolean(fence))fail();
  const actor=async()=>{
   const u=await verifyUser(token);if(!u||!uuid(u.id))fail();
@@ -40,6 +89,9 @@ export async function handleFencedIncremental({action,body,block,fence,token,ver
  if(action==="claim"){
   const w=structuredClone(body),h=validateIncrementalWire(w);
   return dispatch(initial.id,{p_action:"claim",p_archive:h.archiveId,p_wire:w});
+ }
+ if(action==="heads"){
+  return handleHeadsAction({body,initial,dispatch,checkActor});
  }
  let lastInspect=null;
  const service=createIncrementalService({

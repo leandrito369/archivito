@@ -4,7 +4,7 @@ import {randomUUID,webcrypto} from "node:crypto";
 if(!globalThis.crypto?.subtle)Object.defineProperty(globalThis,"crypto",{value:webcrypto,configurable:true});
 import {generateRecoveryCode,unlockRecoveryCode} from "../app/shared-crypto.mjs";
 import {prepareIncremental,decodeIncremental} from "../app/sync-incremental.mjs";
-import {makeIncrementalWire,CHUNK} from "../app/sync-incremental-wire.mjs";
+import {makeIncrementalWire,validateIncrementalHeads,CHUNK} from "../app/sync-incremental-wire.mjs";
 import {createIncrementalRemote} from "../app/sync-incremental-remote.mjs";
 async function lab(){
  const key=await unlockRecoveryCode(await generateRecoveryCode()),c={archiveId:randomUUID(),memoryId:randomUUID(),operationId:randomUUID(),revision:1};
@@ -66,7 +66,7 @@ test("lease loss prevents the next HTTP request and rejects stale response",asyn
  assert.equal(l.objects.size,2);
 });
 
-import {handleFencedIncremental,parseFence,verifiedSession,readBoundedBody,readEdgePayload,buildEdgeResponse} from "../server/sync-incremental-fenced-service.mjs";
+import {handleFencedIncremental,parseFence,verifiedSession,readBoundedBody,readEdgePayload,buildEdgeResponse,parseAllowedOrigins,resolveCorsHeaders,DEFAULT_ALLOWED_ORIGIN} from "../server/sync-incremental-fenced-service.mjs";
 test("fenced client and service: exact acquisition recovery, no legacy and guarded Storage",async()=>{
  const l=await lab(),sessionId=randomUUID(),jwt="e30."+Buffer.from(JSON.stringify({sub:l.scope.userId,role:"authenticated",session_id:sessionId})).toString("base64url")+".synthetic";
  const objects=new Map(),calls=[],actions=[];let gen=0,fenceToken=null,committed=false,verified=false,lost=true,allow=true,revokeOnDownload=false;
@@ -196,4 +196,128 @@ test("QA-01.5A (QA-01.3D): readBoundedBody, readEdgePayload y buildEdgeResponse 
  assert.equal(jsonRes.status,200);
  assert.equal(jsonRes.headers.get("content-type"),"application/json");
  assert.deepEqual(await jsonRes.json(),{state:"ok"});
+});
+test("CLOUD-01/03 (Fase 1): parseAllowedOrigins y resolveCorsHeaders aplican allowlist exacta sin wildcards",()=>{
+ assert.deepEqual(parseAllowedOrigins(undefined),[DEFAULT_ALLOWED_ORIGIN]);
+ assert.deepEqual(parseAllowedOrigins(null),[DEFAULT_ALLOWED_ORIGIN]);
+ assert.deepEqual(parseAllowedOrigins("   "),[DEFAULT_ALLOWED_ORIGIN]);
+ assert.deepEqual(
+  parseAllowedOrigins("https://archivito.pages.dev, http://localhost:8000, http://127.0.0.1:4173"),
+  ["https://archivito.pages.dev","http://localhost:8000","http://127.0.0.1:4173"],
+ );
+ for(const bad of [
+  42,
+  "*",
+  "https://*.pages.dev",
+  "https://archivito.pages.dev/",
+  "https://archivito.pages.dev/app",
+  "https://user:pass@archivito.pages.dev",
+  "http://archivito.pages.dev",
+  "ftp://archivito.pages.dev",
+  "not-a-url",
+  "https://archivito.pages.dev, ",
+  "https://archivito.pages.dev,https://archivito.pages.dev",
+  Array.from({length:17},(_,i)=>`https://a${i}.pages.dev`).join(","),
+ ]){
+  assert.throws(()=>parseAllowedOrigins(bad));
+ }
+ const allowed=["https://archivito.pages.dev","http://localhost:8000"];
+ const okProd=resolveCorsHeaders("https://archivito.pages.dev",allowed);
+ assert.equal(okProd.allowed,true);
+ assert.equal(okProd.headers["Access-Control-Allow-Origin"],"https://archivito.pages.dev");
+ assert.equal(okProd.headers.Vary,"Origin");
+ assert.equal(okProd.headers["Cache-Control"],"no-store");
+
+ const okLocal=resolveCorsHeaders("http://localhost:8000",allowed);
+ assert.equal(okLocal.allowed,true);
+ assert.equal(okLocal.headers["Access-Control-Allow-Origin"],"http://localhost:8000");
+
+ const denied=resolveCorsHeaders("https://evil.example",allowed);
+ assert.equal(denied.allowed,false);
+ assert.equal(denied.headers["Access-Control-Allow-Origin"],"https://archivito.pages.dev");
+
+ const missing=resolveCorsHeaders(null,allowed);
+ assert.equal(missing.allowed,false);
+ assert.equal(missing.headers["Access-Control-Allow-Origin"],"https://archivito.pages.dev");
+
+ assert.throws(()=>resolveCorsHeaders("https://archivito.pages.dev",[]));
+});
+test("CLOUD-03 (Fase 1): acción heads (wire, fenced service y remote.heads) valida alcance, cuota y fail-closed",async()=>{
+ const l=await lab();
+ const sessionId=randomUUID();
+ const jwt="e30."+Buffer.from(JSON.stringify({sub:l.scope.userId,role:"authenticated",session_id:sessionId})).toString("base64url")+".synthetic";
+ const validPayload={
+  archiveId:l.c.archiveId,
+  keyId:l.key.keyId,
+  quotaUsedBytes:12345,
+  quotaLimitBytes:268435456,
+  heads:[{memoryId:l.c.memoryId,operationId:l.c.operationId,revision:1}],
+ };
+ assert.deepEqual(validateIncrementalHeads(validPayload,l.c.archiveId,l.key.keyId),validPayload);
+ assert.throws(()=>validateIncrementalHeads(null,l.c.archiveId));
+ assert.throws(()=>validateIncrementalHeads({...validPayload,extra:1},l.c.archiveId));
+ assert.throws(()=>validateIncrementalHeads(validPayload,"not-a-uuid"));
+ assert.throws(()=>validateIncrementalHeads({...validPayload,archiveId:randomUUID()},l.c.archiveId));
+ assert.throws(()=>validateIncrementalHeads({...validPayload,keyId:"bad"},l.c.archiveId));
+ assert.throws(()=>validateIncrementalHeads(validPayload,l.c.archiveId,"b".repeat(64)));
+ assert.throws(()=>validateIncrementalHeads({...validPayload,quotaUsedBytes:-1},l.c.archiveId));
+ assert.throws(()=>validateIncrementalHeads({...validPayload,quotaLimitBytes:0},l.c.archiveId));
+ assert.throws(()=>validateIncrementalHeads({...validPayload,heads:"bad"},l.c.archiveId));
+ assert.throws(()=>validateIncrementalHeads({...validPayload,heads:[{memoryId:l.c.memoryId,operationId:l.c.operationId,revision:1,extra:true}]},l.c.archiveId));
+ assert.throws(()=>validateIncrementalHeads({...validPayload,heads:[{memoryId:l.c.memoryId,operationId:l.c.operationId,revision:0}]},l.c.archiveId));
+ assert.throws(()=>validateIncrementalHeads({...validPayload,heads:[{memoryId:"bad",operationId:l.c.operationId,revision:1}]},l.c.archiveId));
+ assert.throws(()=>validateIncrementalHeads({...validPayload,heads:[
+  {memoryId:l.c.memoryId,operationId:l.c.operationId,revision:1},
+  {memoryId:l.c.memoryId,operationId:randomUUID(),revision:2},
+ ]},l.c.archiveId));
+
+ let rpcResponse=validPayload,revokedAfterRpc=false,revoked=false;
+ const rpcCalls=[];
+ const common={
+  token:jwt,
+  verifyUser:async t=>t===jwt&&!revoked?{id:l.scope.userId}:null,
+  rpc:async args=>{
+   rpcCalls.push(args);
+   if(revokedAfterRpc){revoked=true;}
+   return rpcResponse;
+  },
+  upload:async()=>{throw new Error("no upload");},
+  download:async()=>{throw new Error("no download");},
+ };
+ const res=await handleFencedIncremental({...common,action:"heads",body:{archiveId:l.c.archiveId},fence:null});
+ assert.deepEqual(res,validPayload);
+ assert.deepEqual(rpcCalls,[{p_actor:l.scope.userId,p_session:sessionId,p_action:"heads",p_archive:l.c.archiveId}]);
+
+ // Rechaza fence en heads, body inválido o revocación posterior al RPC
+ await assert.rejects(handleFencedIncremental({...common,action:"heads",body:{archiveId:l.c.archiveId},fence:{generation:1,token:randomUUID()}}));
+ await assert.rejects(handleFencedIncremental({...common,action:"heads",body:{archiveId:"bad"},fence:null}));
+ await assert.rejects(handleFencedIncremental({...common,action:"heads",body:{archiveId:l.c.archiveId,extra:1},fence:null}));
+ revokedAfterRpc=true;
+ await assert.rejects(handleFencedIncremental({...common,action:"heads",body:{archiveId:l.c.archiveId},fence:null}));
+ revoked=false;revokedAfterRpc=false;
+
+ // Cliente remote.heads() positivo y negativo (clave distinta / bloqueado)
+ let locked=false;
+ const remote=createIncrementalRemote({
+  client:{auth:{getSession:async()=>({data:{session:{user:{id:l.scope.userId},access_token:jwt}}})}},
+  url:"https://test.supabase.co",
+  publishableKey:"sb_publishable_test",
+  scope:l.scope,
+  enabled:true,
+  fenced:true,
+  authorize:async()=>({...l.scope,unlocked:!locked}),
+  localGuard:()=>({...l.scope,unlocked:!locked}),
+  fetcher:async(url,o)=>{
+   const action=new URL(url).searchParams.get("action");
+   assert.equal(action,"heads");
+   const out=await handleFencedIncremental({...common,action,body:JSON.parse(o.body),fence:null});
+   return new Response(JSON.stringify(out),{headers:{"content-type":"application/json"}});
+  },
+ });
+ assert.deepEqual(await remote.heads(),validPayload);
+ rpcResponse={...validPayload,keyId:"c".repeat(64)};
+ await assert.rejects(remote.heads());
+ rpcResponse=validPayload;
+ locked=true;
+ await assert.rejects(remote.heads());
 });

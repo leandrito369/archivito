@@ -171,10 +171,12 @@ create function archivito_inc_cert_candidate.dispatch(
 declare
  c_claim constant text := 'claim';
  c_intent constant text := 'intent';
+ c_heads constant text := 'heads';
  win archivito_inc_cert_candidate.windows%rowtype; i record; f archivito_inc_cert_candidate.fences%rowtype;
+ g archivito_inc.gates%rowtype; used bigint;
  result jsonb; mem uuid;
 begin
- if p_action is null or p_action not in(c_claim,'lookup','attest','commit',c_intent,'head','revision','catalog') then raise exception 'invalid action';end if;
+ if p_action is null or p_action not in(c_claim,'lookup','attest','commit',c_intent,c_heads,'head','revision','catalog') then raise exception 'invalid action';end if;
  win:=archivito_inc_cert_candidate.actor_guard(p_actor,p_session,p_archive);
  if p_action in(c_claim,'lookup','attest','commit') then
   select * into strict i from archivito_inc_cert_candidate.wire_identity(p_wire);
@@ -193,6 +195,30 @@ begin
   select * into strict i from archivito_inc_cert_candidate.wire_identity(result);
   if i.digest is distinct from f.wire_digest or i.memory_id is distinct from f.memory_id then raise exception 'intent mismatch';end if;
   perform archivito_inc_cert_candidate.assert_fence(win.id,p_archive,p_actor,win.key_id,f.memory_id,p_operation,p_generation,p_token,f.wire_digest);
+ elsif p_action=c_heads then
+  if p_generation is not null or p_token is not null or p_wire is not null
+     or p_memory is not null or p_operation is not null or p_asset is not null or p_hash is not null
+  then raise exception 'unexpected heads argument';end if;
+  select * into g from archivito_inc.gates where archive_id=p_archive;
+  if g.enabled is distinct from true then raise exception 'disabled';end if;
+  select coalesce((select sum(receipt_bytes) from archivito_inc.operations where archive_id=p_archive),0)
+   +coalesce((select sum(charged_bytes) from archivito_inc.manifests where archive_id=p_archive),0)
+   +coalesce((select sum(ciphertext_bytes) from archivito_inc.assets where archive_id=p_archive),0) into used;
+  result:=jsonb_build_object(
+   'archiveId',p_archive,'keyId',win.key_id,'quotaUsedBytes',used,'quotaLimitBytes',g.quota_bytes,
+   c_heads,coalesce((
+    select jsonb_agg(jsonb_build_object('memoryId',h.memory_id,'operationId',h.operation_id,'revision',h.revision) order by h.memory_id)
+    from (
+     select hd.memory_id,hd.operation_id,hd.revision
+     from archivito_inc.heads hd
+     join archivito_inc.operations op
+      on op.archive_id=hd.archive_id and op.memory_id=hd.memory_id
+     and op.operation_id=hd.operation_id and op.revision=hd.revision
+     where hd.archive_id=p_archive and op.state='committed' and op.key_id=win.key_id
+     order by hd.memory_id limit 500
+    ) h
+   ),'[]'::jsonb)
+  );
  else
   if p_generation is not null or p_token is not null then raise exception 'unexpected fence';end if;
   mem:=p_memory;
