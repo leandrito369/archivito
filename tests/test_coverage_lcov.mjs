@@ -65,6 +65,9 @@ test("parseLcov rechaza entradas vacías o malformadas", () => {
   assert.throws(() => parseLcov("end_of_record"), /sin una directiva SF/i);
   assert.throws(() => parseLcov("SF:app/paper-math.js\nDA:1\nend_of_record"), /DA inválida/i);
   assert.throws(() => parseLcov("SF:app/paper-math.js\nLF:-1\nend_of_record"), /inválido/i);
+  assert.throws(() => parseLcov("SF:app/paper-math.js\nLF:2\nLH:3\nend_of_record"), /LH > LF/i);
+  assert.throws(() => parseLcov("SF:app/paper-math.js\nBRF:1\nBRH:2\nLF:1\nLH:1\nend_of_record"), /BRH > BRF/i);
+  assert.throws(() => parseLcov("SF:app/paper-math.js\nFNF:1\nFNH:2\nLF:1\nLH:1\nend_of_record"), /FNH > FNF/i);
 });
 
 test("validateLcovFile rechaza archivos ausentes, rutas inválidas y LF=0", async () => {

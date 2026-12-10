@@ -150,3 +150,112 @@ test("orientationMatrix y orientedDimensions mapean exactamente las 8 orientacio
   assert.deepEqual(apply(m3, 0, 6), [24, 6]);
   assert.deepEqual(apply(m3, 24, 6), [0, 6]);
 });
+
+test("QA-01.5B: inspectImageBlob normaliza MIME vacío sin alterar bytes y rechaza entradas inválidas", async () => {
+  await assert.rejects(() => img.inspectImageBlob(null), /Formato no admitido/);
+  await assert.rejects(() => img.inspectImageBlob(new Blob([], { type: "image/png" })), /vacío/);
+
+  const rawJpeg = makeExifJpeg(6, false);
+  const genericBlob = new Blob([rawJpeg], { type: "" });
+  const inspected = await img.inspectImageBlob(genericBlob);
+  assert.equal(inspected.ok, true);
+  assert.equal(inspected.mime, "image/jpeg");
+  assert.equal(inspected.orientation, 6);
+  assert.equal(inspected.blob.type, "image/jpeg");
+  assert.deepEqual(new Uint8Array(await inspected.blob.arrayBuffer()), rawJpeg);
+
+  const typedBlob = new Blob([rawJpeg], { type: "image/jpeg" });
+  const same = await img.inspectImageBlob(typedBlob);
+  assert.equal(same.blob, typedBlob);
+});
+
+test("QA-01.5B: drawOrientedCanvas, orientedSize y createThumbnail cubren auto-orientación y rotación manual EXIF", async () => {
+  const resolved = require.resolve("../app/image-mobile.js");
+  const prevBitmap = globalThis.createImageBitmap;
+  const prevDoc = globalThis.document;
+
+  function makeFakeCanvas(failToBlob = false) {
+    const calls = [];
+    return {
+      width: 0,
+      height: 0,
+      calls,
+      getContext(_kind, opts) {
+        calls.push(["ctx", opts || null]);
+        return {
+          save() { calls.push(["save"]); },
+          setTransform(...a) { calls.push(["setTransform", ...a]); },
+          transform(...a) { calls.push(["transform", ...a]); },
+          drawImage(_bmp, x, y, w, h) { calls.push(["drawImage", x, y, w, h]); },
+          restore() { calls.push(["restore"]); }
+        };
+      },
+      toBlob(cb, type, quality) {
+        cb(failToBlob ? null : new Blob([new Uint8Array([1, 2, 3])], { type }));
+        calls.push(["toBlob", type, quality]);
+      }
+    };
+  }
+
+  try {
+    // Caso 1: navegador NO auto-orienta (sonda entrega 16x8 crudo) -> aplica matriz manual EXIF 6.
+    delete require.cache[resolved];
+    const manualMod = require(resolved);
+    let closedCount = 0;
+    globalThis.createImageBitmap = async () => ({
+      width: 16,
+      height: 8,
+      close() { closedCount += 1; }
+    });
+    const fakeCanvas = makeFakeCanvas(false);
+    globalThis.document = { createElement: () => fakeCanvas };
+
+    assert.equal(await manualMod.browserAutoOrientsBitmap(), false);
+    const exif6Blob = new Blob([makeExifJpeg(6, false)], { type: "image/jpeg" });
+    const drawn = await manualMod.drawOrientedCanvas(exif6Blob, 8, null, { willReadFrequently: true });
+    assert.equal(drawn.autoOriented, false);
+    assert.equal(drawn.orientation, 6);
+    assert.equal(drawn.width, 4);
+    assert.equal(drawn.height, 8);
+    assert.ok(fakeCanvas.calls.some(c => c[0] === "transform"));
+
+    const sz = await manualMod.orientedSize(exif6Blob);
+    assert.deepEqual(sz, { width: 8, height: 16, orientation: 6 });
+    assert.deepEqual(await manualMod.orientedSize(null), { width: 3, height: 4, orientation: 1 });
+
+    const thumb = await manualMod.createThumbnail(exif6Blob, 8, 0.8);
+    assert.equal(thumb.type, "image/jpeg");
+    assert.ok(closedCount >= 4);
+
+    // Rechazo fail-closed cuando canvas.toBlob devuelve null.
+    globalThis.document = { createElement: () => makeFakeCanvas(true) };
+    await assert.rejects(() => manualMod.createThumbnail(exif6Blob, 8, 0.8), /No se pudo crear la miniatura/);
+
+    // Caso 2: navegador SÍ auto-orienta (sonda entrega 8x16) -> dibuja directo sin transform manual.
+    delete require.cache[resolved];
+    const autoMod = require(resolved);
+    globalThis.createImageBitmap = async () => ({
+      width: 8,
+      height: 16,
+      close() {}
+    });
+    const targetCanvas = makeFakeCanvas(false);
+    const drawnAuto = await autoMod.drawOrientedCanvas(exif6Blob, 0, targetCanvas);
+    assert.equal(drawnAuto.autoOriented, true);
+    assert.equal(drawnAuto.width, 8);
+    assert.equal(drawnAuto.height, 16);
+    assert.ok(!targetCanvas.calls.some(c => c[0] === "transform"));
+    assert.deepEqual(await autoMod.orientedSize(exif6Blob), { width: 8, height: 16, orientation: 6 });
+
+    // Caso 3: createImageBitmap lanza error en sonda -> fallback conservador autoOriented=true.
+    delete require.cache[resolved];
+    const errMod = require(resolved);
+    globalThis.createImageBitmap = async () => { throw new Error("decode fail"); };
+    assert.equal(await errMod.browserAutoOrientsBitmap(), true);
+  } finally {
+    globalThis.createImageBitmap = prevBitmap;
+    globalThis.document = prevDoc;
+    delete require.cache[resolved];
+    require(resolved);
+  }
+});
