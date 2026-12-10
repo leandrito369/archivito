@@ -25,3 +25,15 @@
 - Ampliación de [test_index_a11y_css.mjs](../../tests/test_index_a11y_css.mjs): verifica ausencia de `role="status"`/`role="dialog"`, presencia de `<output>`/`<dialog>` con IDs/clases E2E, transiciones explícitas en `.btn`/`.tile` y ratio matemático WCAG AA `>= 4.5:1` en `.point` y `.fauxpaper`.
 - Suites obligatorias: `npm run test:coverage`, `npm run build:pages`, `npm run test:pages`, `python3 -m py_compile`, `browser-smoke.yml` (Chromium + Firefox), `incremental-closed-runtime.yml`, `incremental-cert-sql.yml`, `incremental-supabase-*.yml` y `sonarcloud.yml`.
 - **Criterio de cierre:** las `18` incidencias se marcarán como `Corregida` en `INVENTARIO_SONARCLOUD.csv` únicamente tras verificar su cierre en `main` post-fusión (protocolo de 13 pasos).
+
+---
+
+## 3. Cierre verificado en `main`
+
+- **Integración:** PR #83 (`squash`) → `main` **`488435b7767f6512287df196175ccf7cfbf3e169`** (`3/3` workflows `main` ✅: `SonarCloud` run `48410803163`, `Cloudflare Pages` run `48410803272`, `Navegador local` run `48410803335`).
+- **Análisis SonarCloud verificado (`main`):** **`ea787f94-6eff-496e-b3c7-b165c0b82561`** (`2026-12-09T21:35:43+0000`, `revision = 488435b7767f6512287df196175ccf7cfbf3e169`, Quality Gate **`OK`**, **`A/A/A`** global).
+- **Resultados verificados:**
+  - **`18/18` incidencias `QA-01.4C` cerradas (`100 %`):** `code_smells` descendió de **`71` → `53`** (`-18` exactas; `0` vulnerabilidades, `0` bugs, `0` hotspots; `sqale_index`: **`327 min` → `240 min`**, `-87 min`).
+  - **Inventario reconciliado 1-a-1:** `212 Corregida` + `28 Justificada` (`S9382`) + `10 Restringida (MD5 E.5.6)` + `15 Pendiente` (`QA-01.4D` SQL) = `265` filas (`53` abiertas = `240 min` exactos).
+  - **Cobertura global:** **`83,6 %`** (`83,2 %` líneas `4.131/4.965`, `84,5 %` ramas `1.877/2.221`, New Code `92,0 %`; duplicación `1,8 %`).
+- **Estado del subcorte:** **Cerrado 100 %** en `main` (`488435b`). Siguiente lote: **`QA-01.4D`** (`25` `plsql:S1192`: `10` `Restringida` MD5 `E.5.6` intocables + `15` candidatas SQL PostgreSQL).

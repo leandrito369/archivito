@@ -4,7 +4,8 @@
 - **Infraestructura de medición (`QA-01.0`):** **Cerrada y certificada** (análisis basado en CI con `SONAR_TOKEN`, `sonar-project.properties` y cobertura JS LCOV nativa en `.github/workflows/sonarcloud.yml`; `sonar.autoscan.enabled = false`).
 - **Línea base pre-recalibración preservada (`main`):** `90ec57b89ae2aaf17ecf49dac8fb1d0540300847` (código `0.4B`, análisis `1599a6bc-97af-42db-8d55-8c7923ee9cd3`) y `2a7009e7cdb439c787dad1896b5a271dafc53c2a` (PR #68 documental, análisis `da366be1-4b10-445c-ad7c-e987515263a8`, métricas idénticas).
 - **Línea base definitiva recalibrada (`main`):** **`4b896a5914f3db914bbf7241b4534ce8a9c29e05`** (tras integrar PR #69 `QA-01.1R` y PR #70 `QA-01.2A`; análisis SonarCloud `e1b4b416-3b83-4385-8718-06f20aae8f8b`).
-- **Estado vigente tras cierre 100 % de `QA-01.4B` (`main`):** **`64c3dc68cbff10a82e4f3ae6ce8d62b6081bf657`** (PR #82; análisis SonarCloud **`6ad5df93-0dfc-46db-84df-5ac5ce10dbce`**, `2026-12-09T19:04:17+0000`, `3/3` workflows `main` ✅: `SonarCloud` `48381385784`, `Cloudflare Pages` `48381385892`, `Navegador local` `48381385835`): **`71` incidencias abiertas** (`-11` exactas en `QA-01.4B`, **`28` `S9382` justificadas**, **`0` `Pendiente` en `01.4A`/`01.4B`**; **`0` vulnerabilidades — `A`**, **`0` bugs — `A`**, `71` code smells — `A`, **`0` hotspots**; `sqale_index = 327 min`), **cobertura global `83,6 %`** (`83,2 %` líneas `4.131/4.965`, `84,5 %` ramas `1.877/2.221`; New Code `92,0 %`) y duplicación **`1,8 %`**.
+- **Estado vigente tras cierre 100 % de `QA-01.4C` (`main`):** **`488435b7767f6512287df196175ccf7cfbf3e169`** (PR #83; análisis SonarCloud **`ea787f94-6eff-496e-b3c7-b165c0b82561`**, `2026-12-09T21:35:43+0000`, `3/3` workflows `main` ✅: `SonarCloud` `48410803163`, `Cloudflare Pages` `48410803272`, `Navegador local` `48410803335`): **`53` incidencias abiertas** (`-18` exactas en `QA-01.4C`, **`0` HTML/CSS/Python**; `28` `S9382` justificadas + `10` SQL `Restringida (MD5 E.5.6)` + `15` SQL `Pendiente`; **`0` vulnerabilidades — `A`**, **`0` bugs — `A`**, `53` code smells — `A`, **`0` hotspots**; `sqale_index = 240 min`), **cobertura global `83,6 %`** (`83,2 %` líneas `4.131/4.965`, `84,5 %` ramas `1.877/2.221`; New Code `92,0 %`) y duplicación **`1,8 %`**.
+- **Hito previo — cierre 100 % de `QA-01.4B` (`main`):** **`64c3dc68cbff10a82e4f3ae6ce8d62b6081bf657`** (PR #82; análisis SonarCloud **`6ad5df93-0dfc-46db-84df-5ac5ce10dbce`**, `3/3` workflows `main` ✅): `71` smells (`-11` exactas + `28` `S9382` justificadas, `sqale_index = 327 min`), cobertura global `83,6 %`.
 - **Hito previo — cierre 100 % de `QA-01.4A` (`main`):** **`3d0bda807ce9b0cfc7d6d0199785da4dbc57f605`** (PR #81; análisis SonarCloud **`0ba131ed-c97c-4f20-ad56-053180ff4108`**, `3/3` workflows `main` ✅): `82` smells (`-104` exactas, `sqale_index = 382 min`), cobertura global `83,4 %` (`83,1 %` líneas, `84,3 %` ramas).
 - **Hito previo — cierre 100 % de `QA-01.3` (`main`):** **`c54b5a342fffe8789f5c7a4bfe0055a77572c5ab`** (PR #80; análisis SonarCloud **`055f1a23-b53b-44e6-8f6f-1e34b3ab3a4f`**, `2026-12-09T17:29:38+0000`, `3/3` workflows `main` ✅): `186` smells (`0` abiertas en `QA-01.3` — `25/25` cerradas; `sqale_index = 899 min`), cobertura global `81,3 %` (`80,1 %` líneas, `84,1 %` ramas).
 - **Hito previo — cierre verificado de `QA-01.3C` (`main`):** **`63ec58a409e234b71d6e0e20ed3cd9c9939f0a35`** (PR #79; análisis **`e66fe80c-3084-43d7-9bf7-078cb0a12327`**): `192` smells, `80,9 %` cobertura global.
@@ -64,15 +65,15 @@
 | Cobertura global / líneas / ramas | `73,6 %` / `70,9 %` / `79,9 %` | `74,8 %` / `72,3 %` / `80,7 %` | `80,0 %` / `78,7 %` / `82,7 %` | `80,9 %` / `79,6 %` / `83,9 %` | **`81,3 %` / `80,1 %` / `84,1 %`** |
 | Quality Gate New Code / Duplicación | `OK` (`88,7 %`) / `2,1 %` | `OK` (`91,3 %`) / `2,0 %` | `OK` (`92,6 %`) / `1,9 %` | `OK` (`93,1 %`) / `1,8 %` | **`OK` (`93,2 %`) / `1,8 %`** |
 
-### 1.3 Evolución verificada durante `QA-01.4` en `main` (`c54b5a3` → `3d0bda8` → `64c3dc6`)
+### 1.3 Evolución verificada durante `QA-01.4` en `main` (`c54b5a3` → `3d0bda8` → `64c3dc6` → `488435b`)
 
-| Indicador | Cierre `QA-01.3` (`c54b5a3` · #80) | Cierre `QA-01.4A` (`3d0bda8` · #81) | Cierre `QA-01.4B` (`64c3dc6` · #82) |
-| --- | ---: | ---: | ---: |
-| Análisis SonarCloud ID | `055f1a23-...` | `0ba131ed-...` | **`6ad5df93-0dfc-46db-84df-5ac5ce10dbce`** |
-| Incidencias abiertas (smells) | `186` (`0` V / `0` B) | `82` (`-104` · `01.4A`) | **`71`** (`-11` · `01.4B` · **`28` `Justificada`**) |
-| Esfuerzo total abierto (`sqale_index`) | `899 min` | `382 min` (`-517 min`) | **`327 min`** (`-55 min`) |
-| Cobertura global / líneas / ramas | `81,3 %` / `80,1 %` / `84,1 %` | `83,4 %` / `83,1 %` / `84,3 %` | **`83,6 %` / `83,2 %` (`4.131/4.965`) / `84,5 %`** |
-| Quality Gate New Code / Duplicación | `OK` (`93,2 %`) / `1,8 %` | `OK` (`92,0 %`) / `1,8 %` | **`OK` (`92,0 %`) / `1,8 %`** |
+| Indicador | Cierre `QA-01.3` (`c54b5a3` · #80) | Cierre `01.4A` (`3d0bda8` · #81) | Cierre `01.4B` (`64c3dc6` · #82) | Cierre `01.4C` (`488435b` · #83) |
+| --- | ---: | ---: | ---: | ---: |
+| Análisis SonarCloud ID | `055f1a23-...` | `0ba131ed-...` | `6ad5df93-...` | **`ea787f94-6eff-496e-b3c7-b165c0b82561`** |
+| Incidencias abiertas (smells) | `186` (`0` V / `0` B) | `82` (`-104`) | `71` (`-11` · `28` `Just.`) | **`53`** (`-18` exactas · **`0` HTML/CSS/Py**) |
+| Esfuerzo total abierto (`sqale_index`) | `899 min` | `382 min` (`-517 min`) | `327 min` (`-55 min`) | **`240 min`** (`-87 min`) |
+| Cobertura global / líneas / ramas | `81,3 %` / `80,1 %` / `84,1 %` | `83,4 %` / `83,1 %` / `84,3 %` | `83,6 %` / `83,2 %` / `84,5 %` | **`83,6 %` / `83,2 %` (`4.131/4.965`) / `84,5 %`** |
+| Quality Gate New Code / Duplicación | `OK` (`93,2 %`) / `1,8 %` | `OK` (`92,0 %`) / `1,8 %` | `OK` (`92,0 %`) / `1,8 %` | **`OK` (`92,0 %`) / `1,8 %`** |
 
 ---
 
