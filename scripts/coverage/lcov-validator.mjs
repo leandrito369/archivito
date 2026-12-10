@@ -28,6 +28,15 @@ function createEmptyRecord(filePath) {
 function finalizeRecord(record) {
   const linesFound = record.linesFound ?? record.daLinesFound;
   const linesHit = record.linesHit ?? record.daLinesHit;
+  if (linesHit > linesFound) {
+    throw new Error(`Contadores LCOV inconsistentes (LH > LF) en ${record.file}: ${linesHit}/${linesFound}`);
+  }
+  if (record.branchesHit > record.branchesFound) {
+    throw new Error(`Contadores LCOV inconsistentes (BRH > BRF) en ${record.file}: ${record.branchesHit}/${record.branchesFound}`);
+  }
+  if (record.functionsHit > record.functionsFound) {
+    throw new Error(`Contadores LCOV inconsistentes (FNH > FNF) en ${record.file}: ${record.functionsHit}/${record.functionsFound}`);
+  }
   return {
     file: record.file,
     linesFound,
