@@ -1,0 +1,751 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { generateRecoveryCode, unlockRecoveryCode } from "../app/shared-crypto.mjs";
+import { validateIncrementalWire, makeIncrementalWire } from "../app/sync-incremental-wire.mjs";
+import { prepareIncremental } from "../app/sync-incremental.mjs";
+import {
+  SYNC_STATE_DB,
+  computeBackoffMs,
+  assessRemoteQuota,
+  formatSyncBytes,
+  openSyncStateStore,
+} from "../app/sync-state-store.mjs";
+import {
+  estimatePendingUploadBytes,
+  createLibrarySyncOrchestrator,
+} from "../app/sync-library-bridge.mjs";
+import {
+  formatSyncStatus,
+  formatSyncCounts,
+  formatQuotaSummary,
+  createCloudSyncRuntime,
+} from "../app/cloud-sync-runtime.mjs";
+
+const PNG_1X1 = new Uint8Array([
+  137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0,
+  0, 0, 144, 119, 83, 222, 0, 0, 0, 12, 73, 68, 65, 84, 8, 215, 99, 248, 207, 192, 0, 0, 3, 1, 1,
+  0, 24, 221, 141, 176, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
+]);
+
+function makePngBlob(extraByte = 0) {
+  const bytes = new Uint8Array(PNG_1X1.length + (extraByte ? 1 : 0));
+  bytes.set(PNG_1X1);
+  if (extraByte) {
+    bytes[PNG_1X1.length] = extraByte;
+  }
+  return new Blob([bytes], { type: "image/png" });
+}
+
+function makeFakeIdb() {
+  const dbs = new Map();
+  return {
+    open(name) {
+      const req = { result: null, error: null, onupgradeneeded: null, onsuccess: null, onerror: null, onblocked: null };
+      queueMicrotask(() => {
+        const fresh = !dbs.has(name);
+        const tables = fresh ? new Map() : dbs.get(name);
+        if (fresh) {
+          dbs.set(name, tables);
+        }
+        const db = {
+          objectStoreNames: { contains: storeName => tables.has(storeName) },
+          createObjectStore(storeName) {
+            if (!tables.has(storeName)) {
+              tables.set(storeName, new Map());
+            }
+            return {};
+          },
+          transaction(storeNames, mode) {
+            const backups = new Map(
+              storeNames.map(s => [s, new Map([...tables.get(s).entries()].map(([k, v]) => [k, structuredClone(v)]))]),
+            );
+            let aborted = false;
+            let finished = false;
+            let inFlight = 0;
+            const tx = {
+              error: null,
+              oncomplete: null,
+              onabort: null,
+              abort() {
+                if (finished) return;
+                aborted = true;
+                finished = true;
+                if (mode === "readwrite") {
+                  for (const [s, snap] of backups) tables.set(s, snap);
+                }
+                queueMicrotask(() => tx.onabort?.());
+              },
+              objectStore(storeName) {
+                const exec = fn => {
+                  inFlight += 1;
+                  const op = { result: undefined, error: null, onsuccess: null, onerror: null };
+                  queueMicrotask(() => {
+                    inFlight -= 1;
+                    if (aborted) {
+                      op.error = new Error("Aborted");
+                      op.onerror?.();
+                      return;
+                    }
+                    try {
+                      op.result = fn(tables.get(storeName));
+                      op.onsuccess?.();
+                    } catch (err) {
+                      op.error = err;
+                      tx.error = err;
+                      op.onerror?.();
+                      tx.abort();
+                    }
+                  });
+                  return op;
+                };
+                return {
+                  get: k => exec(m => structuredClone(m.get(k))),
+                  getAll: () => exec(m => [...m.values()].map(v => structuredClone(v))),
+                  put: v => exec(m => { m.set(v.id, structuredClone(v)); return v.id; }),
+                  delete: k => exec(m => { m.delete(k); }),
+                };
+              },
+            };
+            const finish = () => {
+              if (finished) return;
+              if (inFlight > 0) {
+                setImmediate(finish);
+                return;
+              }
+              finished = true;
+              tx.oncomplete?.();
+            };
+            setImmediate(finish);
+            return tx;
+          },
+          close() {},
+        };
+        req.result = db;
+        if (fresh) {
+          req.onupgradeneeded?.();
+        }
+        req.onsuccess?.();
+      });
+      return req;
+    },
+  };
+}
+
+function makeFakeLibrary(initialRecords = []) {
+  const rows = new Map();
+  let genSeq = 1;
+  const listeners = new Set();
+  let rerenders = 0;
+  for (const r of initialRecords) {
+    rows.set(r.id, { ...r, syncGeneration: r.syncGeneration || `gen-${genSeq++}` });
+  }
+  return {
+    rows,
+    getRerenders: () => rerenders,
+    async listRecords() {
+      return [...rows.values()];
+    },
+    async getRecord(id) {
+      return rows.get(id) || null;
+    },
+    async putRecord(rec) {
+      const saved = { ...rec, syncGeneration: `gen-${genSeq++}` };
+      rows.set(saved.id, saved);
+      return saved;
+    },
+    async saveLocalUserEdit(rec) {
+      const saved = { ...rec, syncGeneration: `gen-${genSeq++}` };
+      rows.set(saved.id, saved);
+      for (const fn of listeners) fn();
+      return saved;
+    },
+    validateImage() {},
+    async makeThumb(blob) {
+      return blob;
+    },
+    async stampRecordHashes(rec) {
+      return { ...rec, hashesStamped: true };
+    },
+    rerender() {
+      rerenders += 1;
+    },
+    onMutation(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+  };
+}
+
+function makeFakeRemoteHub(scope, { quotaLimitBytes = 50 * 1024 * 1024 } = {}) {
+  const heads = new Map();
+  const manifests = new Map();
+  const assets = new Map();
+  let quotaUsedBytes = 0;
+  let nextPublishError = null;
+  let forceConflict = false;
+  let publishCalls = 0;
+  let readAssetCalls = 0;
+  const seenOpIds = [];
+
+  return {
+    getPublishCalls: () => publishCalls,
+    getReadAssetCalls: () => readAssetCalls,
+    getSeenOpIds: () => [...seenOpIds],
+    setQuota(used, limit) {
+      quotaUsedBytes = used;
+      quotaLimitBytes = limit;
+    },
+    failNextPublish(msg) {
+      nextPublishError = msg;
+    },
+    setForceConflict(val) {
+      forceConflict = val;
+    },
+    async heads() {
+      return {
+        archiveId: scope.archiveId,
+        keyId: scope.keyId,
+        quotaUsedBytes,
+        quotaLimitBytes,
+        heads: [...heads.values()].map(w => ({
+          memoryId: w.header.memoryId,
+          operationId: w.header.operationId,
+          revision: w.header.revision,
+          updatedAt: "2026-12-10T20:00:00.000Z",
+        })),
+      };
+    },
+    async publish(wire, readChunk, { assertLease } = {}) {
+      publishCalls += 1;
+      const h = validateIncrementalWire(wire);
+      seenOpIds.push(h.operationId);
+      if (assertLease) await assertLease();
+      if (nextPublishError) {
+        const msg = nextPublishError;
+        nextPublishError = null;
+        throw new Error(msg);
+      }
+      const existing = heads.get(h.memoryId);
+      if (existing && existing.header.operationId === h.operationId) {
+        return { state: "synced", operationId: h.operationId, revision: h.revision, replayed: true };
+      }
+      const expectedPrevRev = wire.base ? wire.base.revision : 0;
+      const actualRev = existing ? existing.header.revision : 0;
+      const actualOp = existing ? existing.header.operationId : null;
+      if (forceConflict || actualRev !== expectedPrevRev) {
+        return {
+          state: "conflict",
+          operationId: h.operationId,
+          actualRevision: actualRev,
+          actualOperationId: actualOp,
+        };
+      }
+      for (const upload of wire.uploads) {
+        const chunks = [];
+        for (const spec of upload.chunks) {
+          chunks.push(await readChunk(spec.path));
+        }
+        const total = chunks.reduce((n, b) => n + b.length, 0);
+        const joined = new Uint8Array(total);
+        let off = 0;
+        for (const chunk of chunks) {
+          joined.set(chunk, off);
+          off += chunk.length;
+        }
+        assets.set(`${h.memoryId}/${upload.id}`, joined);
+        quotaUsedBytes += total;
+      }
+      const cloned = structuredClone(wire);
+      heads.set(h.memoryId, cloned);
+      manifests.set(`${h.memoryId}/${h.operationId}`, cloned);
+      return { state: "synced", operationId: h.operationId, revision: h.revision, replayed: false };
+    },
+    async manifest(memoryId, operationId) {
+      const wire = operationId ? manifests.get(`${memoryId}/${operationId}`) : heads.get(memoryId);
+      if (!wire) return null;
+      const h = validateIncrementalWire(wire);
+      return {
+        header: h,
+        wire: structuredClone(wire),
+        expected: {
+          archiveId: h.archiveId,
+          memoryId: h.memoryId,
+          operationId: h.operationId,
+          revision: h.revision,
+          keyId: h.keyId,
+        },
+      };
+    },
+    async readAsset(expected, ref) {
+      readAssetCalls += 1;
+      const bytes = assets.get(`${expected.memoryId}/${ref.id}`);
+      if (!bytes) throw new Error("Activo remoto no encontrado.");
+      return bytes.slice();
+    },
+  };
+}
+
+function makeFakeSession(unlockedKey, scope) {
+  let unlocked = true;
+  return {
+    getState: () => ({ ...scope, unlocked, state: "authorized", role: "owner" }),
+    setUnlocked(val) {
+      unlocked = val;
+    },
+    async withUnlocked(work) {
+      if (!unlocked) throw new Error("Clave bloqueada.");
+      const guard = () => ({ ...scope, role: "owner", unlocked: true });
+      return work(unlockedKey, guard(), async () => guard(), guard);
+    },
+  };
+}
+
+function makeRecord(i, overrides = {}) {
+  return {
+    id: overrides.id || crypto.randomUUID(),
+    schemaVersion: 3,
+    kind: "letter",
+    title: `Carta sintética ${i}`,
+    date: "2026-12-01",
+    from: "Ana",
+    to: "Luis",
+    note: `Nota de prueba ${i}`,
+    tags: ["prueba"],
+    favorite: i % 2 === 0,
+    deletedAt: null,
+    createdAt: "2026-12-01T10:00:00.000Z",
+    updatedAt: "2026-12-01T10:00:00.000Z",
+    pages: [
+      {
+        id: `p-${i}`,
+        caption: "",
+        front: makePngBlob((i % 250) + 1),
+        back: null,
+        frontDerived: null,
+        backDerived: null,
+        frontCrop: null,
+        backCrop: null,
+      },
+    ],
+    ...overrides,
+  };
+}
+
+test("CLOUD-03 (Fase 2 · PR 2): utilidades de backoff, cuota y formato de bytes", () => {
+  assert.equal(SYNC_STATE_DB, "archivito-sync-state-v1");
+  assert.equal(computeBackoffMs(0), 0);
+  assert.equal(computeBackoffMs(-1), 0);
+  assert.equal(computeBackoffMs(1), 2000);
+  assert.equal(computeBackoffMs(2), 4000);
+  assert.equal(computeBackoffMs(3), 8000);
+  assert.equal(computeBackoffMs(10), 60000);
+
+  assert.equal(assessRemoteQuota(100, 0, 50).level, "unknown");
+  assert.equal(assessRemoteQuota(100, 1000, 50).level, "ok");
+  assert.equal(assessRemoteQuota(750, 1000, 100).level, "warning");
+  assert.equal(assessRemoteQuota(900, 1000, 60).level, "critical");
+  const exceeded = assessRemoteQuota(900, 1000, 200);
+  assert.equal(exceeded.level, "exceeded");
+  assert.equal(exceeded.ok, false);
+
+  assert.equal(formatSyncBytes(512), "512 B");
+  assert.equal(formatSyncBytes(2048), "2,0 KB");
+  assert.equal(formatSyncBytes(3 * 1024 * 1024), "3,0 MB");
+  assert.equal(formatSyncBytes(-5), "0 B");
+});
+
+test("CLOUD-03 (Fase 2 · PR 2): almacén durable archivito-sync-state-v1 valida scope, leases, caché acotada y errores", async () => {
+  const code = await generateRecoveryCode();
+  const key = await unlockRecoveryCode(code);
+  const scope = {
+    userId: crypto.randomUUID(),
+    archiveId: crypto.randomUUID(),
+    keyId: key.keyId,
+  };
+  await assert.rejects(() => openSyncStateStore({ userId: "bad", archiveId: scope.archiveId, keyId: scope.keyId }, { idb: makeFakeIdb() }));
+  await assert.rejects(() => openSyncStateStore(scope, { idb: null }));
+
+  const idb = makeFakeIdb();
+  const store = await openSyncStateStore(scope, { idb, cacheLimit: 400, leaseMs: 1000 });
+  assert.equal(await store.getRecord("missing"), null);
+  assert.equal(await store.findByMemoryId("not-a-uuid"), null);
+  assert.equal(await store.markConflict("missing", { actualRevision: 1, actualOperationId: crypto.randomUUID() }), null);
+  await assert.rejects(() => store.upsertRecord({ localId: "", memoryId: crypto.randomUUID(), state: "pending" }));
+  await assert.rejects(() => store.upsertRecord({ localId: "r1", memoryId: crypto.randomUUID(), state: "bogus" }));
+
+  const memoryId = crypto.randomUUID();
+  await store.upsertRecord({ localId: "r1", memoryId, state: "pending", localGeneration: "g1" });
+  const delta = await prepareIncremental(
+    key,
+    { archiveId: scope.archiveId, memoryId, operationId: crypto.randomUUID(), revision: 1 },
+    makeRecord(1, { id: "r1" }),
+    null,
+  );
+  const prepared = await makeIncrementalWire(delta, null, null);
+
+  await assert.rejects(() => store.savePendingJob("unknown", prepared.wire, prepared.chunk));
+  await assert.rejects(() => store.savePendingJob("r1", prepared.wire, () => new Uint8Array([1, 2, 3])));
+  await assert.rejects(() =>
+    store.savePendingJob("r1", prepared.wire, name => {
+      const tampered = prepared.chunk(name);
+      tampered[0] ^= 0xff;
+      return tampered;
+    }),
+  );
+
+  const saved = await store.savePendingJob("r1", prepared.wire, prepared.chunk);
+  assert.equal(saved.state, "pending");
+  assert.ok(saved.pendingJob.size > 0);
+
+  const claimed = await store.claimPendingJob("r1", 1000);
+  assert.equal(claimed.state, "syncing");
+  // Lease activo bloquea segundo claim simultáneo.
+  assert.equal(await store.claimPendingJob("r1", 1500), null);
+  assert.equal(await store.renewLease("r1", claimed.pendingJob.leaseToken, 1500), true);
+  assert.equal(await store.renewLease("r1", "wrong-token", 1500), false);
+  // Transición con token vencido devuelve false.
+  assert.equal(await store.completeJob("r1", claimed.pendingJob.leaseToken, { state: "error" }, 9999), false);
+
+  // Recibos inconsistentes rechazados.
+  await assert.rejects(() =>
+    store.completeJob("r1", claimed.pendingJob.leaseToken, { state: "synced", operationId: "wrong", revision: 1, replayed: false }, 1600),
+  );
+  await assert.rejects(() =>
+    store.completeJob("r1", claimed.pendingJob.leaseToken, { state: "conflict", operationId: delta.header.operationId, actualRevision: 0, actualOperationId: crypto.randomUUID() }, 1600),
+  );
+  await assert.rejects(() =>
+    store.completeJob("r1", claimed.pendingJob.leaseToken, { state: "conflict", operationId: delta.header.operationId, actualRevision: 2, actualOperationId: null }, 1600),
+  );
+
+  // Caché acotada con verificación SHA-256 y expulsión LRU.
+  const ref = delta.header.refs[0];
+  const cipher = delta.newAssets[0].ciphertext;
+  await assert.rejects(() => store.cached(memoryId, { id: "bad" }, async () => cipher, 100));
+  await assert.rejects(() => store.cached(memoryId, ref, async () => new Uint8Array([1, 2]), 100));
+  await assert.rejects(() => store.cached(memoryId, ref, async () => {
+    const bad = cipher.slice();
+    bad[0] ^= 1;
+    return bad;
+  }, 100));
+
+  let fetches = 0;
+  const first = await store.cached(memoryId, ref, async () => {
+    fetches += 1;
+    return cipher;
+  }, 100);
+  assert.equal(first.hit, false);
+  const second = await store.cached(memoryId, ref, async () => {
+    fetches += 1;
+    return cipher;
+  }, 200);
+  assert.equal(second.hit, true);
+  assert.equal(fetches, 1);
+
+  // Llenar caché por encima del límite (400 B) para forzar expulsión del más antiguo.
+  for (let i = 2; i <= 5; i++) {
+    const d2 = await prepareIncremental(
+      key,
+      { archiveId: scope.archiveId, memoryId: crypto.randomUUID(), operationId: crypto.randomUUID(), revision: 1 },
+      makeRecord(i),
+      null,
+    );
+    await store.cached(d2.header.memoryId, d2.header.refs[0], async () => d2.newAssets[0].ciphertext, 200 + i * 10);
+  }
+  const afterEvict = await store.cached(memoryId, ref, async () => {
+    fetches += 1;
+    return cipher;
+  }, 500);
+  assert.equal(afterEvict.hit, false);
+  assert.equal(fetches, 2);
+
+  // Activo más grande que cacheLimit se devuelve sin fallar.
+  const tinyStore = await openSyncStateStore(scope, { idb: makeFakeIdb(), cacheLimit: 10 });
+  const big = await tinyStore.cached(memoryId, ref, async () => cipher, 100);
+  assert.equal(big.hit, false);
+  tinyStore.close();
+
+  const meta = await store.updateMeta({ quotaUsedBytes: 1234, quotaLimitBytes: 5000, lastSyncAt: "2026-12-10T12:00:00.000Z" });
+  assert.equal(meta.quotaUsedBytes, 1234);
+  assert.deepEqual((await store.getMeta()).quotaLimitBytes, 5000);
+  store.close();
+});
+
+test("CLOUD-03 (Fase 2 · PR 2): orquestador drena > 8 recuerdos (12), sincroniza bidireccionalmente con deletedAt, reutiliza imágenes, reintenta idempotente y protege cuota y conflictos", async () => {
+  assert.throws(() => createLibrarySyncOrchestrator({}));
+
+  const code = await generateRecoveryCode();
+  const key = await unlockRecoveryCode(code);
+  const scope = {
+    userId: crypto.randomUUID(),
+    archiveId: crypto.randomUUID(),
+    keyId: key.keyId,
+  };
+  const remote = makeFakeRemoteHub(scope);
+  const sessionA = makeFakeSession(key, scope);
+  const sessionB = makeFakeSession(key, scope);
+
+  // Dispositivo A crea 12 recuerdos (> 8, probando eliminación del límite del laboratorio),
+  // incluyendo uno en papelera (deletedAt cifrado).
+  const initialRecords = Array.from({ length: 12 }, (_, idx) =>
+    makeRecord(idx + 1, idx === 11 ? { deletedAt: "2026-12-09T18:00:00.000Z" } : {}),
+  );
+  assert.ok(estimatePendingUploadBytes(initialRecords[0], null) > 4096);
+  assert.equal(estimatePendingUploadBytes(initialRecords[0], { existing: true }), 4096);
+
+  const libA = makeFakeLibrary(initialRecords);
+  const libB = makeFakeLibrary([]);
+  const storeA = await openSyncStateStore(scope, { idb: makeFakeIdb() });
+  const storeB = await openSyncStateStore(scope, { idb: makeFakeIdb() });
+
+  let clock = 10000;
+  const realtimeStub = {
+    started: false,
+    stopped: false,
+    status: () => (realtimeStub.started && !realtimeStub.stopped ? "subscribed" : "idle"),
+    start() { realtimeStub.started = true; },
+    async stop() { realtimeStub.stopped = true; },
+  };
+  const orchA = createLibrarySyncOrchestrator({
+    store: storeA,
+    remote,
+    library: libA,
+    session: sessionA,
+    realtime: realtimeStub,
+    validateImage: libA.validateImage,
+    makeThumb: libA.makeThumb,
+    stampHashes: libA.stampRecordHashes,
+    now: () => clock,
+  });
+  const orchB = createLibrarySyncOrchestrator({
+    store: storeB,
+    remote,
+    library: libB,
+    session: sessionB,
+    validateImage: libB.validateImage,
+    makeThumb: libB.makeThumb,
+    stampHashes: libB.stampRecordHashes,
+    now: () => clock,
+  });
+
+  orchA.start();
+  const snapA = await orchA.syncNow();
+  assert.equal(snapA.counts.synced, 12);
+  assert.equal(snapA.counts.pending, 0);
+  assert.equal(orchA.badgeFor(initialRecords[0].id).label, "Sincronizado");
+
+  // Dispositivo B descarga los 12 recuerdos cifrados y descifra incluso el que tiene deletedAt.
+  const snapB = await orchB.syncNow();
+  assert.equal(snapB.counts.synced, 12);
+  assert.equal(libB.rows.size, 12);
+  assert.equal(libB.rows.get(initialRecords[11].id).deletedAt, "2026-12-09T18:00:00.000Z");
+  assert.equal(libB.rows.get(initialRecords[0].id).hashesStamped, true);
+
+  // Edición de metadatos en A -> revisión 2 reutiliza imagen (0 nuevos assets subidos) y sincroniza a B.
+  const target = libA.rows.get(initialRecords[0].id);
+  await libA.saveLocalUserEdit({ ...target, title: "Carta editada en A", updatedAt: "2026-12-10T10:00:00.000Z" });
+  const readsBefore = remote.getReadAssetCalls();
+  await orchA.syncNow();
+  const entryRev2 = await storeA.getRecord(target.id);
+  assert.equal(entryRev2.headWire.header.revision, 2);
+  assert.equal(entryRev2.headWire.uploads.length, 0);
+
+  await orchB.syncNow();
+  assert.equal(libB.rows.get(target.id).title, "Carta editada en A");
+  // El activo ya estaba en la caché verificada de B -> 0 descargas de imagen adicionales.
+  assert.equal(remote.getReadAssetCalls(), readsBefore);
+
+  // Reintento idempotente: falla red -> conserva el MISMO operationId -> backoff salta -> forceRetry reusa operationId.
+  const rec2 = libA.rows.get(initialRecords[1].id);
+  await libA.saveLocalUserEdit({ ...rec2, note: "Intento con corte de red", updatedAt: "2026-12-10T11:00:00.000Z" });
+  remote.failNextPublish("Red caída");
+  await orchA.syncNow();
+  const failedEntry = await storeA.getRecord(rec2.id);
+  assert.equal(failedEntry.state, "error");
+  const preservedOpId = failedEntry.pendingJob.wire.header.operationId;
+  assert.equal(failedEntry.pendingJob.attempts, 1);
+
+  const callsBeforeSkip = remote.getPublishCalls();
+  await orchA.syncNow(); // backoff aún vigente (clock no avanzó)
+  assert.equal(remote.getPublishCalls(), callsBeforeSkip);
+
+  await orchA.syncNow({ forceRetry: true });
+  const recoveredEntry = await storeA.getRecord(rec2.id);
+  assert.equal(recoveredEntry.state, "synced");
+  assert.equal(recoveredEntry.headWire.header.operationId, preservedOpId);
+  assert.equal(remote.getSeenOpIds().filter(id => id === preservedOpId).length, 2);
+
+  // Guardia de cuota: bloquea subida si supera quotaLimitBytes sin invocar publish.
+  const recQuota = makeRecord(99);
+  await libA.saveLocalUserEdit(recQuota);
+  remote.setQuota(9900, 10000);
+  const callsBeforeQuota = remote.getPublishCalls();
+  await orchA.syncNow();
+  assert.equal(remote.getPublishCalls(), callsBeforeQuota);
+  const quotaEntry = await storeA.getRecord(recQuota.id);
+  assert.equal(quotaEntry.state, "error");
+  assert.match(quotaEntry.lastError, /Cuota remota insuficiente/);
+  remote.setQuota(0, 50 * 1024 * 1024);
+
+  // Conflicto en PULL: B tiene edición local sin subir mientras A publica nueva revisión -> B marca conflicto sin pisar su edición.
+  const rec3 = libA.rows.get(initialRecords[2].id);
+  await libA.saveLocalUserEdit({ ...rec3, title: "Versión remota A" });
+  await orchA.syncNow();
+  await libB.saveLocalUserEdit({ ...libB.rows.get(rec3.id), title: "Versión local B sin subir" });
+  await orchB.syncNow();
+  assert.equal(libB.rows.get(rec3.id).title, "Versión local B sin subir");
+  assert.equal(orchB.badgeFor(rec3.id).state, "conflict");
+
+  // Conflicto en PUSH (CAS 409): servidor devuelve conflict -> marca conflicto conservando trabajo.
+  const rec4 = libA.rows.get(initialRecords[3].id);
+  await libA.saveLocalUserEdit({ ...rec4, title: "Choque CAS" });
+  remote.setForceConflict(true);
+  await orchA.syncNow();
+  remote.setForceConflict(false);
+  assert.equal(orchA.badgeFor(rec4.id).state, "conflict");
+
+  // Single-flight: segunda llamada mientras corre encola seguimiento y comparte promesa.
+  const p1 = orchA.syncNow();
+  const p2 = orchA.syncNow();
+  assert.equal(p1, p2);
+  await p1;
+
+  await orchA.stop();
+  assert.equal(realtimeStub.stopped, true);
+  storeA.close();
+  storeB.close();
+});
+
+test("CLOUD-03 (Fase 2 · PR 2): cloud-sync-runtime formatea estados y gestiona ciclo completo unlock -> sync -> mutation/online -> lock -> dispose", async () => {
+  assert.match(formatSyncStatus(null), /espera/);
+  assert.match(formatSyncStatus({ running: true }), /Sincronizando/);
+  assert.match(formatSyncStatus({ running: false, lastError: "fallo" }), /Atención: fallo/);
+  assert.match(formatSyncStatus({ running: false, counts: { conflict: 2 } }), /2 conflicto/);
+  assert.match(formatSyncStatus({ running: false, counts: { error: 1 } }), /1 recuerdo\(s\) con error/);
+  assert.match(formatSyncStatus({ running: false, counts: { pending: 3 } }), /3 recuerdo\(s\) pendiente/);
+  assert.match(formatSyncStatus({ running: false, counts: {}, lastSyncAt: "2026-12-10T14:30:00.000Z" }), /14:30:00 UTC/);
+  assert.match(formatSyncStatus({ running: false, counts: {} }), /lista en este dispositivo/);
+
+  assert.equal(formatSyncCounts({ synced: 4, pending: 1, conflict: 0, error: 0 }), "Sincronizados: 4 · Pendientes: 1 · Conflictos: 0 · Errores: 0");
+  assert.match(formatQuotaSummary(null), /pendiente de consulta/);
+  assert.match(formatQuotaSummary({ level: "ok", usedBytes: 1024, limitBytes: 10240, ratio: 0.1 }), /10 %/);
+  assert.match(formatQuotaSummary({ level: "warning", usedBytes: 8192, limitBytes: 10240, ratio: 0.8 }), /Revisar espacio/);
+  assert.match(formatQuotaSummary({ level: "critical", usedBytes: 9728, limitBytes: 10240, ratio: 0.95 }), /Casi llena/);
+  assert.match(formatQuotaSummary({ level: "exceeded", usedBytes: 11264, limitBytes: 10240, ratio: 1.1 }), /Límite alcanzado/);
+
+  assert.throws(() => createCloudSyncRuntime({}));
+
+  const code = await generateRecoveryCode();
+  const key = await unlockRecoveryCode(code);
+  const scope = { userId: crypto.randomUUID(), archiveId: crypto.randomUUID(), keyId: key.keyId };
+  const lib = makeFakeLibrary([makeRecord(1)]);
+  const remoteHub = makeFakeRemoteHub(scope);
+
+  const listeners = new Set();
+  let sessionState = { configured: true, state: "authorized", role: "owner", archiveId: scope.archiveId, unlocked: false };
+  const fakeClient = {
+    channel() {
+      const ch = {
+        on() { return ch; },
+        subscribe(cb) { cb?.("SUBSCRIBED"); return ch; },
+      };
+      return ch;
+    },
+    async removeChannel() {},
+  };
+  const session = {
+    getState: () => ({ ...sessionState }),
+    getClient: () => fakeClient,
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    async withUnlocked(work) {
+      const guard = () => ({ ...scope, role: "owner", unlocked: true });
+      return work(key, guard(), async () => guard(), guard);
+    },
+    emit(patch) {
+      sessionState = { ...sessionState, ...patch };
+      for (const fn of listeners) fn({ ...sessionState });
+    },
+  };
+
+  const elements = {
+    panel: { hidden: true },
+    status: { textContent: "" },
+    quota: { textContent: "" },
+    counts: { textContent: "" },
+    syncNow: { disabled: true, onclick: null },
+  };
+  const winEvents = new Map();
+  let storeClosed = false;
+
+  const runtime = createCloudSyncRuntime({
+    session,
+    getLibrary: () => lib,
+    url: "https://demo.supabase.co",
+    key: "sb_publishable_demo_key_123",
+    elements,
+    openStore: async s => {
+      const st = await openSyncStateStore(s, { idb: makeFakeIdb() });
+      const origClose = st.close.bind(st);
+      st.close = () => {
+        storeClosed = true;
+        origClose();
+      };
+      return st;
+    },
+    createRemote: () => remoteHub,
+    addEventListener: (ev, fn) => winEvents.set(ev, fn),
+    removeEventListener: ev => winEvents.delete(ev),
+  });
+
+  assert.equal(runtime.badgeFor("any"), null);
+  assert.equal(runtime.getSnapshot(), null);
+  assert.equal(await runtime.syncNow(), null);
+
+  // Desbloquear clave -> monta orquestador, sincroniza, muestra panel y badges.
+  session.emit({ unlocked: true });
+  await new Promise(resolve => setTimeout(resolve, 120));
+  assert.equal(elements.panel.hidden, false);
+  assert.equal(elements.syncNow.disabled, false);
+  assert.equal(runtime.getSnapshot().counts.synced, 1);
+  assert.equal(runtime.badgeFor([...lib.rows.keys()][0]).state, "synced");
+  assert.ok(lib.getRerenders() >= 1);
+
+  // Mutación local + evento online + botón manual disparan sync.
+  const rec2 = makeRecord(2);
+  await lib.saveLocalUserEdit(rec2);
+  await new Promise(resolve => setTimeout(resolve, 120));
+  assert.equal(runtime.getSnapshot().counts.synced, 2);
+
+  winEvents.get("online")?.();
+  elements.syncNow.onclick?.();
+  await runtime.syncNow({ forceRetry: true });
+  assert.match(elements.counts.textContent, /Sincronizados: 2/);
+
+  // Bloquear clave -> desmonta orquestador, cierra store, oculta panel y limpia badges.
+  session.emit({ unlocked: false });
+  await new Promise(resolve => setTimeout(resolve, 50));
+  assert.equal(elements.panel.hidden, true);
+  assert.equal(storeClosed, true);
+  assert.equal(runtime.badgeFor(rec2.id), null);
+
+  // Error de activación se muestra limpio en #cloud-sync-status sin romper la página.
+  const failingRuntime = createCloudSyncRuntime({
+    session: {
+      getState: () => ({ unlocked: true }),
+      getClient: () => ({}),
+      subscribe: () => () => {},
+      withUnlocked: async () => { throw new Error("fallo prueba"); },
+    },
+    getLibrary: () => lib,
+    url: "https://demo.supabase.co",
+    key: "sb_publishable_demo_key_123",
+    elements: { panel: { hidden: true }, status: { textContent: "" } },
+  });
+  await new Promise(resolve => setTimeout(resolve, 40));
+  await failingRuntime.dispose();
+
+  await runtime.dispose();
+});
+
