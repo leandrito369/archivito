@@ -38,7 +38,7 @@ test("no incluye laboratorios, dependencias completas, datos privados ni respald
     "index.html","digitalizar.html","visor-3d.html","archive-v3.js","local-generation.js",
     "backup-plan.js","image-mobile.js","preservation.js","capture-existing.js","paper-math.js","perspective.js",
     "visor-3d-data.js","visor-three.js","respaldo-v4.html",
-    "crypto-v4.js","backup-v4.js","acceso.html","auth-return.js","auth-entry.js"
+    "crypto-v4.js","backup-v4.js","acceso.html","auth-return.js","auth-entry.js","cloud-entry.js"
   ];
   const files=await readdir(app);
   assert.deepEqual(files.toSorted(byName),expected.toSorted(byName));
@@ -64,12 +64,17 @@ test("acceso de Google libre de paneles de laboratorio y retorno OAuth PKCE oper
   const html=await readFile(join(app,"acceso.html"),"utf8");
   const index=await readFile(join(app,"index.html"),"utf8");
   const bundle=await readFile(join(app,"auth-entry.js"),"utf8");
+  const cloudBundle=await readFile(join(app,"cloud-entry.js"),"utf8");
   assert.match(html,/auth-entry\.js/);
   assert.doesNotMatch(html,/fixture-panel|v3-lab-panel|inc-lab-panel/);
   assert.doesNotMatch(bundle,/fixture-publish|v3-lab-create|inc-lab-create/);
   assert.doesNotMatch(bundle,/from\s*["']@supabase\/supabase-js["']/);
   assert.ok(bundle.length>10000);
+  assert.doesNotMatch(cloudBundle,/fixture-publish|v3-lab-create|inc-lab-create/);
+  assert.doesNotMatch(cloudBundle,/from\s*["']@supabase\/supabase-js["']/);
+  assert.ok(cloudBundle.length>10000);
   assert.match(index,/auth-return\.js/);
+  assert.match(index,/cloud-entry\.js/);
 
   // Verificar retorno OAuth PKCE en /app/?code=... -> ./acceso.html?code=...
   const {resolveAuthReturn}=require(join(app,"auth-return.js"));
