@@ -145,13 +145,15 @@ def main():
     assert json.loads(query_as_authenticated(b, archive)) == expected_rev2
     assert json.loads(query_as_authenticated(outsider, archive)) == []
 
-    # Rolled-back heads update must not leave a phantom signal.
+    # Rolled-back real rev 3 commit must not leave a phantom signal.
+    w3 = wire(x, revision=3, base={"revision": 2, "operationId": op2})
+    claim3 = json.loads(run(api(a, sa, "claim", archive, p_wire=w3)))
+    assert claim3["result"]["state"] == "staging"
+    token3 = dict(p_generation=claim3["generation"], p_token=claim3["token"])
     run(
-        f"""
-        begin;
-        update archivito_inc.heads set revision = 99 where archive_id = {lit(archive)} and memory_id = {lit(MEMORY)};
-        rollback;
-        """
+        "begin;\n"
+        + api(a, sa, "commit", archive, p_wire=w3, **token3)
+        + "\nrollback;"
     )
     assert json.loads(query_as_authenticated(a, archive)) == expected_rev2
 
