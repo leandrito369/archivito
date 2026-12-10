@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { inspectKeyAccess, createSessionKeyGate } from "./session-key.mjs";
+import { AUTH_STORAGE_KEY, resolveAuthStorage } from "./cloud-sync-ui.mjs";
 
 const status = document.querySelector("#status");
 const login = document.querySelector("#login");
@@ -80,7 +81,7 @@ async function refresh(){
 async function init(){
   if(!url||!key){show("Configuración de Supabase ausente. Compilá con la URL y la clave pública del proyecto.");return;}
   try{
-    client=createClient(url,key,{auth:{flowType:"pkce",persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:"archivito-auth-v1",storage:sessionStorage}});
+    client=createClient(url,key,{auth:{flowType:"pkce",persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:AUTH_STORAGE_KEY,storage:resolveAuthStorage(globalThis)}});
     gate=createSessionKeyGate(()=>inspectKeyAccess(client));
     login.onclick=async()=>{
       login.disabled=true;

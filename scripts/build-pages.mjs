@@ -60,21 +60,29 @@ async function main() {
   if (supabaseUrl && (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(supabaseUrl) ||
       !/^sb_publishable_[a-zA-Z0-9_-]+$/.test(supabaseKey)))
     throw new Error("Sólo se admite URL HTTPS de Supabase y publishable key.");
-  await build({
-    entryPoints:[join(src,"auth-entry.js")],
-    outfile:join(appOut,"auth-entry.js"),
-    bundle:true,platform:"browser",format:"esm",target:"es2022",minify:true,
-    sourcemap:false,legalComments:"eof",
-    define:{
-      __ARCHIVITO_SUPABASE_URL__:JSON.stringify(supabaseUrl),
-      __ARCHIVITO_SUPABASE_PUBLISHABLE_KEY__:JSON.stringify(supabaseKey)
-    }
-  });
+  const supabaseDefine={
+    __ARCHIVITO_SUPABASE_URL__:JSON.stringify(supabaseUrl),
+    __ARCHIVITO_SUPABASE_PUBLISHABLE_KEY__:JSON.stringify(supabaseKey)
+  };
+  await Promise.all([
+    build({
+      entryPoints:[join(src,"auth-entry.js")],
+      outfile:join(appOut,"auth-entry.js"),
+      bundle:true,platform:"browser",format:"esm",target:"es2022",minify:true,
+      sourcemap:false,legalComments:"eof",define:supabaseDefine
+    }),
+    build({
+      entryPoints:[join(src,"cloud-entry.js")],
+      outfile:join(appOut,"cloud-entry.js"),
+      bundle:true,platform:"browser",format:"esm",target:"es2022",minify:true,
+      sourcemap:false,legalComments:"eof",define:supabaseDefine
+    })
+  ]);
   const libraryPath=join(appOut,"index.html");
   const library=await readFile(libraryPath,"utf8");
   if(!library.includes("<head>")||!library.includes("</body>"))throw new Error("HTML de biblioteca inesperado.");
   await writeFile(libraryPath,library.replace("<head>",'<head><meta name="referrer" content="no-referrer"><script src="./auth-return.js"></script>')
-    .replace("</body>",'<p style="text-align:center;padding:16px"><a href="./acceso.html" style="color:#eac99a">Acceso compartido (Google)</a></p></body>'),"utf8");
+    .replace("</body>",'<script type="module" src="./cloud-entry.js"></script><p style="text-align:center;padding:16px"><a href="./acceso.html" style="color:#eac99a">Acceso compartido (Google)</a></p></body>'),"utf8");
 
   const visorFile = join(appOut, "visor-3d.html");
   const html = await readFile(visorFile, "utf8");
@@ -102,7 +110,7 @@ async function main() {
   await writeFile(join(destination, "_headers"), headers, "utf8");
 
   const files = await readdir(appOut);
-  if (files.some(name => !publicFiles.has(name) && !["visor-three.js","auth-entry.js"].includes(name)))
+  if (files.some(name => !publicFiles.has(name) && !["visor-three.js","auth-entry.js","cloud-entry.js"].includes(name)))
     throw new Error("Archivo no permitido en dist/app.");
   console.log("Archivito Pages: build estático en dist/ (" + files.length + " archivos).");
 }

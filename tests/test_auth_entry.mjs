@@ -44,16 +44,19 @@ async function mountAuthEntry({
     document: globalThis.document,
     location: globalThis.location,
     history: globalThis.history,
+    localStorage: globalThis.localStorage,
     sessionStorage: globalThis.sessionStorage,
     addEventListener: globalThis.addEventListener,
     __ARCHIVITO_SUPABASE_URL__: globalThis.__ARCHIVITO_SUPABASE_URL__,
     __ARCHIVITO_SUPABASE_PUBLISHABLE_KEY__: globalThis.__ARCHIVITO_SUPABASE_PUBLISHABLE_KEY__,
     __TEST_SUPABASE_FACTORY__: globalThis.__TEST_SUPABASE_FACTORY__
   };
+  const fakeLocal = { kind: "localStorage" };
   globalThis.document = dom.document;
   globalThis.location = { href: `https://archivito.example/app/acceso.html${search}`, pathname: "/app/acceso.html", search };
   globalThis.history = { replaceState(_s, _t, next) { replacedUrl = next; } };
-  globalThis.sessionStorage = {};
+  globalThis.localStorage = fakeLocal;
+  globalThis.sessionStorage = { kind: "sessionStorage" };
   globalThis.addEventListener = (ev, fn) => listeners.set(ev, fn);
   globalThis.__ARCHIVITO_SUPABASE_URL__ = url;
   globalThis.__ARCHIVITO_SUPABASE_PUBLISHABLE_KEY__ = key;
@@ -157,15 +160,18 @@ test("QA-01.5B (auth-entry): ciclo completo OAuth PKCE, propietario sin clave, e
     signOutErr: false,
     throwRefresh: false
   };
-  let controls;
+  let controls, clientOpts;
   const ctx = await mountAuthEntry({
     search: "?code=valid-pkce",
-    clientFactory: () => {
+    clientFactory: (_u, _k, opts) => {
+      clientOpts = opts;
       controls = makeFakeSupabase(state);
       return controls.client;
     }
   });
   try {
+    assert.equal(clientOpts.auth.storageKey, "archivito-auth-v1");
+    assert.equal(clientOpts.auth.storage.kind, "localStorage");
     assert.equal(ctx.getReplacedUrl(), "/app/acceso.html");
     assert.match(ctx.els.get("status").textContent, /Acceso autorizado \(propietario\)/);
     assert.equal(ctx.els.get("key-panel").hidden, false);
