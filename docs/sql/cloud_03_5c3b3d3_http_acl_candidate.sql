@@ -206,7 +206,7 @@ begin
    +coalesce((select sum(ciphertext_bytes) from archivito_inc.assets where archive_id=p_archive),0) into used;
   result:=jsonb_build_object(
    'archiveId',p_archive,'keyId',win.key_id,'quotaUsedBytes',used,'quotaLimitBytes',g.quota_bytes,
-   'heads',coalesce((
+   c_heads,coalesce((
     select jsonb_agg(jsonb_build_object('memoryId',h.memory_id,'operationId',h.operation_id,'revision',h.revision) order by h.memory_id)
     from (
      select hd.memory_id,hd.operation_id,hd.revision
