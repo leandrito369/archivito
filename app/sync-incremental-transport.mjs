@@ -6,7 +6,6 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const uuid=x=>typeof x==="string"&&UUID.test(x);
 const exact=(x,ks)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===ks.length&&ks.every(k=>Object.hasOwn(x,k));
 const fail=()=>{throw new Error("Transacción incremental rechazada.");};
-const key=(a,b)=>a+"/"+b;
 const fields=["id","born","size","nonce","cipherSha256"];
 const sameRef=(a,b)=>a&&b&&fields.every(k=>a[k]===b[k]);
 const enc=new TextEncoder();

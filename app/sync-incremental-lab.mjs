@@ -3,7 +3,6 @@ import {prepareIncremental,decodeIncremental} from "./sync-incremental.mjs";
 import {makeIncrementalWire,validateIncrementalWire} from "./sync-incremental-wire.mjs";
 import {openIncrementalLabStore,drainIncrementalLab} from "./sync-incremental-local.mjs";
 export const INC_LAB_MEMORIES=Object.freeze({small:"73ac551b-2df8-4da7-91b8-4adf18d83901",medium:"73ac551b-2df8-4da7-91b8-4adf18d83902",large:"73ac551b-2df8-4da7-91b8-4adf18d83903"});
-const sides=["front","back","frontDerived","backDerived"];
 const fail=()=>{throw new Error("Operación de laboratorio rechazada.");};
 async function image(n,label){
  const c=document.createElement("canvas");c.width=n;c.height=n;const ctx=c.getContext("2d"),p=ctx.createImageData(n,n),raw=new Uint8Array(n*n*3);

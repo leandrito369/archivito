@@ -131,8 +131,6 @@ function dateLabel(s){
   const [y,m,d]=s.slice(0,10).split('-');
   return `${d}/${m}/${y}`;
 }
-function pagesOf(x){return normalized(x).pages;}
-function safeFilename(s){return String(s||'archivo').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9-_]+/gi,'-').slice(0,50);}
 function matches(x,term){const text=[x.title,x.date,x.note,x.from,x.to,KINDS[x.kind],...(x.tags||[])].join(' ').toLocaleLowerCase('es');return text.includes(term);}
 function compareRecords(a,b,sort){
   if(sort==='name'){return a.title.localeCompare(b.title,'es');}
