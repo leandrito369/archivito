@@ -94,3 +94,27 @@ export async function readIncrementalAsset(input,expected,ref,readChunk){
  if(await sha256Hex(out)!==r.cipherSha256)fail();
  return out;
 }
+function validateIncrementalHeadEntry(entry,seen){
+ if(!exact(entry,["memoryId","operationId","revision"])){fail();}
+ if(!uuid(entry.memoryId)||seen.has(entry.memoryId)||!uuid(entry.operationId)){fail();}
+ if(!Number.isSafeInteger(entry.revision)||entry.revision<1){fail();}
+ seen.add(entry.memoryId);
+ return {memoryId:entry.memoryId,operationId:entry.operationId,revision:entry.revision};
+}
+export function validateIncrementalHeads(raw,expectedArchiveId,expectedKeyId=null){
+ if(!exact(raw,["archiveId","keyId","quotaUsedBytes","quotaLimitBytes","heads"])){fail();}
+ if(!uuid(expectedArchiveId)||raw.archiveId!==expectedArchiveId||!hex(raw.keyId)){fail();}
+ if(expectedKeyId!==null&&raw.keyId!==expectedKeyId){fail();}
+ if(!Number.isSafeInteger(raw.quotaUsedBytes)||raw.quotaUsedBytes<0){fail();}
+ if(!Number.isSafeInteger(raw.quotaLimitBytes)||raw.quotaLimitBytes<1){fail();}
+ if(!Array.isArray(raw.heads)||raw.heads.length>500){fail();}
+ const seen=new Set();
+ const heads=raw.heads.map(entry=>validateIncrementalHeadEntry(entry,seen));
+ return {
+  archiveId:raw.archiveId,
+  keyId:raw.keyId,
+  quotaUsedBytes:raw.quotaUsedBytes,
+  quotaLimitBytes:raw.quotaLimitBytes,
+  heads,
+ };
+}

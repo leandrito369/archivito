@@ -1,5 +1,5 @@
 // Explicit authenticated HTTP adapter. No automatic synchronization or DB writes.
-import {validateIncrementalWire,CHUNK} from "./sync-incremental-wire.mjs";
+import {validateIncrementalWire,validateIncrementalHeads,CHUNK} from "./sync-incremental-wire.mjs";
 import {sha256Hex} from "./shared-crypto.mjs";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const HEX=/^[0-9a-f]{64}$/;
@@ -208,6 +208,12 @@ export function createIncrementalRemote({client,url,publishableKey,scope,authori
    if(!end){fail();}
    await guard();
    return end;
+  },
+  async heads({signal}={}){
+   await guard();
+   const raw=await request("heads",{archiveId:s.archiveId},{signal});
+   await guard();
+   return validateIncrementalHeads(raw,s.archiveId,s.keyId);
   },
   async manifest(memoryId,operationId=null,{signal}={}){
    await guard();if(!uuid(memoryId)||operationId!==null&&!uuid(operationId))fail();

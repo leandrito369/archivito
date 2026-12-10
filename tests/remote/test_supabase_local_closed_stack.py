@@ -582,6 +582,9 @@ class Lab:
                 status,h,d=self.edge(token,body=q)
                 self.check_edge("real Edge manifest "+label,status,h,d,403)
                 passed("actual Edge Runtime closed manifest "+label)
+                status,h,d=self.edge(token,action="heads",body={"archiveId":ARCHIVE})
+                self.check_edge("real Edge heads "+label,status,h,d,403)
+                passed("actual Edge Runtime closed heads "+label)
                 status,_,d=self.request("/storage/v1/object/"+BUCKET+"/synthetic-denied-"+label,self.anon,token,b"synthetic",
                     method="POST",extra={"Content-Type":"application/octet-stream","x-upsert":"false"})
                 require(status in (400,401,403) and isinstance(d,dict) and any(x in json.dumps(d).lower() for x in ("row-level security","unauthorized","forbidden","access denied")),"Storage direct upload denied "+label)

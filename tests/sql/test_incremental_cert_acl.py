@@ -121,6 +121,16 @@ def main():
     assert counts(x)=="1"
     assert json.loads(run(api(b,sb,"head",archive,p_memory=MEMORY)))==w
     assert json.loads(run(api(b,sb,"catalog",archive,p_memory=MEMORY,p_operation=op,p_asset=x["asset"])))["ref"]["id"]==x["asset"]
+    for actor,sess in ((a,sa),(b,sb)):
+        listed=json.loads(run(api(actor,sess,"heads",archive)))
+        assert listed["archiveId"]==archive
+        assert listed["keyId"]==KEY
+        assert listed["quotaUsedBytes"]>0
+        assert listed["quotaLimitBytes"]>=listed["quotaUsedBytes"]
+        assert listed["heads"]==[{"memoryId":MEMORY,"operationId":op,"revision":1}]
+    run(api(outsider,sc,"heads",archive),error="certification denied")
+    run(api(a,sa,"heads",archive,p_memory=MEMORY),error="unexpected heads argument")
+    run(api(a,sa,"heads",archive,**token),error="unexpected heads argument")
     run(api(b,sb,"head",archive,p_memory=uid()),error="certification denied")
     # Lost acquisition: no reclaim while live; same operation only after expiry.
     run(claim(a,sa),error="certification lease denied")
@@ -131,8 +141,10 @@ def main():
     run(api(a,sa,"commit",archive,p_wire=w,**token),error="certification fence denied")
     run(f"update auth.sessions set not_after=clock_timestamp()-interval '1 second' where id={lit(sb)};")
     run(api(b,sb,"head",archive,p_memory=MEMORY),error="certification session denied")
+    run(api(b,sb,"heads",archive),error="certification session denied")
     run(f"delete from auth.sessions where id={lit(sa)};")
     run(api(a,sa,"head",archive,p_memory=MEMORY),error="certification session denied")
+    run(api(a,sa,"heads",archive),error="certification session denied")
     print("PASS non-superuser deployed SQL candidate + private bridges: legacy denied, guarded claim/intent/attest/commit/read, stale fence, session expiry/revocation")
     print("LIMIT: synthetic auth/storage rows, service_role not a compromised-key boundary")
 

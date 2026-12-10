@@ -19,6 +19,7 @@ ACTORS={k:f"00000000-0000-4000-8000-00000000000{i}" for i,k in enumerate("ABC",1
 SESSIONS={k:f"00000000-0000-4000-9000-00000000000{i}" for i,k in enumerate("ABC",1)}
 OP="00000000-0000-4000-a000-000000000001"
 ORIGIN="http://localhost:8000"
+PAGES_ORIGIN="https://archivito.pages.dev"
 def token(k):
     p=base64.urlsafe_b64encode(json.dumps({"sub":ACTORS[k],"session_id":SESSIONS[k],"role":"authenticated"}).encode()).decode().rstrip("=")
     return "e30."+p+".synthetic"
@@ -93,7 +94,7 @@ class Gateway(BaseHTTPRequestHandler):
             if not (set(d)<=RPC_ARGS and d["p_archive"]==ARCHIVE):
                 raise ValueError("unexpected rpc scope")
             k=next(k for k in ACTORS if ACTORS[k]==d["p_actor"])
-            if d["p_session"]!=SESSIONS[k] or d["p_action"] not in ("head","intent"):
+            if d["p_session"]!=SESSIONS[k] or d["p_action"] not in ("head","heads","intent"):
                 raise ValueError("unexpected rpc session or action")
             # Typed parameters rendered from local synthetic test request only.
             # psql uses fixed function name and allowlisted argument identifiers.
@@ -123,11 +124,11 @@ def http(action,token_value=None,method="POST",origin=ORIGIN,body=None,extra=Non
     try:r=urllib.request.urlopen(req,timeout=20)
     except urllib.error.HTTPError as e:r=e
     with r:return r.status,r.headers,r.read()
-def check(name,expected,*args,**kw):
+def check(name,expected,*args,expected_origin=ORIGIN,**kw):
     status,h,body=http(*args,**kw)
     assert status==expected,(name,status,expected)
     assert h.get("Cache-Control")=="no-store"
-    assert h.get("Access-Control-Allow-Origin")==ORIGIN
+    assert h.get("Access-Control-Allow-Origin")==expected_origin
     assert body==b"" if expected==204 else json.loads(body)=={"error":"rejected"}
     print("PASS",name,status,flush=True)
 def main():
@@ -136,7 +137,11 @@ def main():
     thread=threading.Thread(target=gateway.serve_forever,daemon=True);thread.start()
     # Pass no inherited tokens, no project URLs or credentials.
     env={k:os.environ[k] for k in ("PATH","HOME","DENO_DIR") if k in os.environ}
-    env.update(SUPABASE_URL=f"http://127.0.0.1:{gateway.server_port}",SUPABASE_SERVICE_ROLE_KEY="synthetic-local-only")
+    env.update(
+        SUPABASE_URL=f"http://127.0.0.1:{gateway.server_port}",
+        SUPABASE_SERVICE_ROLE_KEY="synthetic-local-only",
+        ARCHIVITO_ALLOWED_ORIGINS=f"{ORIGIN},{PAGES_ORIGIN}",
+    )
     proc=subprocess.Popen(["deno","run","--node-modules-dir=none","--cached-only","--allow-env","--allow-net=0.0.0.0:8000,127.0.0.1:"+str(gateway.server_port),str(ENTRY)],cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     try:
         for _ in range(80):
@@ -147,6 +152,7 @@ def main():
         else:raise AssertionError("Edge startup timeout")
         q={"archiveId":ARCHIVE,"memoryId":MEMORY,"operationId":None}
         check("preflight",204,"manifest",method="OPTIONS")
+        check("preflight pages origin",204,"manifest",method="OPTIONS",origin=PAGES_ORIGIN,expected_origin=PAGES_ORIGIN)
         check("wrong origin",403,"manifest",origin="https://invalid.example")
         check("wrong method",405,"manifest",method="GET")
         check("no token",401,"manifest",body=q)
@@ -156,11 +162,12 @@ def main():
         check("invalid fence",403,"commit",token("A"),body=q,extra={"x-archivito-generation":"0","x-archivito-fence":OP})
         check("invalid body content type",415,"manifest",token("A"),body=q,extra={"Content-Type":"text/plain"})
         for k in ACTORS:check("closed manifest "+k,403,"manifest",token(k),body=q)
+        check("closed heads A (pages origin)",403,"heads",token("A"),origin=PAGES_ORIGIN,expected_origin=PAGES_ORIGIN,body={"archiveId":ARCHIVE})
         # A fenced block reaches real intent RPC, which must deny before any Storage IO.
         from urllib.parse import urlencode
         a="block&"+urlencode({"archiveId":ARCHIVE,"operationId":OP,"path":"synthetic"})
         check("closed fenced block",403,a,token("A"),body=b"x",extra={"Content-Type":"application/octet-stream","x-archivito-generation":"1","x-archivito-fence":OP})
-        assert calls==[("A","head",True),("B","head",True),("C","head",True),("A","intent",True)],calls
+        assert calls==[("A","head",True),("B","head",True),("C","head",True),("A","heads",True),("A","intent",True)],calls
         assert not violations,violations
         assert closed()
         print("PASS real Deno HTTP -> SDK -> localhost adapter -> actual closed PostgreSQL RPC; no Storage calls, no mutations")
