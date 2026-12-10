@@ -50,3 +50,11 @@ Conforme a [MANIFIESTO_RETIRO_LABORATORIOS.md](../MANIFIESTO_RETIRO_LABORATORIOS
 
 - Suites ejecutadas: `npm run test:coverage`, `npm run build:pages`, `npm run test:pages`, `node --check` sobre JS/HTML inline, `browser-smoke.yml` (Chromium + Firefox) y `sonarcloud.yml`.
 - Con la integración y verificación en `main` de este PR, el bloque **`QA-01.4` (`01.4A`–`01.4E`)** queda **cerrado al 100 %**, habilitando los dos cortes finales del Plan Rector: **`QA-01.5B`** (consolidación final de cobertura) y **`QA-01.6`** (certificación integral y `docs/qa/ACTA_CIERRE_QA_01.md`).
+
+---
+
+## 5. Cierre verificado en `main`
+
+- **Integración:** PR #85 (`squash`) → `main` **`e881764e5648b0ba6f39876fd77788fc9f2e3e9b`** (`3/3` workflows `main` ✅: `SonarCloud` run `48460297354`, `Cloudflare Pages` run `48460297416`, `Navegador local` run `48460297232`; más `8/8` checks activos `SUCCESS` en PR #85 incluyendo las suites Supabase local `E.3`–`E.5.6`).
+- **Análisis SonarCloud verificado (`main`):** **`47545d53-4696-4136-b0e3-1667e45eea43`** (`2026-12-10T02:55:24+0000`, `revision = e881764e5648b0ba6f39876fd77788fc9f2e3e9b`, Quality Gate **`OK`**, **`A/A/A`** global): `40` smells (`0` `Pendiente`), `0` vulnerabilidades, `0` bugs, `0` hotspots, `sqale_index = 188 min`, cobertura global **`83,6 %`**, duplicación **`1,8 %`**.
+- **Estado del bloque `QA-01.4` (`01.4A`–`01.4E`):** **CERRADO 100 %** en `main` (`e881764`). Siguiente corte: **`QA-01.5B`**.
