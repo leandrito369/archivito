@@ -1,9 +1,9 @@
 # Matriz de deuda técnica y dependencias — Revisión 02 (`QA-01.1F` / `QA-01.1R`)
 
 - **Plan rector vigente:** [PLAN_RECTOR_QA_01.md](./PLAN_RECTOR_QA_01.md) (Revisión 02)
-- **Estado vigente verificado (`main`):** `488435b7767f6512287df196175ccf7cfbf3e169` (análisis `ea787f94-6eff-496e-b3c7-b165c0b82561`, tras cerrar **100 % de `QA-01.2`**, **100 % de `QA-01.3`**, y **`QA-01.4A`–`01.4C`** en PR #81–#83)
+- **Estado vigente verificado (`main`):** `3d78202b0d016a23170b3490105dfffdb4786c60` (análisis `7b5c2a61-7597-412b-8fa3-bb032bfe4fb0`, tras cerrar **100 % de `QA-01.2`**, **100 % de `QA-01.3`**, y **`QA-01.4A`–`01.4D`** en PR #81–#84)
 - **Inventario histórico preservado (`216` incidencias):** [INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv](./INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv)
-- **Inventario activo reconciliado (`265` filas: `212` corregidas + `28` justificadas + `10` restringidas + `15` pendientes):** [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv)
+- **Inventario activo reconciliado (`265` filas: `225` corregidas + `28` justificadas + `10` restringidas + `2` falsos positivos + `0` pendientes):** [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv)
 - **Informe de recalibración:** [QA_01_1R_RECALIBRACION_SONARJS.md](./QA_01_1R_RECALIBRACION_SONARJS.md)
 
 ---
@@ -28,19 +28,20 @@
 | **`QA-01.4A`** (estilo JS/TS) | P1 | `QA-01.3` + `QA-01.5A` | Disjunto de `01.4B` | `qa/01-4a-estilo-js-ts` | **Cerrado** (PR #81 → `3d0bda8`; `-104` smells, **`83,4 %` cob.**) |
 | **`QA-01.4B`** (asincronía `S9382`) | P1 | `QA-01.4A` + `QA-01.5A` | Disjunto de `01.4C` | `qa/01-4b-asincronia-s9382` | **Cerrado** (PR #82 → `64c3dc6`; `-11` smells + `28` `Justificada`, **`83,6 %` cob.**) |
 | **`QA-01.4C`** (HTML/CSS/Python) | P2 | `QA-01.4B` + `QA-01.5A` | Disjunto de `01.4D` | `qa/01-4c-html-css-python` | **Cerrado** (PR #83 → `488435b`; `-18` smells, **`0` HTML/CSS/Py**) |
-| **`QA-01.4D`–`01.4E`** | P2 | `QA-01.4C` + `QA-01.5A` | Subcortes disjuntos | `qa/01-4d-*` .. `qa/01-4e-*` | **Siguiente corte activo (`QA-01.4D` — `25` `plsql:S1192`)** |
+| **`QA-01.4D`** (SQL PostgreSQL) | P2 | `QA-01.4C` + `QA-01.5A` | Disjunto de `01.4E` | `qa/01-4d-sql-postgresql` | **Cerrado** (PR #84 → `3d78202`; `-13` smells + `2` FP + `10` MD5 `E.5.6`, **`0` `Pendiente`**) |
+| **`QA-01.4E`** (código obsoleto) | P2 | `QA-01.4D` | Disjunto de `01.5B` | `qa/01-4e-codigo-obsoleto` | **Siguiente corte activo (`QA-01.4E` — cierre de `QA-01.4`)** |
 | **`QA-01.5B`** | P1 | `QA-01.3` y `QA-01.4` | Ninguno | `qa/01-5b-coverage` | Pendiente |
 | **`QA-01.6`** | P0 cierre | `QA-01.5B` | Ninguno | `qa/01-6-certification` | Pendiente |
 
 ---
 
-## 2. Resumen de asignación vigente tras cierre 100 % de `QA-01.4C` (`main` `488435b`)
+## 2. Resumen de asignación vigente tras cierre 100 % de `QA-01.4D` (`main` `3d78202`)
 
-| Corte | Prioridad | Incidencias abiertas (`53`) | Cerradas verificadas (`212`) | Esfuerzo abierto (`240 min`) | Notas Revisión 02 |
+| Corte | Prioridad | Incidencias abiertas (`40`) | Cerradas verificadas (`225`) | Esfuerzo abierto (`188 min`) | Notas Revisión 02 |
 | --- | --- | ---: | ---: | ---: | --- |
 | **`QA-01.2`** (`01.2A`–`01.2D`) | P0 — Crítico | **`0`** (`0` vulns + `0` bugs) | **`16`** (`01.2A` #70, `01.2B` #72, `01.2C` #73, `01.2D` #74) | **`0 min`** | **CERRADO 100 % en `main` (`27e45e8`): `0` vulns, `0` bugs, `0` hotspots, `A/A/A` global** |
 | **`QA-01.3`** (`01.3A`–`01.3D`) | P1 — Alto | **`0`** | **`25`** (`01.3A` #77, `01.3B` #78, `01.3C` #79, `01.3D` #80) | **`0 min`** | **CERRADO 100 % en `main` (`c54b5a3`): `0` `S3776`, `0` `S3358`, `0` `S1788` (`-319 min`)** |
-| **`QA-01.4`** (`01.4A`–`01.4E`) | P1/P2 | **53** (`15` pendientes SQL + `28` justificadas `S9382` + `10` restringidas MD5 `E.5.6`) | **`171`** (`38` inc. + `104` `01.4A` + `11` `01.4B` + **`18` `01.4C` PR #83**) | `240 min` | **`01.4A`, `01.4B` y `01.4C` CERRADOS 100 %**; siguen `01.4D` (`25` SQL) y `01.4E` (obsoleto) |
+| **`QA-01.4`** (`01.4A`–`01.4E`) | P1/P2 | **40** (`0` `Pendiente`: `28` `Justificada` `S9382` + `10` `Restringida` MD5 `E.5.6` + `2` `Falso positivo` DDL) | **`184`** (`38` inc. + `104` `01.4A` + `11` `01.4B` + `18` `01.4C` + **`13` `01.4D` PR #84**) | `188 min` | **`01.4A`–`01.4D` CERRADOS 100 %**; resta solo **`01.4E`** (auditoría código muerto/obsoleto) |
 | **`QA-01.5A` / `QA-01.5B`** | P0 / P1 | _Transversal + cobertura final_ | — | — | **Cobertura global real en `83,6 %`** (`83,2 %` líneas, `84,5 %` ramas); `01.5B` auditará cobertura final |
 | **`QA-01.6`** | P0 — Cierre | _Certificación integral_ | — | — | Suites locales + Cloud `E.3`–`E.5.6`, auditoría remota solo lectura y `ACTA_CIERRE_QA_01.md` |
 
