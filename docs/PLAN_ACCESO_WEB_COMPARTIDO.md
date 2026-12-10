@@ -1,8 +1,8 @@
 # Plan de ejecución — Archivito web compartido y gratuito
 
-**Decisión adoptada:** 22/11/2026 · **Última actualización de estado:** 29/11/2026  
+**Decisión adoptada:** 22/11/2026 · **Última actualización de estado:** 10/12/2026 (`main` `c690929`)  
 **Stack:** Cloudflare Pages Free + Supabase Free  
-**Estado actual:** Fase 0 (`0.4A.1` + `0.4A.2`) **completada en `main`**; base técnica de compilación estática, cifrado cliente, protocolo incremental y SQL ACL gestionado `E.5.6` **certificada en `main` (PR #19, #62)**; **pendiente:** integración en la UI de la biblioteca principal, despliegue/conexión a proyectos Hosted (Cloudflare Pages + Supabase) y PWA/migración (`CLOUD-04`).
+**Estado actual:** Fase 0 (`0.4A.1` + `0.4A.2`), preservación `0.4B`, base técnica Cloud `E.5.6` (PR #19, #62) y saneamiento integral **`QA-01` (PR #67–#86, `A/A/A`, `90,9 %` cobertura)** **completados en `main`**; **pendiente:** integración en la UI de la biblioteca principal, despliegue/conexión a proyectos Hosted (Cloudflare Pages + Supabase; gate remoto `hard-closed` y proyecto Free pausado) y PWA/migración (`CLOUD-04`).
 
 ## Objetivo
 
@@ -71,7 +71,7 @@ Ver [ADR-0003](decisiones/ADR-0003-cloudflare-supabase.md). La anterior [ADR-000
 ### 4 — CLOUD-04: móvil/PWA y migración de recuerdos (**Parcial — Issue #16 abierto**)
 
 - [ ] Manifest y Service Worker con caché estática segura para instalar y operar offline desde pantalla de inicio (`RF-30`).
-- [ ] Integrar captura y soporte de orientación EXIF / formatos móviles (`RF-19` implementado en [PR #64](https://github.com/leandrito369/archivito/pull/64), pendiente de merge).
+- [x] Integrar captura y soporte de orientación EXIF / formatos móviles (`RF-19` completado en `main`, PR #64).
 - [ ] Flujo de migración **explícita** desde `localhost:8000` a `https://<nombre>.pages.dev` vía respaldo cifrado v4 (no comparten IndexedDB).
 - [ ] Validar en Safari iPhone, Chrome Android y Firefox/Chrome escritorio.
 - [ ] Documentar procedimiento de restauración tras pausa del proyecto Free de Supabase.

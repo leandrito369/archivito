@@ -1,10 +1,10 @@
 # Archivito — mapa funcional, estado y prioridades
 
-**Corte de análisis:** 30 de noviembre de 2026 (`main` `90ec57b`)  
+**Corte de análisis:** 10 de diciembre de 2026 (`main` `c690929`)  
 **Ámbito:** biblioteca privada y local de cartas, fotografías, sobres y otros recuerdos, con horizonte de uso compartido privado entre dos personas.  
-**Fuente de estado:** código y PRs de `leandrito369/archivito`, pruebas automatizadas en CI (Node con cobertura LCOV, Playwright Chromium/Firefox, SQL/Supabase local), SonarCloud CI (`78,5 %` cobertura global, `216` incidencias inventariadas en `QA-01.1`) y validaciones manuales confirmadas por el usuario.
+**Fuente de estado:** código y PRs de `leandrito369/archivito`, pruebas automatizadas en CI (`121/121` Node con cobertura LCOV sobre `31` módulos, `28/28` Playwright Chromium/Firefox, SQL/Supabase local `E.3`–`E.5.6`), SonarCloud CI certificado (**`90,9 %` cobertura global**, **`A/A/A`**, **`0` vulns / `0` bugs / `0` hotspots**, `40` smells trazados con `0` `Pendiente` en [ACTA_CIERRE_QA_01.md](qa/ACTA_CIERRE_QA_01.md)) y validaciones manuales confirmadas por el usuario.
 
-> **Distinción de estado (30/11/2026):** la rama `main` (`90ec57b`) integra las iteraciones **0 (`0.2`)**, **1 (`0.3A`)**, **2 (`0.3B.1` visor Three.js)**, **3 (`0.4A.1`, `0.4A.2` y `0.4B` completo: PR #64 + PR #66)**, el **motor base de sincronización incremental Cloud `E.5.6`** (certificado localmente, aún sin conectar a la UI principal ni desplegado en Cloudflare Pages / Supabase Hosted) y la infraestructura **QA-01.0** (SonarCloud en CI con LCOV, PR #67). Los despliegues automáticos de Cloudflare sobre `main` permanecen desactivados durante el saneamiento **QA-01**. No se considera implementada en producción una función sólo planificada, en PR o sin despliegue activo.
+> **Distinción de estado (10/12/2026):** la rama `main` (`c690929`) integra las iteraciones **0 (`0.2`)**, **1 (`0.3A`)**, **2 (`0.3B.1` visor Three.js)**, **3 (`0.4A.1`, `0.4A.2` y `0.4B` completo: PR #64 + PR #66)**, el **motor base de sincronización incremental Cloud `E.5.6`** (certificado localmente, aún sin conectar a la UI principal ni desplegado en Cloudflare Pages / Supabase Hosted) y el **Plan Rector de saneamiento `QA-01` cerrado al 100 %** (PR #67–#86 + acta `QA-01.6`). Los despliegues automáticos de Cloudflare sobre `main` permanecen desactivados y el gate remoto `hard-closed`. No se considera implementada en producción una función sólo planificada, en PR o sin despliegue activo.
 
 ## 1. Objetivo y recorrido de usuario
 
@@ -72,7 +72,6 @@
 - Un papel con textura y curvatura en WebGL **no es fotogrametría ni un escaneo de sus dobleces reales**.
 - IndexedDB no garantiza conservación indefinida; en ventanas privadas los navegadores rechazan la persistencia y una limpieza del navegador puede borrar recuerdos.
 - El respaldo JSON v3 heredado **no está cifrado**; para proteger cartas privadas debe usarse el respaldo cifrado **v4**.
-- Aunque el Quality Gate de New Code en `main` (`90ec57b`) marca `OK`, en Overall Code persisten **4 vulnerabilidades (`security_rating = C`)** y **9 bugs (`reliability_rating = C`)** programados para corrección en **`QA-01.2`** (ver [QA_01_1_DIAGNOSTICO.md](qa/QA_01_1_DIAGNOSTICO.md)).
 - La sincronización remota en la interfaz de usuario, el despliegue productivo en Cloudflare Pages / Supabase Hosted, la PWA instalable y el OCR **no están activos en producción**.
 
 ## 4. Mapa de requisitos no funcionales
@@ -83,11 +82,11 @@
 | **RNF-02** | Integridad | SHA-256 del original al importar/capturar y comparado tras exportar/restaurar | Cumplido en `main` (backups v4 en PR #18 + SHA-256 persistido y verificación física en IndexedDB en PR #66) |
 | **RNF-03** | Recuperabilidad | Restauración de una colección de prueba en perfil limpio, con todas las caras y derivados | Cumplido y probado en Chromium + Firefox (`tests/test_backup_v4.py`, `tests/test_preservation_trash.py`) |
 | **RNF-04** | Compatibilidad | Pruebas de CRUD, visor, digitalización y backups en Firefox y Chromium; evaluación móvil | Escritorio Chromium + Firefox + EXIF/HEIC móvil en `main` (PR #64, #66); QA físico móvil pendiente |
-| **RNF-05** | Accesibilidad | Operar funciones críticas sin mouse, con controles etiquetados y lectura 2D | Parcial; 1 bug `Web:InputWithoutLabelCheck` (`#backup-file`) y 7 smells `Web:S6819` inventariados para `QA-01.2`/`QA-01.4` |
+| **RNF-05** | Accesibilidad | Operar funciones críticas sin mouse, con controles etiquetados y lectura 2D | Mejorado y verificado en `main`: `#backup-file` etiquetado (`QA-01.2C`, PR #73), `<output>`/`<dialog>` semánticos y contraste AA `>= 4,5:1` (`QA-01.4C`, PR #83); auditoría completa de lector de pantalla pendiente |
 | **RNF-06** | Rendimiento | Carga bajo demanda y no agotar memoria con fotos grandes o al pasar hojas | Controles iniciales (slices 128 KB en PR #64, límites 35 MB); presupuesto medible pendiente |
-| **RNF-07** | Seguridad | Respaldo cifrado autenticado, política de contraseña, error ante corrupción, sin exposición en Git | Respaldo v4 cumplido (PR #18); 4 vulnerabilidades CI/HTML en Overall Code (`security_rating = C`) asignadas a `QA-01.2` |
+| **RNF-07** | Seguridad | Respaldo cifrado autenticado, política de contraseña, error ante corrupción, sin exposición en Git | Cumplido y certificado en `main`: respaldo v4 (PR #18), cadena CI blindada (`QA-01.2A`, PR #70), `secureUuid()` fail-closed (`QA-01.2B`, PR #72), **`0` vulnerabilidades / Security `A`** |
 | **RNF-08** | Portabilidad | Mantener compatibilidad v1/v2/v3 y evolución a v4 sin pérdida | Cumplido (v1–v4 soportados) |
-| **RNF-09** | Mantenibilidad | Pruebas automatizadas de regresión, PRs pequeños, cambios de modelo documentados | Infraestructura SonarCloud CI + LCOV (`78,5 %` global, `QA-01.0` cerrado en PR #67); saneamiento de 216 incidencias en curso (`QA-01.1`–`QA-01.6`) |
+| **RNF-09** | Mantenibilidad | Pruebas automatizadas de regresión, PRs pequeños, cambios de modelo documentados | **Certificado en `main` (`QA-01` 100 % cerrado, PR #67–#86):** SonarCloud CI `A/A/A`, **`90,9 %` cobertura global** (`93,9 %` New Code), `0` bugs, `0` complejidad cognitiva pendiente, `0` incidencias `Pendiente` |
 | **RNF-10** | Fidelidad documental | Original siempre recuperable; toda transformación vinculada, explícita y reversible | Cumplido en v3/v4 con manifiesto SHA-256 y papelera recuperable (PR #18, #66) |
 
 ## 5. Modelo de dominio objetivo y relaciones
@@ -130,22 +129,21 @@ flowchart TD
 | **3** | **Base Cloud `E.5.6` y consolidación** | SQL ACL managed sin superuser, retiro de laboratorios y `dist/` limpio (PR #62) | **Completado en `main`** (sin despliegue Hosted) |
 | **4** | **0.4B.1 — Imágenes móviles (`RF-19`)** | EXIF `1..8` sin tocar originales, rechazo claro HEIC/HEIF por *magic bytes*, MIME vacío móvil (PR #64) | **Completado en `main`** |
 | **5** | **0.4B.2 — Preservación local (`RF-14`, `RF-24`, `RF-29`)** | SHA-256 persistido en IndexedDB, detector de duplicados por hash y papelera recuperable (PR #66) | **Completado en `main`** (`90ec57b`) |
-| **6** | **QA-01.0 — Infraestructura SonarCloud CI + LCOV** | `sonar-project.properties`, `scripts/coverage/`, `.github/workflows/sonarcloud.yml`, `78,5 %` cobertura global (PR #67) | **Cerrado en `main`** (solo medición) |
-| **7** | **QA-01.1..QA-01.6 — Saneamiento de deuda técnica** | Diagnóstico de 216 incidencias (`QA-01.1`), corrección de 4 vulns + 9 bugs (`QA-01.2`), complejidad (`QA-01.3`), smells (`QA-01.4`), cobertura `>= 80 %` (`QA-01.5`) y certificación (`QA-01.6`) | **`QA-01.1` en PR documental**; `QA-01.2` siguiente |
-| **8** | **0.5A / 0.5B — Organización, PWA y lectura avanzada** | PWA offline (`RF-30`), colecciones (`RF-22`), sobre→carta (`RF-21`), procedencia (`RF-23`), transcripción (`RF-27`) y cámara/bordes (`RF-25`/`RF-26`) | **Pausado tras `QA-01`** |
-| **9** | **CLOUD-01..04 — Biblioteca compartida 1.0** | Conectar UI con auth/clave/sync incremental `E.5.6` (Issues #14–#15), despliegue controlado Pages+Supabase (Issue #13) y migración/PWA (Issue #16) | **Pendiente de integración UI y despliegue** |
+| **6** | **QA-01.0..QA-01.6 — Plan Rector de calidad** | SonarCloud CI + `detectBundles=false`, `-4` vulns, `-12` bugs, `0` complejidad, `0` `Pendiente`, **`90,9 %` cobertura global** y `ACTA_CIERRE_QA_01.md` (PR #67–#86) | **Cerrado 100 % en `main`** (`c690929`) |
+| **7** | **0.5A / 0.5B — Organización, PWA y lectura avanzada** | PWA offline (`RF-30`), colecciones (`RF-22`), sobre→carta (`RF-21`), procedencia (`RF-23`), transcripción (`RF-27`) y cámara/bordes (`RF-25`/`RF-26`) | **Habilitado (próximo corte local)** |
+| **8** | **CLOUD-01..04 — Biblioteca compartida 1.0** | Conectar UI con auth/clave/sync incremental `E.5.6` (Issues #14–#15), despliegue controlado Pages+Supabase (Issue #13) y migración/PWA (Issue #16) | **Habilitado (pendiente de decisión del propietario)** |
 
 ## 7. Criterios de salida inmediatos
 
-- **Cierre documental de `QA-01.1`:** revisar y aprobar el PR independiente con `LINEA_BASE_CALIDAD.md`, `QA_01_1_DIAGNOSTICO.md`, `INVENTARIO_SONARCLOUD.csv` y `MATRIZ_DEUDA_TECNICA.md`.
-- **Siguiente corte ejecutable (`QA-01.2`):** eliminar las 4 vulnerabilidades (`.github/workflows/browser-smoke.yml`, `app/digitalizar.html:277`) y 9 bugs (`app/index.html:9,44`) para llevar Overall Security y Reliability a `A (1.0)`, y definir el momento de activar `sonar.javascript.detectBundles=false`.
+- **Cierre definitivo de `QA-01`:** integrar el PR documental de `QA-01.6` con [ACTA_CIERRE_QA_01.md](qa/ACTA_CIERRE_QA_01.md) y la hoja de ruta sincronizada.
+- **Siguiente decisión de producto:** elegir entre abrir **`0.5A`** (PWA offline, colecciones, sobre→carta y procedencia en modo local-first) o avanzar con **`CLOUD-02`/`CLOUD-03`** (integración de cifrado/sincronización `E.5.6` en la UI, Issues `#14`–`#15`).
 
 ## 8. Referencias de gobierno
 
 - **Issues cerrados por cumplimiento en `main`:** [Issue #2](https://github.com/leandrito369/archivito/issues/2) (`0.3A`, PR #7–#9), [Issue #3](https://github.com/leandrito369/archivito/issues/3) (`0.3B.1`, PR #11), [Issue #4](https://github.com/leandrito369/archivito/issues/4) (`0.4A.1`–`0.4A.2`, PR #18 y #63).
-- **PRs integrados recientes:** PR #64 (`0.4B.1`), PR #65 (docs), PR #66 (`0.4B.2`), PR #67 (`QA-01.0`).
+- **PRs integrados recientes:** PR #64 (`0.4B.1`), PR #66 (`0.4B.2`), PR #67–#86 (Plan Rector `QA-01` completo hasta `c690929`).
 - **Issues abiertos (línea web compartida):** [Issue #13](https://github.com/leandrito369/archivito/issues/13) (`CLOUD-01`), [Issue #14](https://github.com/leandrito369/archivito/issues/14) (`CLOUD-02`), [Issue #15](https://github.com/leandrito369/archivito/issues/15) (`CLOUD-03`), [Issue #16](https://github.com/leandrito369/archivito/issues/16) (`CLOUD-04`).
-- [Plan Rector QA-01](qa/PLAN_RECTOR_QA_01.md) · [Línea base de calidad](qa/LINEA_BASE_CALIDAD.md) · [Diagnóstico QA-01.1](qa/QA_01_1_DIAGNOSTICO.md) · [Matriz de deuda técnica](qa/MATRIZ_DEUDA_TECNICA.md).
+- [Acta de cierre QA-01](qa/ACTA_CIERRE_QA_01.md) · [Plan Rector QA-01](qa/PLAN_RECTOR_QA_01.md) · [Línea base de calidad](qa/LINEA_BASE_CALIDAD.md) · [Matriz de deuda técnica](qa/MATRIZ_DEUDA_TECNICA.md).
 - [Privacidad y preservación](PRIVACIDAD_Y_PRESERVACION.md) · [Manifiesto de retiro de laboratorios](MANIFIESTO_RETIRO_LABORATORIOS.md) · [ADR-0001](decisiones/ADR-0001-local-first.md) · [ADR-0003](decisiones/ADR-0003-cloudflare-supabase.md).
 
 **Restricción permanente:** este repositorio es público. Ninguna fotografía real, respaldo privado, contraseña ni dato íntimo debe incluirse en commits, issues, logs o evidencias de CI.

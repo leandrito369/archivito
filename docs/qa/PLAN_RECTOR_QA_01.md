@@ -3,7 +3,7 @@
 
 - **Repositorio:** `leandrito369/archivito`
 - **Organización / Proyecto SonarCloud:** `leandrolobayan` / `leandrito369_archivito`
-- **Estado vigente verificado (`QA-01.2` + `QA-01.3` + `QA-01.4` cerrados 100 %):** `main` — `e881764e5648b0ba6f39876fd77788fc9f2e3e9b` (análisis SonarCloud `47545d53-4696-4136-b0e3-1667e45eea43`, `2026-12-10T02:55:24+0000`: **`0` vulnerabilidades / `0` bugs / `0` hotspots / rating global `A/A/A`**, `40` smells [`0` `Pendiente`: `28` `Justificada` + `10` `Restringida` + `2` `Falso positivo`], `sqale_index = 188 min`, **`83,6 %` cobertura global**, `1,8 %` duplicación)
+- **Estado certificado final (Plan Rector `QA-01` cerrado 100 %):** `main` — `c6909299333a2647121c52504e970837a16198c1` (análisis SonarCloud `19fe0496-5d81-410d-89d1-333c4cd17dba`, `2026-12-10T13:36:59+0000`: **`0` vulnerabilidades / `0` bugs / `0` hotspots / rating global `A/A/A`**, `40` smells [`0` `Pendiente`: `28` `Justificada` + `10` `Restringida` + `2` `Falso positivo`], `sqale_index = 188 min`, **`90,9 %` cobertura global** [`94,0 %` líneas / `84,7 %` ramas / `93,9 %` New Code], `1,8 %` duplicación global, Quality Gate **`OK`**; ver [ACTA_CIERRE_QA_01.md](./ACTA_CIERRE_QA_01.md))
 - **Línea base recalibrada definitiva (`QA-01.1R` + `QA-01.2A`):** `main` — `4b896a5914f3db914bbf7241b4534ce8a9c29e05` (análisis SonarCloud `e1b4b416-3b83-4385-8718-06f20aae8f8b`, `2026-12-03T21:43:12+0000`)
 - **Línea base documental adoptada (pre-recalibración):** `main` — `2a7009e7cdb439c787dad1896b5a271dafc53c2a` (integración PR #68, análisis SonarCloud `da366be1-4b10-445c-ad7c-e987515263a8`)
 - **Línea base técnica auditada (QA-01.1):** `90ec57b89ae2aaf17ecf49dac8fb1d0540300847` (análisis SonarCloud `1599a6bc-97af-42db-8d55-8c7923ee9cd3`)
@@ -86,11 +86,11 @@ QA-01.1 — Diagnóstico inicial (Cerrado en PR #68)
 | **`QA-01.2A`** | P0 — Seguridad CI | Cadena de suministro CI: `S8541`, `S8543`, `S8544`, lockfiles Python con `--require-hashes` y `--only-binary :all:`, `npm ci`, fijación de acciones a SHAs completos y `persist-credentials: false`. | **Cerrado y verificado en `main`** (PR #70 → `4b896a5`; `3` vulnerabilidades cerradas) |
 | **`QA-01.2B`** | P0 — Seguridad | `S2245` (`app/digitalizar.html:277`): reemplazo de `Math.random()` por `ArchivitoLocalGeneration.secureUuid()` fail-closed + pruebas `QA-01.5A`. | **Cerrado y verificado en `main`** (PR #72 → `c5fa270`; **`0` vulns / `Security A`**, `local-generation.js` `100 %`) |
 | **`QA-01.2C` / `01.2D`** | P0 — Fiabilidad | `QA-01.2C`: `css:S4649` × 8 + `Web:InputWithoutLabelCheck` (`app/index.html`); `QA-01.2D`: `S7727` (`app/archive-v3.js:81`) + `S9383` × 2 (`app/visor-3d-data.js:74,103`). | **Cerrados y verificados en `main`** (PR #73 → `8bb1e6e`, PR #74 → `27e45e8`; **`0` bugs / `Reliability A`**, **`A/A/A` global**, cobertura `73,6 %`) |
-| **`QA-01.5A`** | P0 — Transversal | Pruebas de caracterización y escenarios negativos antes de intervenir módulos sensibles. | Transversal activo antes de cada lote correctivo |
+| **`QA-01.5A`** | P0 — Transversal | Pruebas de caracterización y escenarios negativos antes de intervenir módulos sensibles. | **Cerrado** (integrado en PR #72–#86) |
 | **`QA-01.3`** | P1 — Complejidad | `QA-01.3A` (retención/contratos), `QA-01.3B` (motor incremental/transporte), `QA-01.3C` (auth/digitalización/módulos UI recalibrados), `QA-01.3D` (Edge Function/servicios). | **Cerrado 100 % en `main`** (PR #77–#80 → `c54b5a3`; `25/25` cerradas, `81,3 %` cobertura global) |
-| **`QA-01.4`** | P1/P2 — Saneamiento | `QA-01.4A` (estilo JS/TS), `QA-01.4B` (asincronía/secuencialidad `S9382` caso por caso), `QA-01.4C` (HTML/CSS/Python), `QA-01.4D` (SQL PostgreSQL respetando MD5 `E.5.6`), `QA-01.4E` (código obsoleto con evidencia). | **Cerrado 100 % en `main` (PR #81–#85 → `e881764`: `0` `Pendiente` en todo el inventario, `40` trazadas, `4` símbolos muertos eliminados)** |
-| **`QA-01.5B`** | P1 — Cobertura final | Auditoría de `lcov-validator.mjs`, cobertura de preservación/criptografía/auth/persistencia, evaluación de cobertura Chromium/Playwright y consolidación `>= 80 %` real (90 % aspiracional en módulos sensibles). | **Siguiente corte activo (`QA-01.5B`)** |
-| **`QA-01.6`** | P0 — Cierre | Auditoría final SonarCloud, certificación funcional, recertificación Cloud local `E.3`–`E.5.6`, auditoría remota solo lectura, gobernanza y `docs/qa/ACTA_CIERRE_QA_01.md`. | Pendiente |
+| **`QA-01.4`** | P1/P2 — Saneamiento | `QA-01.4A` (estilo JS/TS), `QA-01.4B` (asincronía/secuencialidad `S9382` caso por caso), `QA-01.4C` (HTML/CSS/Python), `QA-01.4D` (SQL PostgreSQL respetando MD5 `E.5.6`), `QA-01.4E` (código obsoleto con evidencia). | **Cerrado 100 % en `main`** (PR #81–#85 → `e881764`: `0` `Pendiente` en todo el inventario, `40` trazadas, `4` símbolos muertos eliminados) |
+| **`QA-01.5B`** | P1 — Cobertura final | Auditoría de `lcov-validator.mjs`, cobertura de preservación/criptografía/auth/persistencia, evaluación de cobertura Chromium/Playwright y consolidación `>= 80 %` real (90 % aspiracional en módulos sensibles). | **Cerrado 100 % en `main`** (PR #86 → `c690929`: `31` módulos LCOV `97,86 %`, **`90,9 %` cobertura global SonarCloud**, `93,9 %` New Code) |
+| **`QA-01.6`** | P0 — Cierre | Auditoría final SonarCloud, certificación funcional, recertificación Cloud local `E.3`–`E.5.6`, auditoría remota solo lectura, gobernanza y `docs/qa/ACTA_CIERRE_QA_01.md`. | **Certificado — PR de cierre documental ([ACTA_CIERRE_QA_01.md](./ACTA_CIERRE_QA_01.md))** |
 
 ---
 
@@ -144,12 +144,14 @@ El saneamiento concluye únicamente cuando el alcance de análisis sea confiable
 
 ---
 
-## 9. Documentación viva de `QA-01`
+## 9. Documentación de cierre e informes de `QA-01`
 
-- [QA_01_0_MIGRACION_SONARCLOUD.md](./QA_01_0_MIGRACION_SONARCLOUD.md) — cierre de infraestructura CI + LCOV.
-- [LINEA_BASE_CALIDAD.md](./LINEA_BASE_CALIDAD.md) — evolución histórica (`5dacb047` → `eb7b490` → `90ec57b` / `2a7009e7` → `QA-01.1R`).
-- [QA_01_1_DIAGNOSTICO.md](./QA_01_1_DIAGNOSTICO.md) — diagnóstico inicial pre-recalibración (`216` incidencias).
+- **[ACTA_CIERRE_QA_01.md](./ACTA_CIERRE_QA_01.md)** — certificación final integral y cumplimiento del *Definition of Done* (`QA-01.6`, `main` `c690929`).
+- [QA_01_0_MIGRACION_SONARCLOUD.md](./QA_01_0_MIGRACION_SONARCLOUD.md) — cierre de infraestructura CI + LCOV (`PR #67`).
+- [LINEA_BASE_CALIDAD.md](./LINEA_BASE_CALIDAD.md) — evolución histórica verificada (`5dacb047` → `c690929`).
+- [QA_01_1_DIAGNOSTICO.md](./QA_01_1_DIAGNOSTICO.md) — diagnóstico inicial pre-recalibración (`216` incidencias, `PR #68`).
 - [INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv](./INVENTARIO_SONARCLOUD_PRE_RECALIBRACION.csv) — copia histórica preservada (`216` filas).
-- [QA_01_1R_RECALIBRACION_SONARJS.md](./QA_01_1R_RECALIBRACION_SONARJS.md) — recalibración `detectBundles=false` y estrategia SQL PostgreSQL.
-- [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv) — inventario activo (reconciliable tras fusión de `QA-01.1R` en `main`).
-- [MATRIZ_DEUDA_TECNICA.md](./MATRIZ_DEUDA_TECNICA.md) — dependencias y asignación de lotes Revisión 02.
+- [QA_01_1R_RECALIBRACION_SONARJS.md](./QA_01_1R_RECALIBRACION_SONARJS.md) — recalibración `detectBundles=false` y estrategia SQL (`PR #69`, `#71`).
+- [INVENTARIO_SONARCLOUD.csv](./INVENTARIO_SONARCLOUD.csv) — inventario reconciliado final (`265` filas, `0` `Pendiente`, paridad 1-a-1 con `40` trazadas).
+- [MATRIZ_DEUDA_TECNICA.md](./MATRIZ_DEUDA_TECNICA.md) — dependencias y trazabilidad completa de lotes Revisión 02.
+- Informes de lotes ejecutados: [QA_01_2B](./QA_01_2B_CRYPTO_ID_DIGITALIZAR.md), [QA_01_2C](./QA_01_2C_CSS_A11Y_INDEX.md), [QA_01_2D](./QA_01_2D_BUGS_RECALIBRADOS.md), [QA_01_3A](./QA_01_3A_COMPLEJIDAD_RETENCION_V3.md), [QA_01_3B](./QA_01_3B_COMPLEJIDAD_MOTOR_INCREMENTAL.md), [QA_01_3C](./QA_01_3C_COMPLEJIDAD_AUTH_UI.md), [QA_01_3D](./QA_01_3D_COMPLEJIDAD_EDGE_FUNCTION.md), [QA_01_4A](./QA_01_4A_ESTILO_JS_TS.md), [QA_01_4B](./QA_01_4B_ASINCRONIA_S9382.md), [QA_01_4C](./QA_01_4C_HTML_CSS_PYTHON.md), [QA_01_4D](./QA_01_4D_SQL_POSTGRESQL.md), [QA_01_4E](./QA_01_4E_CODIGO_OBSOLETO.md), [QA_01_5B](./QA_01_5B_COBERTURA_FINAL.md).

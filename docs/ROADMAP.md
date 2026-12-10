@@ -1,14 +1,14 @@
 # Hoja de ruta y plan de ejecución — Archivito
 
-**Línea base:** 2026-11-22 · **Última actualización de estado:** 2026-11-30 (`main` `90ec57b`).  
+**Línea base:** 2026-11-22 · **Última actualización de estado:** 2026-12-10 (`main` `c690929`).  
 Los estados expresan sólo avances comprobados en este repositorio, pruebas automatizadas en CI o validaciones manuales explícitamente confirmadas.
 
-> **Actualización de estado (30/11/2026):**
-> - **En `main`:** Iteración 0 (`0.2`, PR #5–#6), Iteración 1 (`0.3A`, PR #7–#9, Issue #2 cerrado), Iteración 2 (`0.3B.1` visor Three.js, PR #11, Issue #3 cerrado), **Iteración 3 — preservación completa**: `0.4A.1` (PR #18), `0.4A.2` (PR #63, Issue #4 cerrado) y **`0.4B` completo** (`RF-19` EXIF móvil + HEIC/HEIF en PR #64; `RF-14` SHA-256 persistido en IndexedDB, `RF-29` detector de duplicados y `RF-24` papelera recuperable en PR #66), la base técnica Cloud (`ADR-0003` PR #17, build Pages `dist/` PR #19 y consolidación `E.5.6` PR #62) y la infraestructura de medición **QA-01.0** (SonarCloud CI con `SONAR_TOKEN` + cobertura JS LCOV en PR #67).
-> - **En ejecución (calidad interna — Plan Rector QA-01):** **QA-01.0 cerrado** (infraestructura de medición certificada en `90ec57b`, cobertura global `78,5 %`), **QA-01.1** (diagnóstico e inventario de 216 incidencias abiertas) en PR documental independiente; despliegues automáticos de Cloudflare pausados sobre `main` y gate de sincronización remoto `hard-closed`.
-> - **Pendiente (tras completar el saneamiento QA-01):** línea local `0.5A` (PWA offline `RF-30`, colecciones `RF-22`, sobre→carta `RF-21`, procedencia `RF-23`) y `0.5B` (transcripción por cara `RF-27`, cámara/lote y detección asistida de bordes `RF-25`/`RF-26`), además de la línea compartida `1.0` (UI de sincronización cifrada + despliegue controlado Cloudflare Pages / Supabase Hosted cuando el propietario lo decida).
+> **Actualización de estado (10/12/2026):**
+> - **En `main`:** Iteración 0 (`0.2`, PR #5–#6), Iteración 1 (`0.3A`, PR #7–#9, Issue #2 cerrado), Iteración 2 (`0.3B.1` visor Three.js, PR #11, Issue #3 cerrado), **Iteración 3 — preservación completa**: `0.4A.1` (PR #18), `0.4A.2` (PR #63, Issue #4 cerrado) y **`0.4B` completo** (`RF-19` EXIF móvil + HEIC/HEIF en PR #64; `RF-14` SHA-256 persistido en IndexedDB, `RF-29` detector de duplicados y `RF-24` papelera recuperable en PR #66), la base técnica Cloud (`ADR-0003` PR #17, build Pages `dist/` PR #19 y consolidación `E.5.6` PR #62) y el **saneamiento integral Plan Rector `QA-01` completo al 100 %** (PR #67–#86 + acta de cierre `QA-01.6`).
+> - **Calidad certificada en `main` (`c690929`, análisis SonarCloud `19fe0496`):** **`0` vulnerabilidades (`A`)**, **`0` bugs (`A`)**, **`0` hotspots**, **`40` smells trazados (`0` `Pendiente`, `A`, `sqale_index = 188 min`)**, **cobertura global `90,9 %`** (`94,0 %` líneas / `84,7 %` ramas / `93,9 %` New Code, `31` módulos LCOV al `97,86 %`), Quality Gate **`OK`**, suites funcionales (`121/121` Node + `28/28` Playwright Chromium/Firefox + `4/4` Pages) y Cloud local `E.3`–`E.5.6` aprobadas; despliegues automáticos de Cloudflare desactivados sobre `main` y gate de sincronización remoto `hard-closed` (proyecto Free pausado/`NXDOMAIN`).
+> - **Próximo foco habilitado:** línea local `0.5A` (PWA offline `RF-30`, colecciones `RF-22`, sobre→carta `RF-21`, procedencia `RF-23`) y `0.5B` (transcripción por cara `RF-27`, cámara/lote y detección asistida de bordes `RF-25`/`RF-26`), o bien retomar la línea compartida `1.0` (Issues `#13`–`#16`: UI de sincronización cifrada + despliegue controlado Cloudflare Pages / Supabase Hosted cuando el propietario lo decida).
 >
-> El detalle completo está en [Mapa funcional y prioridades](MAPA_FUNCIONAL_Y_PRIORIDADES.md), [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMPARTIDO.md) y [Plan Rector QA-01](qa/PLAN_RECTOR_QA_01.md).
+> El detalle completo está en [Mapa funcional y prioridades](MAPA_FUNCIONAL_Y_PRIORIDADES.md), [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMPARTIDO.md), [Plan Rector QA-01](qa/PLAN_RECTOR_QA_01.md) y [Acta de cierre QA-01](qa/ACTA_CIERRE_QA_01.md).
 
 ---
 
@@ -57,11 +57,13 @@ Los estados expresan sólo avances comprobados en este repositorio, pruebas auto
 
 ---
 
-## Plan Rector de calidad — QA-01 (**`QA-01.0` cerrado en `main` PR #67; `QA-01.1` completado en PR documental**)
+## Plan Rector de calidad — QA-01 (**Completado y certificado 100 % en `main` — PR #67–#86 + `QA-01.6`**)
 
-- **QA-01.0 (cerrado en `main`, PR #67, verificado en `90ec57b`):** migración de SonarCloud a CI con `SONAR_TOKEN`, configuración versionada (`sonar-project.properties`), cobertura JS LCOV nativa (`scripts/coverage/`, `78,5 %` global en `main`) y workflow independiente (`.github/workflows/sonarcloud.yml`).
-- **QA-01.1 (PR documental independiente):** diagnóstico completo de las **216 incidencias abiertas** en `90ec57b`, auditoría de SonarCloud y backlog priorizado ([Plan Rector QA-01](qa/PLAN_RECTOR_QA_01.md), [Diagnóstico](qa/QA_01_1_DIAGNOSTICO.md), [Matriz](qa/MATRIZ_DEUDA_TECNICA.md)).
-- **Siguiente corte inmediato:** **`QA-01.2`** (corrección de las 4 vulnerabilidades y 9 bugs confirmados), seguido de `QA-01.3`–`QA-01.6` antes de abrir nuevas funcionalidades.
+- **`QA-01.0` / `QA-01.1` / `QA-01.1R` (PR #67–#69, #71):** migración de SonarCloud a CI con `SONAR_TOKEN`, cobertura JS LCOV nativa (`scripts/coverage/`), activación de `sonar.javascript.detectBundles=false` (`0` módulos omitidos) y reconciliación completa del inventario (`265` hallazgos).
+- **`QA-01.2` (PR #70, #72–#76 → `27e45e8`):** erradicación del `100 %` de vulnerabilidades (`-4` reales: cadena de suministro CI + `S2245` `secureUuid()` fail-closed) y bugs (`-12` reales: CSS, accesibilidad `#backup-file`, `archive-v3.js` y `visor-3d-data.js`) → **`0` vulns / `0` bugs / `0` hotspots / `A/A/A` global**.
+- **`QA-01.3` (PR #77–#80 → `c54b5a3`):** reducción de complejidad cognitiva en retención, contrato v3, motor incremental, auth/UI y Edge Function (`25/25` cerradas, `-506 min` deuda técnica, cobertura global `> 80 %`).
+- **`QA-01.4` (PR #81–#85 → `e881764`):** saneamiento integral JS/TS (`-104`), auditoría caso por caso `S9382` (`-11` + `28` `Justificada`), HTML/CSS/Python (`-18` → `0`), SQL PostgreSQL respetando MD5 `E.5.6` (`-13` + `10` `Restringida` + `2` `Falso positivo` → **`0` `Pendiente`**) y eliminación de `4` símbolos muertos confirmados.
+- **`QA-01.5B` y `QA-01.6` (PR #86 → `c690929` + [Acta de cierre QA-01](qa/ACTA_CIERRE_QA_01.md)):** endurecimiento de `lcov-validator.mjs`, ampliación de suites unitarias (`31` módulos LCOV al `97,86 %`, **`90,9 %` cobertura global SonarCloud**, `93,9 %` New Code), recertificación funcional + Cloud local `E.3`–`E.5.6` y auditoría de gobernanza.
 
 ---
 
@@ -83,11 +85,11 @@ Ver detalle de criterios en [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMP
 
 ## Próxima secuencia sugerida
 
-1. **Completar saneamiento QA-01 (`QA-01.2` → `QA-01.6`):** eliminar las 4 vulnerabilidades y 9 bugs (`QA-01.2`), reducir complejidad cognitiva (`QA-01.3`), limpiar duplicación/code smells respetando el MD5 `E.5.6` (`QA-01.4`), consolidar cobertura real `>= 80 %` (`QA-01.5`) y certificar `main` (`QA-01.6`).
-2. **Retomar producto local (`0.5A` → `0.5B`):**
+1. **Línea de producto local (`0.5A` → `0.5B`):**
    - **0.5A:** PWA instalable con caché offline real (`RF-30`), colecciones temáticas (`RF-22`), relación sobre → carta → hojas (`RF-21`) y metadatos de procedencia (`RF-23`).
    - **0.5B:** transcripción manual por cara buscable (`RF-27`), captura por cámara/lote (`RF-26`) y detección asistida de bordes corregible (`RF-25`).
-3. **Línea compartida (`CLOUD-02` / `CLOUD-03`, Issues #14 y #15):** conectar el motor incremental certificado `E.5.6` con la UI de la biblioteca, antes de habilitar despliegue Hosted (`CLOUD-01`, Issue #13) y migración/PWA (`CLOUD-04`, Issue #16).
+2. **Línea compartida (`CLOUD-02` / `CLOUD-03`, Issues #14 y #15):** conectar el motor incremental certificado `E.5.6` con la UI de la biblioteca, antes de habilitar despliegue Hosted (`CLOUD-01`, Issue #13) y migración/PWA (`CLOUD-04`, Issue #16).
+3. **Disciplina continua post-`QA-01`:** mantener en todo nuevo PR el estándar certificado (`A/A/A`, `0` vulnerabilidades/bugs/hotspots, `>= 80 %` cobertura real en New Code y Overall, `0` `NOSONAR` y sin romper los hashes MD5 `E.5.6`).
 
 ## Regla de avance
 
