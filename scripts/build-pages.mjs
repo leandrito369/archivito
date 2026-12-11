@@ -11,16 +11,24 @@ const src = join(repo, "app"), destination = join(repo, "dist");
 const appOut = join(destination, "app");
 
 // Lista explícita: ningún archivo inesperado ni herramienta de laboratorio dentro de app/ se publica.
+const allowedPngIcons = new Set([
+  "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"
+]);
 const publicFiles = new Set([
   "index.html", "digitalizar.html", "visor-3d.html",
   "archive-v3.js", "local-generation.js", "backup-plan.js", "image-mobile.js", "preservation.js", "capture-existing.js", "paper-math.js",
   "perspective.js", "visor-3d-data.js", "acceso.html", "auth-return.js",
-  "respaldo-v4.html", "crypto-v4.js", "backup-v4.js"
+  "respaldo-v4.html", "crypto-v4.js", "backup-v4.js",
+  "manifest.webmanifest", "sw-policy.js", "sw.js", "pwa-register.js",
+  "icon.svg", ...allowedPngIcons
 ]);
 const mandatory = new Set([
   "index.html", "digitalizar.html", "visor-3d.html", "acceso.html", "auth-return.js",
-  "local-generation.js", "backup-plan.js", "image-mobile.js", "preservation.js", "respaldo-v4.html", "crypto-v4.js", "backup-v4.js"
+  "local-generation.js", "backup-plan.js", "image-mobile.js", "preservation.js", "respaldo-v4.html", "crypto-v4.js", "backup-v4.js",
+  "manifest.webmanifest", "sw-policy.js", "sw.js", "pwa-register.js",
+  "icon.svg", ...allowedPngIcons
 ]);
+const allowedExtensions = new Set([".html", ".js", ".webmanifest", ".svg", ".png"]);
 async function exists(path) { try { return (await stat(path)).isFile(); } catch { return false; } }
 
 async function copyPublicFile(name) {
@@ -29,7 +37,10 @@ async function copyPublicFile(name) {
     if (mandatory.has(name)) { throw new Error("Archivo obligatorio faltante: " + name); }
     return;
   }
-  if (![".html", ".js"].includes(extname(name))) { throw new Error("Extensión no permitida: " + name); }
+  const ext = extname(name);
+  if (!allowedExtensions.has(ext) || (ext === ".png" && !allowedPngIcons.has(name))) {
+    throw new Error("Archivo o extensión no permitida: " + name);
+  }
   await copyFile(input, join(appOut, name));
 }
 
@@ -105,7 +116,14 @@ async function main() {
     "  X-Content-Type-Options: nosniff",
     "  X-Frame-Options: DENY",
     "  Referrer-Policy: strict-origin-when-cross-origin",
-    "  Permissions-Policy: geolocation=(), microphone=()"
+    "  Permissions-Policy: geolocation=(), microphone=()",
+    "",
+    "/app/sw.js",
+    "  Cache-Control: no-cache",
+    "",
+    "/app/manifest.webmanifest",
+    "  Cache-Control: no-cache",
+    "  Content-Type: application/manifest+json; charset=utf-8"
   ].join("\n");
   await writeFile(join(destination, "_headers"), headers, "utf8");
 

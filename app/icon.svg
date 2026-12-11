@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Nuestro Archivo">
+  <rect width="512" height="512" rx="112" fill="#13110f"/>
+  <rect x="44" y="44" width="424" height="424" rx="84" fill="#2a211a" stroke="#a88659" stroke-width="14"/>
+  <path d="M112 152h288v208H112z" fill="none" stroke="#eac99a" stroke-width="14" stroke-linejoin="round" opacity="0.45"/>
+  <path d="M112 156l144 108 144-108" fill="none" stroke="#eac99a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+  <text x="256" y="330" text-anchor="middle" fill="#eac99a" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="250">N</text>
+</svg>
+
