@@ -1,12 +1,6 @@
 // CLOUD-04 / Fase 3 · PR 1: política estricta del Service Worker (solo shell público estático).
 // Nunca cachea Supabase, endpoints de autenticación, Storage, Edge Functions ni datos privados.
-(function initSwPolicy(root, factory) {
-  const api = factory();
-  if (typeof module === "object" && module.exports) {
-    module.exports = api;
-  }
-  root.ArchivitoSwPolicy = api;
-})(globalThis, function buildSwPolicy() {
+(function initSwPolicy(root) {
   "use strict";
 
   const CACHE_PREFIX = "archivito-shell-";
@@ -140,7 +134,7 @@
   }
 
   function isCacheableResponse(response) {
-    if (!response || !response.ok || response.status !== 200) {
+    if (!response?.ok || response.status !== 200) {
       return false;
     }
     if (response.type && response.type !== "basic") {
@@ -160,7 +154,7 @@
     return cacheKeys.filter(name => typeof name === "string" && name.startsWith(CACHE_PREFIX) && name !== activeName);
   }
 
-  return Object.freeze({
+  const api = Object.freeze({
     CACHE_PREFIX,
     CACHE_NAME,
     PUBLIC_SHELL_ASSETS,
@@ -169,4 +163,9 @@
     cachesToPurge,
     normalizeScopePath,
   });
-});
+
+  if (typeof module === "object" && module.exports) {
+    module.exports = api;
+  }
+  root.ArchivitoSwPolicy = api;
+})(globalThis);

@@ -1,14 +1,5 @@
 // CLOUD-04 / Fase 3 · PR 1: registro seguro del Service Worker del shell estático.
-(function initPwaRegister(root, factory) {
-  const api = factory();
-  if (typeof module === "object" && module.exports) {
-    module.exports = api;
-  }
-  root.ArchivitoPwa = api;
-  if (typeof root.navigator === "object" && typeof root.location === "object") {
-    void api.registerServiceWorker(root.navigator, root.location);
-  }
-})(globalThis, function buildPwaRegister() {
+(function initPwaRegister(root) {
   "use strict";
 
   function isSecureOriginForSw(loc) {
@@ -36,5 +27,12 @@
     }
   }
 
-  return Object.freeze({ isSecureOriginForSw, registerServiceWorker });
-});
+  const api = Object.freeze({ isSecureOriginForSw, registerServiceWorker });
+  if (typeof module === "object" && module.exports) {
+    module.exports = api;
+  }
+  root.ArchivitoPwa = api;
+  if (typeof root.navigator === "object" && typeof root.location === "object") {
+    void api.registerServiceWorker(root.navigator, root.location);
+  }
+})(globalThis);
