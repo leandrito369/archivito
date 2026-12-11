@@ -283,11 +283,12 @@ test("CLOUD-02 (Fase 2 · PR 1): ciclo completo en index.html (localStorage OAut
   assert.equal(errState.state, "error");
 });
 
-test("CLOUD-02 (Fase 2 · PR 1): cloud-entry.js expone window.ArchivitoCloudSession en modo local limpio", async () => {
+test("CLOUD-02 (Fase 2 · PR 1): cloud-entry.js expone window.ArchivitoCloudSession y window.ArchivitoSyncUi en modo local limpio", async () => {
   const domIds = [
     "cloud-trigger-label", "cloud-dot", "cloud-status", "cloud-login", "cloud-logout", "cloud-retry",
     "cloud-key-panel", "cloud-key-status", "cloud-key-code", "cloud-key-show",
     "cloud-key-generate", "cloud-key-unlock", "cloud-key-lock", "cloud-key-fingerprint",
+    "cloud-sync-panel", "cloud-sync-status", "cloud-quota-summary", "cloud-sync-counts", "cloud-sync-now",
   ];
   const map = new Map(domIds.map(id => [id, { textContent: "", value: "", type: "text", hidden: false, disabled: false, checked: false, classList: makeClassList() }]));
   const saved = {
@@ -295,6 +296,7 @@ test("CLOUD-02 (Fase 2 · PR 1): cloud-entry.js expone window.ArchivitoCloudSess
     __ARCHIVITO_SUPABASE_URL__: globalThis.__ARCHIVITO_SUPABASE_URL__,
     __ARCHIVITO_SUPABASE_PUBLISHABLE_KEY__: globalThis.__ARCHIVITO_SUPABASE_PUBLISHABLE_KEY__,
     ArchivitoCloudSession: globalThis.ArchivitoCloudSession,
+    ArchivitoSyncUi: globalThis.ArchivitoSyncUi,
   };
   globalThis.document = { getElementById: id => map.get(id) || null };
   globalThis.__ARCHIVITO_SUPABASE_URL__ = "";
@@ -320,7 +322,12 @@ test("CLOUD-02 (Fase 2 · PR 1): cloud-entry.js expone window.ArchivitoCloudSess
     assert.ok(globalThis.ArchivitoCloudSession);
     assert.equal(Object.isFrozen(globalThis.ArchivitoCloudSession), true);
     assert.equal(globalThis.ArchivitoCloudSession.getState().state, "local");
+    assert.ok(globalThis.ArchivitoSyncUi);
+    assert.equal(Object.isFrozen(globalThis.ArchivitoSyncUi), true);
+    assert.equal(globalThis.ArchivitoSyncUi.badgeFor("demo"), null);
+    assert.equal(globalThis.ArchivitoSyncUi.getSnapshot(), null);
     assert.equal(map.get("cloud-trigger-label").textContent, "Sólo en este dispositivo");
+    assert.equal(map.get("cloud-sync-panel").hidden, true);
   } finally {
     hook.deregister();
     for (const [k, v] of Object.entries(saved)) {
