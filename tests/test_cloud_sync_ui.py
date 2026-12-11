@@ -142,6 +142,9 @@ MOUNT_RUNTIME_JS = """async ({ token, archiveId, userId, recoveryCode, hubUrl })
   });
   await new Promise(resolve => setTimeout(resolve, 150));
   await runtime.syncNow();
+  if (!runtime.getSnapshot()) {
+    throw new Error(`Sync runtime no activado: ${byId('cloud-sync-status')?.textContent || 'sin estado'}`);
+  }
   return unlocked.keyId;
 }"""
 
@@ -374,12 +377,14 @@ class MultiProfileCloudSyncE2ETests(unittest.TestCase):
             self.assertEqual(page_b.locator(".tile h3").first.inner_text(), "Carta desde perfil A")
             self.assertIn("Sincronizado", page_b.locator(".tile .sync-chip").first.inner_text())
 
-            # Perfil A envía a papelera -> 0 nuevas imágenes subidas -> Perfil B refleja papelera.
+            # Perfil A envía a papelera -> rev 2 con 0 nuevas imágenes subidas -> Perfil B refleja papelera.
             page_a.locator(".tile").first.click()
             page_a.click("#delete-record")
             page_a.wait_for_function(
-                "() => globalThis.ArchivitoSyncUi.getSnapshot()?.counts?.synced === 1 && "
-                "document.getElementById('trash-badge').textContent === '1'"
+                "() => { const s = globalThis.ArchivitoSyncUi.getSnapshot();"
+                " const first = s?.byRecordId ? [...s.byRecordId.values()][0] : null;"
+                " return s?.counts?.synced === 1 && first?.revision === 2 && "
+                "document.getElementById('trash-badge').textContent === '1'; }"
             )
             self.assertEqual(self.hub.upload_counts[-1], 0)
 
@@ -395,8 +400,9 @@ class MultiProfileCloudSyncE2ETests(unittest.TestCase):
             )
             page_a.evaluate("() => window.dispatchEvent(new Event('online'))")
             page_a.wait_for_function(
-                "() => globalThis.ArchivitoSyncUi.getSnapshot()?.counts?.synced === 1 && "
-                "globalThis.ArchivitoSyncUi.getSnapshot()?.counts?.error === 0"
+                "() => { const s = globalThis.ArchivitoSyncUi.getSnapshot();"
+                " const first = s?.byRecordId ? [...s.byRecordId.values()][0] : null;"
+                " return s?.counts?.synced === 1 && s?.counts?.error === 0 && first?.revision === 3; }"
             )
             self.assertGreaterEqual(len(self.hub.seen_ops), 4)
             self.assertEqual(self.hub.seen_ops[-1], self.hub.seen_ops[-2])
@@ -487,11 +493,16 @@ class MultiProfileCloudSyncE2ETests(unittest.TestCase):
                 ".map(r => ({ title: r.title, trashed: Boolean(r.deletedAt) }))"
             )
             by_title = {r["title"]: r["trashed"] for r in b_records}
-            self.assertEqual(by_title.get("M1 remota A"), False)
-            self.assertEqual(by_title.get("M1 local B (copia local)"), False)
-            self.assertEqual(by_title.get("M2 remota A"), False)
-            self.assertEqual(by_title.get("M2 local B (copia local)"), True)
-            self.assertEqual(by_title.get("M3 local B"), False)
+            self.assertEqual(
+                by_title,
+                {
+                    "M1 remota A": False,
+                    "M1 local B (copia local)": False,
+                    "M2 remota A": False,
+                    "M2 local B (copia local)": True,
+                    "M3 local B": False,
+                },
+            )
 
             # A sincroniza y recibe la versión ganadora M3 local B (rev 3).
             page_a.evaluate("() => globalThis.ArchivitoSyncUi.syncNow()")

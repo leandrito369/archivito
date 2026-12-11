@@ -256,10 +256,12 @@ function bindSyncTriggers(ctx, library, runEpoch, getOrchestrator) {
     ? library.onMutation(() => triggerSync())
     : null;
   const onOnline = () => triggerSync({ forceRetry: true });
+  const addListener = ctx.addEventListener;
+  const removeListener = ctx.removeEventListener;
   let removeOnline = null;
-  if (typeof ctx.addEventListener === "function") {
-    ctx.addEventListener("online", onOnline);
-    removeOnline = () => ctx.removeEventListener?.("online", onOnline);
+  if (typeof addListener === "function") {
+    addListener("online", onOnline);
+    removeOnline = () => removeListener?.("online", onOnline);
   }
   if (ctx.elements?.panel) {
     ctx.elements.panel.hidden = false;
@@ -355,8 +357,8 @@ export function createCloudSyncRuntime({
   createRemote = createIncrementalRemote,
   createRealtime = createRealtimeSignalSubscriber,
   createOrchestrator = createLibrarySyncOrchestrator,
-  addEventListener = globalThis.addEventListener,
-  removeEventListener = globalThis.removeEventListener,
+  addEventListener = globalThis.addEventListener?.bind(globalThis),
+  removeEventListener = globalThis.removeEventListener?.bind(globalThis),
 } = {}) {
   if (!session || typeof session.subscribe !== "function" || typeof session.getState !== "function") {
     throw new Error("Controlador de sesión requerido para el runtime de sincronización.");

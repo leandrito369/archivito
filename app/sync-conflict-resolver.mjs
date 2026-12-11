@@ -54,7 +54,11 @@ export function formatRecordComparisonSummary(record, { revision = null, label =
   const pageCount = Array.isArray(record.pages) ? record.pages.length : 0;
   const pageLabel = `${pageCount} ${pageCount === 1 ? "hoja" : "hojas"}`;
   const status = record.deletedAt ? "En papelera" : "Activo";
-  const notePreview = record.note ? ` · Nota: «${record.note.slice(0, 70)}${record.note.length > 70 ? "…" : ""}»` : "";
+  let notePreview = "";
+  if (record.note) {
+    const ellipsis = record.note.length > 70 ? "…" : "";
+    notePreview = ` · Nota: «${record.note.slice(0, 70)}${ellipsis}»`;
+  }
   const revPrefix = Number.isSafeInteger(revision) && revision > 0 ? ` (rev. ${revision})` : "";
   return `${title}${revPrefix} · ${date} · ${pageLabel} · ${status}${notePreview}`;
 }

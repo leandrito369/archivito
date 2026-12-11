@@ -118,7 +118,7 @@ async function uploadOneAsset({request,receipt},h,u,readChunk,opts){
  if(r.state!=="verified"||r.assetId!==u.id){fail();}
  return null;
 }
-export function createIncrementalRemote({client,url,publishableKey,scope,authorize,localGuard,fetcher=globalThis.fetch,enabled=false,metrics,onProgress,timeoutMs=120000,fenced=false}={}){
+export function createIncrementalRemote({client,url,publishableKey,scope,authorize,localGuard,fetcher=globalThis.fetch?.bind(globalThis),enabled=false,metrics,onProgress,timeoutMs=120000,fenced=false}={}){
  if(!client||!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url||"")||!/^sb_publishable_[a-zA-Z0-9_-]+$/.test(publishableKey||"")||
  !uuid(scope?.userId)||!uuid(scope?.archiveId)||!hex(scope?.keyId)||typeof authorize!=="function"||typeof fetcher!=="function"||
  localGuard!==undefined&&typeof localGuard!=="function"||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>120000)fail();
