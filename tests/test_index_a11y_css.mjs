@@ -77,8 +77,12 @@ test("QA-01.4C: etiquetas semánticas <output>/<dialog>, contraste AA y transici
   assert.match(indexHtml, /<output\b[^>]*\bid="cloud-status"[^>]*>/);
   assert.match(indexHtml, /<output\b[^>]*\bid="cloud-key-status"[^>]*>/);
   assert.match(indexHtml, /<output\b[^>]*\bid="cloud-sync-status"[^>]*>/);
+  assert.match(indexHtml, /<output\b[^>]*\bid="conflict-status"[^>]*>/);
   assert.match(indexHtml, /<section\b[^>]*\bid="cloud-sync-panel"[^>]*>/);
   assert.match(indexHtml, /<button\b[^>]*\bid="cloud-sync-now"[^>]*>/);
+  assert.match(indexHtml, /<button\b[^>]*\bid="cloud-review-conflicts"[^>]*>/);
+  assert.match(indexHtml, /<button\b[^>]*\bid="viewer-resolve-conflict"[^>]*>/);
+  assert.match(indexHtml, /<dialog\b[^>]*\bid="conflict-wrap"[^>]*\bclass="dialogback hidden"[^>]*>|<dialog\b[^>]*\bclass="dialogback hidden"[^>]*\bid="conflict-wrap"[^>]*>/);
   assert.match(indexHtml, /<dialog\b[^>]*\bid="editor-wrap"[^>]*\bclass="dialogback hidden"[^>]*>|<dialog\b[^>]*\bclass="dialogback hidden"[^>]*\bid="editor-wrap"[^>]*>/);
   assert.match(indexHtml, /<dialog\b[^>]*\bid="viewer-wrap"[^>]*\bclass="viewer-back hidden"[^>]*>|<dialog\b[^>]*\bclass="viewer-back hidden"[^>]*\bid="viewer-wrap"[^>]*>/);
   assert.match(indexHtml, /<dialog\b[^>]*\bid="cloud-wrap"[^>]*\bclass="dialogback hidden"[^>]*>|<dialog\b[^>]*\bclass="dialogback hidden"[^>]*\bid="cloud-wrap"[^>]*>/);

@@ -289,6 +289,9 @@ test("CLOUD-02 (Fase 2 · PR 1): cloud-entry.js expone window.ArchivitoCloudSess
     "cloud-key-panel", "cloud-key-status", "cloud-key-code", "cloud-key-show",
     "cloud-key-generate", "cloud-key-unlock", "cloud-key-lock", "cloud-key-fingerprint",
     "cloud-sync-panel", "cloud-sync-status", "cloud-quota-summary", "cloud-sync-counts", "cloud-sync-now",
+    "cloud-review-conflicts", "conflict-wrap", "conflict-status", "conflict-local-summary",
+    "conflict-remote-summary", "conflict-keep-both", "conflict-accept-remote", "conflict-keep-local",
+    "conflict-close", "conflict-cancel",
   ];
   const map = new Map(domIds.map(id => [id, { textContent: "", value: "", type: "text", hidden: false, disabled: false, checked: false, classList: makeClassList() }]));
   const saved = {
