@@ -329,7 +329,7 @@ export function createCloudSessionController({
   createClient,
   elements,
   location = globalThis.location,
-  addEventListener = globalThis.addEventListener,
+  addEventListener = globalThis.addEventListener?.bind(globalThis),
   root = globalThis,
 } = {}) {
   if (!elements || typeof elements !== "object") {

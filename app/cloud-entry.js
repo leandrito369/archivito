@@ -36,6 +36,18 @@ const syncRuntime = createCloudSyncRuntime({
     quota: byId("cloud-quota-summary"),
     counts: byId("cloud-sync-counts"),
     syncNow: byId("cloud-sync-now"),
+    reviewConflicts: byId("cloud-review-conflicts"),
+  },
+  conflictDialogElements: {
+    wrap: byId("conflict-wrap"),
+    status: byId("conflict-status"),
+    localSummary: byId("conflict-local-summary"),
+    remoteSummary: byId("conflict-remote-summary"),
+    keepBoth: byId("conflict-keep-both"),
+    acceptRemote: byId("conflict-accept-remote"),
+    keepLocal: byId("conflict-keep-local"),
+    close: byId("conflict-close"),
+    cancel: byId("conflict-cancel"),
   },
 });
 
@@ -51,7 +63,12 @@ globalThis.ArchivitoCloudSession = Object.freeze({
 globalThis.ArchivitoSyncUi = Object.freeze({
   badgeFor: syncRuntime.badgeFor,
   getSnapshot: syncRuntime.getSnapshot,
+  listConflicts: syncRuntime.listConflicts,
   syncNow: syncRuntime.syncNow,
+  inspectConflict: syncRuntime.inspectConflict,
+  resolveConflict: syncRuntime.resolveConflict,
+  openConflict: syncRuntime.openConflict,
+  closeConflict: syncRuntime.closeConflict,
 });
 
 void controller.init();
