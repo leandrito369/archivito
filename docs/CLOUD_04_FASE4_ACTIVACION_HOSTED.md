@@ -51,50 +51,55 @@ Resultado esperado antes de dar de alta miembros: `step_e56_ok = true`, `archive
 
 ---
 
-## 2. Configurar Cloudflare Pages Free (frontend HTTPS)
+## 2. Configurar Cloudflare Pages / Workers Static Assets Free (frontend HTTPS)
 
-En **Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git (`leandrito369/archivito`)**:
+En **Cloudflare Dashboard → Workers & Pages → Connect to Git (`leandrito369/archivito`)**:
 
 | Parámetro | Valor exacto |
 |---|---|
 | Production branch | `main` |
 | Build command | `npm run build:pages` |
-| Build output directory | `dist` |
+| Build output directory *(Pages)* | `dist` |
+| Deploy command *(Workers Static Assets)* | `npx wrangler deploy --assets=./dist --name=archivito --compatibility-date=2026-12-01` |
 | Variable `NODE_VERSION` | `22` |
 | Variable pública `ARCHIVITO_SUPABASE_URL` | `https://<TU-PROJECT-REF>.supabase.co` |
 | Variable pública `ARCHIVITO_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_...` *(de Project Settings → API Keys; **nunca** `service_role`)* |
-| Automatic deployments | Mantener desactivados o bajo control explícito hasta cerrar la prueba de humo |
+| Previews / Automatic deployments | Desactivar *Previews* en PRs (`wrangler preview` obsoleto); mantener despliegue de `main` bajo control explícito |
 
-Anotar la URL HTTPS final asignada, por ejemplo: `https://<tu-archivito>.pages.dev`.
+Anotar la URL HTTPS final asignada, por ejemplo: `https://<tu-archivito>.pages.dev` o `https://<tu-archivito>.<subdominio>.workers.dev` *(sin barra `/` al final para `ARCHIVITO_ALLOWED_ORIGINS`)*.
 
 ---
 
 ## 3. Configurar Google OAuth (Google Cloud Console + Supabase Auth)
 
 1. En **Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Client ID (Web application)**:
-   - **Authorized JavaScript origins:** `https://<tu-archivito>.pages.dev`
-   - **Authorized redirect URIs:** `https://<TU-PROJECT-REF>.supabase.co/auth/v1/callback`
+   - **Authorized redirect URIs:** `https://<TU-PROJECT-REF>.supabase.co/auth/v1/callback` *(suficiente para el flujo PKCE de Supabase Auth)*
 2. En **Supabase Dashboard → Authentication → Providers → Google**:
    - Activar Google y pegar Client ID + Client Secret (sólo en el panel de Supabase, nunca en Git ni Cloudflare).
 3. En **Supabase Dashboard → Authentication → URL Configuration**:
-   - **Site URL:** `https://<tu-archivito>.pages.dev/app/`
+   - **Site URL:** `https://<TU-DOMINIO-HTTPS>/app/`
    - **Redirect URLs (exactas):**
-     - `https://<tu-archivito>.pages.dev/app/`
+     - `https://<TU-DOMINIO-HTTPS>/app/`
      - `http://localhost:8000/app/` *(opcional sólo para pruebas locales)*
 
 ---
 
 ## 4. Desplegar Edge Function `archivito-sync-incremental`
 
-Desde tu máquina local (con [Supabase CLI](https://supabase.com/docs/guides/cli) logueada contra tu proyecto):
+- **Opción A — Supabase CLI (local):**
 
 ```bash
 supabase link --project-ref <TU-PROJECT-REF>
-supabase secrets set ARCHIVITO_ALLOWED_ORIGINS="https://<tu-archivito>.pages.dev"
+supabase secrets set ARCHIVITO_ALLOWED_ORIGINS="https://<TU-DOMINIO-HTTPS>"
 supabase functions deploy archivito-sync-incremental --no-verify-jwt
 ```
 
-> **Por qué `--no-verify-jwt`:** el gateway de Supabase no debe interferir con preflights `OPTIONS` ni reemplazar la verificación real; la Edge Function valida explícitamente el `Origin` contra `ARCHIVITO_ALLOWED_ORIGINS` y ejecuta `admin.auth.getUser(token)` + `lock_session(p_actor, p_session)` en PostgreSQL antes de leer/escribir nada.
+- **Opción B — Sin instalar CLI (Supabase Dashboard Web Editor):**
+  1. En **Edge Functions → Secrets**, crear `ARCHIVITO_ALLOWED_ORIGINS` con el origen HTTPS exacto sin barra final.
+  2. En **Edge Functions → `archivito-sync-incremental` → Settings**, confirmar **Verify JWT = OFF**.
+  3. Empaquetar los módulos puros compartidos en un único `index.ts` (manteniendo externo `npm:@supabase/supabase-js@2.119.2`), pegarlo en **Code** y pulsar **Deploy**.
+
+> **Por qué `--no-verify-jwt` / Verify JWT = OFF:** el gateway de Supabase no debe interferir con preflights `OPTIONS` ni reemplazar la verificación real; la Edge Function valida explícitamente el `Origin` contra `ARCHIVITO_ALLOWED_ORIGINS` y ejecuta `admin.auth.getUser(token)` + `lock_session(p_actor, p_session)` en PostgreSQL antes de leer/escribir nada.
 
 ---
 
