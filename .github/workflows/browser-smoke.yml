@@ -58,6 +58,7 @@ jobs:
           node --check app/visor-three.js
           node --check app/crypto-v4.js
           node --check app/backup-v4.js
+          node --check app/migration-guide.js
           node --check app/sw-policy.js
           node --check app/sw.js
           node --check app/pwa-register.js

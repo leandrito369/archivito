@@ -31,6 +31,7 @@ jobs:
           npm run test:backup-plan
           npm run test:image-mobile
           npm run test:preservation
+          npm run test:migration-guide
           npm run test:auth
           npm run test:crypto
           npm run test:session-key

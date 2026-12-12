@@ -126,11 +126,12 @@ class PwaOfflineShellTests(unittest.TestCase):
               }
               return { names, urls };
             }""")
-            self.assertIn("archivito-shell-v1", cached_urls["names"])
+            self.assertIn("archivito-shell-v2", cached_urls["names"])
             joined = "\n".join(cached_urls["urls"])
             for forbidden in ("/auth/", "/rest/", "/storage/", "/functions/", "/api/", "code=pkce"):
                 self.assertNotIn(forbidden, joined)
             self.assertTrue(any(u.endswith("/app/index.html") for u in cached_urls["urls"]))
+            self.assertTrue(any(u.endswith("/app/migration-guide.js") for u in cached_urls["urls"]))
 
             # True offline mode: reload /app/index.html without network and save a memory locally.
             ctx.set_offline(True)
