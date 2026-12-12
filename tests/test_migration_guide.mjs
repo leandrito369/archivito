@@ -90,8 +90,13 @@ function createFakeDom(diagText = "3 recuerdo(s) · 5 hoja(s)") {
   return { doc, elements };
 }
 
-test("CLOUD-04: clave localStorage coincide con backup-plan.js y classifyOrigin distingue orígenes", () => {
+test("CLOUD-04: clave localStorage coincide con backup-plan.js, parseRecordCountFromText y classifyOrigin", () => {
   assert.equal(guide.LAST_EXPORT_STORAGE_KEY, backupPlan.LAST_EXPORT_KEY);
+  assert.equal(guide.parseRecordCountFromText("12 recuerdos · 20 hojas"), 12);
+  assert.equal(guide.parseRecordCountFromText("Tenés 3 recuerdo(s)"), 3);
+  assert.equal(guide.parseRecordCountFromText("Cargando…"), 0);
+  assert.equal(guide.parseRecordCountFromText(""), 0);
+  assert.equal(guide.parseRecordCountFromText("sin numero recuerdos"), 0);
   assert.deepEqual(guide.classifyOrigin("http://localhost:8000/app/respaldo-v4.html"), {
     kind: "local",
     origin: "http://localhost:8000",

@@ -193,8 +193,13 @@
   }
 
   function parseRecordCountFromText(text) {
-    const match = /(\d+)\s+recuerdo/i.exec(String(text || ""));
-    return match ? Number.parseInt(match[1], 10) : 0;
+    const tokens = String(text || "").trim().split(/\s+/);
+    for (let i = 0; i < tokens.length - 1; i += 1) {
+      if (/^\d+$/.test(tokens[i]) && tokens[i + 1].toLowerCase().startsWith("recuerdo")) {
+        return Number.parseInt(tokens[i], 10);
+      }
+    }
+    return 0;
   }
 
   function readLastExportIso(storage) {
