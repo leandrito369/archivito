@@ -19,7 +19,7 @@ Dos personas con sus propias cuentas Google pueden entrar por una **misma URL HT
 | Membresía privada | PostgreSQL + RLS | Autorizar sólo 2 UIDs; un tercero es rechazado | SQL ACL gestionado `E.5.6` + señal opaca Realtime RLS certificados en stack local (PR #62, #89); sin aplicar en Hosted |
 | Índice de recuerdos | Supabase Postgres | Cargar únicamente metadatos cifrados, referencias y revisiones | Contratos, `heads` y RPCs `E.5.6` + orquestador UI certificados en CI (PR #62, #88, #91–#92); sin Hosted activo |
 | Fotos y derivados | Supabase Storage | Bucket privado de ciphertext; rutas de assets opacas | Policies y pruebas negativas certificadas en local; sin bucket Hosted activo |
-| Avisos de cambios | Supabase Realtime | Notificar cambios opacos sujetos a autorización | Canal opaco RLS (`cloud_03_5c3b3d4_realtime_signal.sql`) + integración en `cloud-entry.js` certificados en CI (PR #89, #91); sin Hosted activo |
+| Avisos de cambios | Supabase Realtime | Notificar cambios opacos sujetos a autorización | Canal opaco RLS (`cloud_03_5c3b4_realtime_signal_candidate.sql`) + integración en `cloud-entry.js` certificados en CI (PR #89, #91); sin Hosted activo |
 | Trabajo offline | IndexedDB + Service Worker PWA | Copias, fotos, cola durable local y shell estático offline | IndexedDB + `local-generation.js` + cola durable en `cloud-entry.js` + PWA/SW shell-only (PR #62, #91, #93) |
 | Confidencialidad | Web Crypto | Cifrar **antes** de subir; clave compartida de 256 bits en RAM | `shared-crypto.mjs`, `session-key.mjs` y panel de desbloqueo/ciclo de vida en UI (PR #89, #90) |
 | Recuperación y migración | Backup cifrado v4 + guía `localhost -> HTTPS` | Exportación/restauración independiente de la nube y recuperación ante pausa de Supabase | **Completado** (PR #18, #63 + `app/migration-guide.js` y [CLOUD_04_MIGRACION_Y_PAUSA_SUPABASE.md](CLOUD_04_MIGRACION_Y_PAUSA_SUPABASE.md)) |
@@ -108,6 +108,7 @@ El objetivo es **USD 0**, no una promesa de disponibilidad o capacidad ilimitada
 
 ## Referencias
 
+- [Fase 4 — Runbook de activación Hosted controlada (Cloudflare Pages + Supabase Free)](CLOUD_04_FASE4_ACTIVACION_HOSTED.md)
 - [Migración localhost -> HTTPS y recuperación tras pausa de Supabase Free](CLOUD_04_MIGRACION_Y_PAUSA_SUPABASE.md)
 - Cloudflare Pages: https://developers.cloudflare.com/pages/get-started/git-integration/
 - Configuración de compilación: https://developers.cloudflare.com/pages/configuration/build-configuration/

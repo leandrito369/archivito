@@ -12,6 +12,8 @@ on:
       - 'tests/sql/test_incremental_cert_acl.py'
       - 'docs/sql/cloud_03_5c3b4_realtime_signal_candidate.sql'
       - 'tests/sql/test_incremental_realtime_signal.py'
+      - 'docs/sql/cloud_04_production_enable_candidate.sql'
+      - 'tests/sql/test_incremental_production_enable.py'
       - '.github/workflows/incremental-cert-sql.yml'
   workflow_dispatch:
 permissions:
@@ -56,3 +58,7 @@ jobs:
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: python3 tests/sql/test_incremental_realtime_signal.py
+      - name: Habilitación productiva controlada (Fase 4A)
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: python3 tests/sql/test_incremental_production_enable.py
