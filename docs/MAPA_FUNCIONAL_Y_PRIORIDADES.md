@@ -1,10 +1,10 @@
 # Archivito — mapa funcional, estado y prioridades
 
-**Corte de análisis:** 12 de diciembre de 2026 (`main` `c7b4aa1` + `CLOUD-04` Fase 3 PR 2)  
-**Ámbito:** biblioteca privada y local de cartas, fotografías, sobres y otros recuerdos, con horizonte de uso compartido privado entre dos personas.  
-**Fuente de estado:** código y PRs de `leandrito369/archivito`, pruebas automatizadas en CI (Node con cobertura LCOV, Playwright Chromium/Firefox, Pages build, SQL/Supabase local `E.3`–`E.5.6`), SonarCloud CI certificado (**`92,1 %` cobertura global**, **`A/A/A`**, **`0` vulns / `0` bugs / `0` hotspots**, `40` smells gobernados con `0` `Pendiente` en [ACTA_CIERRE_QA_01.md](qa/ACTA_CIERRE_QA_01.md)) y validaciones manuales confirmadas por el usuario.
+**Corte de análisis:** 12 de diciembre de 2026 (`main` `a167c6e` + cierre Fase 4)  
+**Ámbito:** biblioteca privada y local de cartas, fotografías, sobres y otros recuerdos, con sincronización privada cifrada entre dos personas sobre HTTPS.  
+**Fuente de estado:** código y PRs de `leandrito369/archivito`, pruebas automatizadas en CI (Node con cobertura LCOV, Playwright Chromium/Firefox, Pages build, PostgreSQL 17 `sql-lab` y SQL/Supabase local `E.3`–`E.5.6`), SonarCloud CI certificado (**`92,1 %` cobertura global**, **`A/A/A`**, **`0` vulns / `0` bugs / `0` hotspots**, `40` smells gobernados con `0` `Pendiente` en [ACTA_CIERRE_QA_01.md](qa/ACTA_CIERRE_QA_01.md)) y validaciones manuales confirmadas por el propietario en producción (12/12/2026).
 
-> **Distinción de estado (12/12/2026):** la rama `main` (`c7b4aa1`) integra las iteraciones **0 (`0.2`)**, **1 (`0.3A`)**, **2 (`0.3B.1` visor Three.js)**, **3 (`0.4A.1`, `0.4A.2` y `0.4B` completo: PR #64 + PR #66)**, el **Plan Rector de saneamiento `QA-01` cerrado al 100 %** (PR #67–#87), la **arquitectura Cloud Fases 1 y 2 integradas en código y UI** (PR #88–#92: CORS exacto, `heads`, papelera cifrada, señal opaca Realtime RLS, sesión Google OAuth + clave de 256 bits en RAM en `app/index.html`, orquestador productivo + badges y diálogo seguro de conflictos) y **Fase 3 (`CLOUD-04`)**: PWA instalable con Service Worker estrictamente de shell público (`RF-30`, PR #93) más la guía explícita de migración `localhost -> HTTPS` y runbook de pausa de Supabase Free ([CLOUD_04_MIGRACION_Y_PAUSA_SUPABASE.md](CLOUD_04_MIGRACION_Y_PAUSA_SUPABASE.md)). Los despliegues automáticos de Cloudflare sobre `main` permanecen desactivados, el gate remoto sigue `hard-closed` y **no hay entorno Hosted activo todavía**. No se considera activa en producción una función sin despliegue Hosted confirmado.
+> **Distinción de estado (12/12/2026):** la rama `main` (`a167c6e`) y el despliegue HTTPS en Cloudflare Workers Static Assets + Supabase Free integran las iteraciones **0 (`0.2`)**, **1 (`0.3A`)**, **2 (`0.3B.1` visor Three.js)**, **3 (`0.4A.1`, `0.4A.2` y `0.4B` completo)**, el **Plan Rector `QA-01` cerrado al 100 %** (PR #67–#87) y **Cloud Fases 1–4 activas en producción** (PR #88–#96): Google OAuth + clave de 256 bits en RAM (`owner`), rechazo de tercera cuenta en incógnito, sincronización real y PWA en Safari iPhone y migración real `localhost → HTTPS` vía respaldo v4 completada exitosamente. Sólo queda pendiente la confirmación manual cruzada con la cuenta 2 (`editor`) y Chrome Android si aplica. No se considera implementada ninguna función sólo planificada (`0.5A`, `0.5B`, OCR).
 
 ## 1. Objetivo y recorrido de usuario
 
@@ -62,9 +62,9 @@
 | **RF-27** | Transcripción manual editable asociada a cada cara; notas sobre la imagen | **Pendiente**; notas generales sí existen | P2 | 0.5B |
 | **RF-28** | OCR manuscrito opcional, con revisión humana, sin subir contenido por defecto | **Pendiente** | P2 | 0.6 |
 | **RF-29** | Detector de duplicados por hash y sugerencias de consolidación | **Main (detección y alertas)** (PR #66: detección de duplicados por SHA-256 al guardar y en el panel de integridad) | P2 | Mantener regresiones |
-| **RF-30** | Aplicación instalable (PWA), caché offline de recursos y pruebas de desconexión | **Main (PR #93)** + guía `localhost -> HTTPS` (`CLOUD-04`): manifest, íconos propios sin CDN, SW shell-only probado offline en Chromium; QA físico móvil pendiente | P1 | Fase 4 (QA móvil) |
-| **RF-31** | Dos usuarios, Google OAuth y permisos privados por archivo (`archive_members` + RLS) | **Parcial (código/UI en Main, sin despliegue Hosted)**: `acceso.html`, panel de sesión en `index.html`, CORS exacto y SQL ACL `E.5.6` certificados en local (PR #62, #88–#90) | P3 | CLOUD-01 (Fase 4 Hosted) |
-| **RF-32** | Sincronización cifrada local-first con resolución de conflictos, revocación y recuperación | **Parcial (motor y UI en Main, sin despliegue Hosted)**: clave 256 bits en RAM, orquestador con badges, señal Realtime RLS, diálogo seguro de conflictos y E2E multi-perfil (PR #62, #88–#92) | P3 | CLOUD-02 / CLOUD-03 (Fase 4 Hosted) |
+| **RF-30** | Aplicación instalable (PWA), caché offline de recursos y pruebas de desconexión | **Producción (PR #93–#94, 12/12/2026)**: manifest, íconos propios sin CDN, SW `archivito-shell-v2`, migración `localhost → HTTPS` validada y PWA probada en Safari iPhone | P1 | Mantener regresiones |
+| **RF-31** | Dos usuarios, Google OAuth y permisos privados por archivo (`archive_members` + RLS) | **Producción (PR #62, #88–#90, #95–#96)**: activo sobre HTTPS + Supabase Free; `owner` y rechazo de 3ª cuenta en incógnito validados en vivo (falta confirmación manual cuenta 2 `editor`) | P3 | Cierre Issue #13 |
+| **RF-32** | Sincronización cifrada local-first con resolución de conflictos, revocación y recuperación | **Producción (PR #62, #88–#92, #95–#96)**: clave 256 bits en RAM, orquestador con badges, Realtime RLS y sincronización real validados desde iPhone (`owner`); falta cruce con cuenta 2 `editor` | P3 | Cierre Issues #14–#15 |
 | **RF-33** | Reconstrucción física de dobleces reales a partir de múltiples vistas | **Investigación futura**, no atribuible a dos fotos planas | P3 | Exploración |
 
 ### Qué NO debemos afirmar
@@ -72,7 +72,7 @@
 - Un papel con textura y curvatura en WebGL **no es fotogrametría ni un escaneo de sus dobleces reales**.
 - IndexedDB no garantiza conservación indefinida; en ventanas privadas los navegadores rechazan la persistencia y una limpieza del navegador puede borrar recuerdos.
 - El respaldo JSON v3 heredado **no está cifrado**; para proteger cartas privadas debe usarse el respaldo cifrado **v4**.
-- Aunque el código de sincronización en UI y la PWA ya están en el repositorio, **el despliegue productivo en Cloudflare Pages / Supabase Hosted, la validación física en móviles y el OCR no están activos en producción**.
+- Las funciones planificadas para `0.5A`/`0.5B` (colecciones, sobres, transcripción por cara, detección automática de bordes) y el OCR **no están implementadas**, y el cierre formal de Issues `#13`–`#16` espera la confirmación manual cruzada desde la cuenta 2 (`editor`).
 
 ## 4. Mapa de requisitos no funcionales
 
@@ -130,22 +130,22 @@ flowchart TD
 | **4** | **0.4B.1 — Imágenes móviles (`RF-19`)** | EXIF `1..8` sin tocar originales, rechazo claro HEIC/HEIF por *magic bytes*, MIME vacío móvil (PR #64) | **Completado en `main`** |
 | **5** | **0.4B.2 — Preservación local (`RF-14`, `RF-24`, `RF-29`)** | SHA-256 persistido en IndexedDB, detector de duplicados por hash y papelera recuperable (PR #66) | **Completado en `main`** (`90ec57b`) |
 | **6** | **QA-01.0..QA-01.6 — Plan Rector de calidad** | SonarCloud CI + `detectBundles=false`, `-4` vulns, `-12` bugs, `0` complejidad, `0` `Pendiente`, **`90,9 %` cobertura global** y `ACTA_CIERRE_QA_01.md` (PR #67–#87) | **Cerrado 100 % en `main`** |
-| **7** | **Cloud Fases 1 y 2 — Contratos, sesión y UI sync** | CORS exacto + `heads`, papelera cifrada + Realtime RLS, sesión Google + clave 256 bits en RAM, orquestador con badges, diálogo de conflictos y E2E multi-perfil (PR #88–#92) | **Completado en código/UI (`main`)** (sin Hosted) |
-| **8** | **Cloud Fase 3 — `CLOUD-04` PWA y migración (`RF-30`)** | Manifest + íconos propios + SW shell-only (PR #93), guía `localhost -> HTTPS` (`app/migration-guide.js`) y runbook de pausa de Supabase Free | **Completado en repositorio** (QA físico móvil pendiente) |
-| **9** | **Cloud Fase 4 — Activación Hosted 1.0 (`CLOUD-01..04`)** | Provisionar/reactivar Cloudflare Pages + Supabase Free Hosted, aplicar SQL `E.5.6`, Google OAuth + 2 UIDs y QA físico iPhone/Android (Issues #13–#16) | **Pendiente de decisión del propietario** |
-| **10** | **0.5A / 0.5B — Organización y lectura avanzada** | Colecciones (`RF-22`), sobre→carta (`RF-21`), procedencia (`RF-23`), transcripción (`RF-27`) y cámara/bordes (`RF-25`/`RF-26`) | **Habilitado (próximo corte local)** |
+| **7** | **Cloud Fases 1 y 2 — Contratos, sesión y UI sync** | CORS exacto + `heads`, papelera cifrada + Realtime RLS, sesión Google + clave 256 bits en RAM, orquestador con badges, diálogo de conflictos y E2E multi-perfil (PR #88–#92) | **Completado en `main`** |
+| **8** | **Cloud Fase 3 — `CLOUD-04` PWA y migración (`RF-30`)** | Manifest + íconos propios + SW `archivito-shell-v2` (PR #93), guía `localhost -> HTTPS` (`app/migration-guide.js`) y runbook de pausa de Supabase Free (PR #94) | **Completado y validado en producción** |
+| **9** | **Cloud Fase 4 — Activación Hosted 1.0 (`CLOUD-01..04`)** | Migración aditiva PG17 (PR #95), despliegue HTTPS Cloudflare + Supabase Free, Google OAuth + clave 256 bits (`owner`), rechazo de 3ª cuenta, PWA + sync en iPhone y migración v4 desde `localhost` (12/12/2026) | **Activo en producción** (falta cruce cuenta 2 `editor`) |
+| **10** | **0.5A / 0.5B — Organización y lectura avanzada** | Colecciones (`RF-22`), sobre→carta (`RF-21`), procedencia (`RF-23`), transcripción (`RF-27`) y cámara/bordes (`RF-25`/`RF-26`) | **Habilitado (próximo corte de producto)** |
 
 ## 7. Criterios de salida inmediatos
 
-- **Cierre de Fase 3 (`CLOUD-04` en repositorio):** integrar este PR de guía explícita `localhost -> HTTPS`, runbook de pausa de Supabase Free y sincronización documental con CI verde y SonarCloud `A/A/A`.
-- **Siguiente decisión de producto:** elegir entre abrir **Fase 4 (activación Hosted controlada)** — Cloudflare Pages + Supabase Free + Google OAuth + QA físico móvil (`Issues #13–#16`) — o avanzar en la línea local **`0.5A`** (colecciones temáticas `RF-22`, sobre → carta `RF-21` y procedencia `RF-23`).
+- **Cierre formal de Issues `#13`–`#16`:** confirmar ingreso y sincronización bidireccional desde la **cuenta 2 (`editor`)** con la misma clave compartida *(y Chrome Android si aplica)*.
+- **Siguiente decisión de producto:** abrir **`0.5A`** (colecciones temáticas `RF-22`, relación **sobre → carta → hojas** `RF-21` y metadatos de procedencia `RF-23`) sobre la app ya desplegada en HTTPS y móvil.
 
 ## 8. Referencias de gobierno
 
 - **Issues cerrados por cumplimiento en `main`:** [Issue #2](https://github.com/leandrito369/archivito/issues/2) (`0.3A`, PR #7–#9), [Issue #3](https://github.com/leandrito369/archivito/issues/3) (`0.3B.1`, PR #11), [Issue #4](https://github.com/leandrito369/archivito/issues/4) (`0.4A.1`–`0.4A.2`, PR #18 y #63).
-- **PRs integrados recientes:** PR #64 (`0.4B.1`), PR #66 (`0.4B.2`), PR #67–#87 (Plan Rector `QA-01` completo), PR #88–#92 (Cloud Fases 1 y 2 en código/UI), PR #93 (`CLOUD-04` PWA + SW shell-only en `c7b4aa1`).
-- **Issues abiertos (línea web compartida):** [Issue #13](https://github.com/leandrito369/archivito/issues/13) (`CLOUD-01`), [Issue #14](https://github.com/leandrito369/archivito/issues/14) (`CLOUD-02`), [Issue #15](https://github.com/leandrito369/archivito/issues/15) (`CLOUD-03`), [Issue #16](https://github.com/leandrito369/archivito/issues/16) (`CLOUD-04`).
-- [Migración localhost -> HTTPS y pausa de Supabase](CLOUD_04_MIGRACION_Y_PAUSA_SUPABASE.md) · [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMPARTIDO.md) · [Hoja de ruta](ROADMAP.md).
+- **PRs integrados recientes:** PR #64 (`0.4B.1`), PR #66 (`0.4B.2`), PR #67–#87 (Plan Rector `QA-01` completo), PR #88–#92 (Cloud Fases 1 y 2), PR #93–#94 (Cloud Fase 3 PWA + migración), PR #95–#96 (Cloud Fase 4A SQL + runbook Hosted).
+- **Issues abiertos (pendientes de cierre formal tras cruce cuenta 2):** [Issue #13](https://github.com/leandrito369/archivito/issues/13) (`CLOUD-01`), [Issue #14](https://github.com/leandrito369/archivito/issues/14) (`CLOUD-02`), [Issue #15](https://github.com/leandrito369/archivito/issues/15) (`CLOUD-03`), [Issue #16](https://github.com/leandrito369/archivito/issues/16) (`CLOUD-04`).
+- [Activación Hosted Fase 4](CLOUD_04_FASE4_ACTIVACION_HOSTED.md) · [Migración localhost -> HTTPS y pausa de Supabase](CLOUD_04_MIGRACION_Y_PAUSA_SUPABASE.md) · [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMPARTIDO.md) · [Hoja de ruta](ROADMAP.md).
 - [Acta de cierre QA-01](qa/ACTA_CIERRE_QA_01.md) · [Plan Rector QA-01](qa/PLAN_RECTOR_QA_01.md) · [Línea base de calidad](qa/LINEA_BASE_CALIDAD.md) · [Matriz de deuda técnica](qa/MATRIZ_DEUDA_TECNICA.md).
 - [Privacidad y preservación](PRIVACIDAD_Y_PRESERVACION.md) · [Manifiesto de retiro de laboratorios](MANIFIESTO_RETIRO_LABORATORIOS.md) · [ADR-0001](decisiones/ADR-0001-local-first.md) · [ADR-0003](decisiones/ADR-0003-cloudflare-supabase.md).
 

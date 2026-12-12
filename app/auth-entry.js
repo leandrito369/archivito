@@ -42,7 +42,7 @@ async function keyAction(action){
   }else{
    const code=keyCode.value.trim();keyCode.value="";keyCode.type="password";$("key-show").checked=false;
    await gate.unlock(code);
-   if(e===keyEpoch){keyStatus.textContent="Clave verificada y desbloqueada en memoria. Sincronización remota deshabilitada en esta etapa.";}
+   if(e===keyEpoch){keyStatus.textContent="Clave verificada y desbloqueada en memoria. Abrí la biblioteca compartida para sincronizar.";}
   }
  }catch{if(e===keyEpoch){keyCode.value="";keyStatus.textContent="Operación rechazada. Revisá la clave o volvé a comprobar el acceso.";}}
  finally{if(e===keyEpoch){$("key-generate").disabled=false;$("key-unlock").disabled=false;}}
@@ -72,7 +72,7 @@ async function refresh(){
     render(result.state);
     if(result.state==="signed-out")show("Iniciá sesión para solicitar acceso.");
     if(result.state==="denied")show("Cuenta autenticada, sin autorización para el archivo. El administrador debe habilitarla.");
-    if(result.state==="authorized"){show("Acceso autorizado ("+(result.role==="owner"?"propietario":"editor")+"). Sincronización real deshabilitada.");showKeyPanel(result);}
+    if(result.state==="authorized"){show("Acceso autorizado ("+(result.role==="owner"?"propietario":"editor")+"). Abrí la biblioteca compartida para operar con la nube.");showKeyPanel(result);}
   }catch{
     if(token!==seq)return;
     render("error");show("No se pudo verificar el acceso. Reintentá con conexión a Internet.");
