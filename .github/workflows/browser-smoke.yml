@@ -58,6 +58,9 @@ jobs:
           node --check app/visor-three.js
           node --check app/crypto-v4.js
           node --check app/backup-v4.js
+          node --check app/sw-policy.js
+          node --check app/sw.js
+          node --check app/pwa-register.js
           python - <<'PY'
           from pathlib import Path
           source = Path("app/digitalizar.html").read_text(encoding="utf-8")

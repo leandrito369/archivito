@@ -34,17 +34,23 @@ test("Three.js queda integrado sin importmap ni acceso a node_modules",async()=>
 test("no incluye laboratorios, dependencias completas, datos privados ni respaldos",async()=>{
   const output=await readdir(dist,{withFileTypes:true});
   assert.deepEqual(output.map(x=>x.name).toSorted(byName),["_headers","app","index.html"].toSorted(byName));
+  const allowedPngIcons=new Set(["icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png"]);
   const expected=[
     "index.html","digitalizar.html","visor-3d.html","archive-v3.js","local-generation.js",
     "backup-plan.js","image-mobile.js","preservation.js","capture-existing.js","paper-math.js","perspective.js",
     "visor-3d-data.js","visor-three.js","respaldo-v4.html",
-    "crypto-v4.js","backup-v4.js","acceso.html","auth-return.js","auth-entry.js","cloud-entry.js"
+    "crypto-v4.js","backup-v4.js","acceso.html","auth-return.js","auth-entry.js","cloud-entry.js",
+    "manifest.webmanifest","sw-policy.js","sw.js","pwa-register.js","icon.svg",
+    ...allowedPngIcons
   ];
   const files=await readdir(app);
   assert.deepEqual(files.toSorted(byName),expected.toSorted(byName));
   for(const name of files){
     assert.ok((await stat(join(app,name))).isFile());
-    assert.doesNotMatch(name,/\.(json|png|jpe?g|webp|gif|archivito|env)$/i);
+    assert.doesNotMatch(name,/\.(json|jpe?g|webp|gif|archivito|env)$/i);
+    if(name.endsWith(".png")){
+      assert.ok(allowedPngIcons.has(name),`PNG no autorizado en dist/app: ${name}`);
+    }
     assert.doesNotMatch(name,/(crypto-lab|sync-fixture|sync-v3|sync-incremental)/i);
   }
   // Confirm every local HTML/JS asset referenced by <script src="./..."> exists in dist/app.
@@ -81,4 +87,27 @@ test("acceso de Google libre de paneles de laboratorio y retorno OAuth PKCE oper
   assert.equal(resolveAuthReturn("?code=pkce-demo"),"./acceso.html?code=pkce-demo");
   assert.equal(resolveAuthReturn("?error=access_denied&ignored=1"),"./acceso.html?error=access_denied");
   assert.equal(resolveAuthReturn(""),null);
+});
+
+test("PWA (Fase 3 · PR 1): manifest.webmanifest, íconos, meta tags iOS, sw.js y cabeceras no-cache",async()=>{
+  const manifestRaw=await readFile(join(app,"manifest.webmanifest"),"utf8");
+  const manifest=JSON.parse(manifestRaw);
+  assert.equal(manifest.start_url,"./index.html");
+  assert.equal(manifest.display,"standalone");
+  assert.equal(manifest.lang,"es");
+  assert.ok(Array.isArray(manifest.icons)&&manifest.icons.length>=4);
+  const files=new Set(await readdir(app));
+  for(const icon of manifest.icons){
+    assert.match(icon.src,/^\.\//);
+    assert.ok(files.has(icon.src.slice(2)),`Ícono faltante en dist/app: ${icon.src}`);
+  }
+  const index=await readFile(join(app,"index.html"),"utf8");
+  assert.match(index,/<link rel="manifest" href="\.\/manifest\.webmanifest">/);
+  assert.match(index,/<meta name="apple-mobile-web-app-capable" content="yes">/);
+  assert.match(index,/<link rel="apple-touch-icon" href="\.\/apple-touch-icon\.png">/);
+  assert.match(index,/pwa-register\.js/);
+
+  const headers=await readFile(join(dist,"_headers"),"utf8");
+  assert.match(headers,/\/app\/sw\.js[\s\S]*Cache-Control: no-cache/);
+  assert.match(headers,/\/app\/manifest\.webmanifest[\s\S]*application\/manifest\+json/);
 });
