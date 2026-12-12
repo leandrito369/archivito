@@ -179,7 +179,8 @@ def main():
     sig_owner = json.loads(query_as_authenticated(owner, archive))
     sig_editor = json.loads(query_as_authenticated(editor, archive))
     sig_outsider = json.loads(query_as_authenticated(outsider, archive))
-    assert len(sig_owner) == 2 and sig_owner == sig_editor
+    assert len(sig_owner) == 2
+    assert sig_owner == sig_editor
     assert sig_outsider == []
 
     # 6. Revisions > 24 accepted by wire_identity (no 24-revision lab ceiling).
