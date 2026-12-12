@@ -45,13 +45,23 @@
     .status{display:block;margin:16px 0;padding:13px;border:1px solid #5e513e;border-radius:10px;background:#251e19;font-size:13px;color:#d8c2aa;white-space:pre-wrap}
     .status.error{border-color:#bd736e;color:#ffc2bd}
     small{display:block;color:#b7a794;line-height:1.5;margin-top:8px}
+    .migration-badge{display:inline-block;padding:4px 10px;border:1px solid #745b44;border-radius:999px;font-size:12px;color:#eac99a;background:#1b1511}
+    .migration-steps{margin:12px 0;padding-left:20px;color:#d8c2aa;font-size:13px;line-height:1.6}
+    .migration-steps li{margin:6px 0}
+    .migration-steps strong{color:#f4e9d9}
+    .migration-target{margin-top:12px;padding-top:12px;border-top:1px solid #44362a}
+    .migration-target-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+    .migration-target-row input{flex:1 1 260px}
+    .migration-feedback{margin:8px 0 0;font-size:13px;color:#d8c2aa}
+    .migration-feedback.error{color:#ffc2bd}
+    .migration-link{display:inline-block;margin-top:8px;font-weight:600}
     [hidden]{display:none!important}
     @media(max-width:720px){.cards,.btn-row{grid-template-columns:1fr}main{padding-top:22px}}
   </style>
 </head>
 <body>
  <main>
-  <div class="eyebrow">Archivito · Preservación 0.4A.2</div>
+  <div class="eyebrow">Archivito · Preservación 0.4A.2 y migración CLOUD-04</div>
   <h1>Respaldo privado cifrado</h1>
   <p>Protegé una copia completa de tu biblioteca —fotografías originales, reversos, hojas, notas y versiones enderezadas— con una contraseña que sólo vos conocés. Todo se cifra y descifra en tu navegador, sin enviarse a Internet.</p>
   <p><a href="./index.html">← Volver a la biblioteca</a></p>
@@ -107,8 +117,26 @@
     <p id="preview-summary"></p>
     <ul id="preview-conflicts" hidden></ul>
   </section>
+  <section id="migration-guide" class="diag" aria-label="Migración guiada desde localhost a HTTPS">
+    <div class="diag-head">
+      <h3>Migración explícita: localhost → HTTPS</h3>
+      <span id="migration-origin-badge" class="migration-badge">Detectando origen…</span>
+    </div>
+    <p id="migration-summary">IndexedDB está aislado por origen: los recuerdos de http://localhost y de una URL HTTPS no se comparten automáticamente.</p>
+    <ol id="migration-steps" class="migration-steps"></ol>
+    <button type="button" id="migration-primary-action" class="secondary inline">Ir a exportar copia v4</button>
+    <div id="migration-target-wrap" class="migration-target">
+      <label for="migration-target-url">Validar URL HTTPS destino (opcional, no envía datos ni claves)</label>
+      <div class="migration-target-row">
+        <input type="url" id="migration-target-url" placeholder="https://tu-archivito.pages.dev" autocomplete="off">
+        <button type="button" id="migration-target-check" class="secondary inline">Preparar enlace HTTPS</button>
+      </div>
+      <p id="migration-target-feedback" class="migration-feedback" aria-live="polite"></p>
+      <a id="migration-target-link" class="migration-link" target="_blank" rel="noopener noreferrer" hidden>Abrir restaurador HTTPS</a>
+    </div>
+  </section>
   <output id="status" class="status" aria-live="polite">No se realizaron cambios. Usá un perfil de navegador diferente para probar una restauración sin arriesgar tu colección actual.</output>
-  <div class="warning"><strong>Antes de continuar:</strong> el archivo cifrado protege el contenido del respaldo, pero no reemplaza las fotografías físicas ni garantiza permanencia de IndexedDB. No compartas tu contraseña, copias sin cifrar ni cartas privadas por GitHub. Esta herramienta no implementa todavía sincronización ni una clave compartida entre dos personas.</div>
+  <div class="warning"><strong>Antes de continuar:</strong> el archivo cifrado v4 protege el contenido del respaldo de forma independiente a la nube compartida y es el medio seguro para migrar desde <code>localhost</code> a HTTPS o recuperarte tras una pausa del proyecto gratuito de Supabase. No reemplaza las fotografías físicas ni garantiza permanencia de IndexedDB; no compartas tu contraseña, copias sin cifrar ni cartas privadas por GitHub.</div>
  </main>
  <script src="./archive-v3.js"></script>
  <script src="./local-generation.js"></script>
@@ -117,5 +145,6 @@
  <script src="./preservation.js"></script>
  <script src="./crypto-v4.js"></script>
  <script src="./backup-v4.js"></script>
+ <script src="./migration-guide.js"></script>
 </body>
 </html>

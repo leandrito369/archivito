@@ -8,6 +8,7 @@
     "test:backup-plan": "node --test tests/test_backup_plan.mjs",
     "test:image-mobile": "node --test tests/test_image_mobile.mjs",
     "test:preservation": "node --test tests/test_preservation.mjs",
+    "test:migration-guide": "node --test tests/test_migration_guide.mjs",
     "build:pages": "node scripts/build-pages.mjs",
     "test:pages": "node --test tests/test_pages_build.mjs",
     "test:auth": "node --test tests/test_auth_access.mjs",

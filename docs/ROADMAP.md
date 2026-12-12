@@ -1,14 +1,16 @@
 # Hoja de ruta y plan de ejecución — Archivito
 
-**Línea base:** 2026-11-22 · **Última actualización de estado:** 2026-12-10 (`main` `c690929`).  
+**Línea base:** 2026-11-22 · **Última actualización de estado:** 2026-12-12 (`main` `c7b4aa1` + `CLOUD-04` Fase 3 PR 2).  
 Los estados expresan sólo avances comprobados en este repositorio, pruebas automatizadas en CI o validaciones manuales explícitamente confirmadas.
 
-> **Actualización de estado (10/12/2026):**
-> - **En `main`:** Iteración 0 (`0.2`, PR #5–#6), Iteración 1 (`0.3A`, PR #7–#9, Issue #2 cerrado), Iteración 2 (`0.3B.1` visor Three.js, PR #11, Issue #3 cerrado), **Iteración 3 — preservación completa**: `0.4A.1` (PR #18), `0.4A.2` (PR #63, Issue #4 cerrado) y **`0.4B` completo** (`RF-19` EXIF móvil + HEIC/HEIF en PR #64; `RF-14` SHA-256 persistido en IndexedDB, `RF-29` detector de duplicados y `RF-24` papelera recuperable en PR #66), la base técnica Cloud (`ADR-0003` PR #17, build Pages `dist/` PR #19 y consolidación `E.5.6` PR #62) y el **saneamiento integral Plan Rector `QA-01` completo al 100 %** (PR #67–#86 + acta de cierre `QA-01.6`).
-> - **Calidad certificada en `main` (`c690929`, análisis SonarCloud `19fe0496`):** **`0` vulnerabilidades (`A`)**, **`0` bugs (`A`)**, **`0` hotspots**, **`40` smells trazados (`0` `Pendiente`, `A`, `sqale_index = 188 min`)**, **cobertura global `90,9 %`** (`94,0 %` líneas / `84,7 %` ramas / `93,9 %` New Code, `31` módulos LCOV al `97,86 %`), Quality Gate **`OK`**, suites funcionales (`121/121` Node + `28/28` Playwright Chromium/Firefox + `4/4` Pages) y Cloud local `E.3`–`E.5.6` aprobadas; despliegues automáticos de Cloudflare desactivados sobre `main` y gate de sincronización remoto `hard-closed` (proyecto Free pausado/`NXDOMAIN`).
-> - **Próximo foco habilitado:** línea local `0.5A` (PWA offline `RF-30`, colecciones `RF-22`, sobre→carta `RF-21`, procedencia `RF-23`) y `0.5B` (transcripción por cara `RF-27`, cámara/lote y detección asistida de bordes `RF-25`/`RF-26`), o bien retomar la línea compartida `1.0` (Issues `#13`–`#16`: UI de sincronización cifrada + despliegue controlado Cloudflare Pages / Supabase Hosted cuando el propietario lo decida).
+> **Actualización de estado (12/12/2026):**
+> - **En `main`:** Iteración 0 (`0.2`, PR #5–#6), Iteración 1 (`0.3A`, PR #7–#9, Issue #2 cerrado), Iteración 2 (`0.3B.1` visor Three.js, PR #11, Issue #3 cerrado), **Iteración 3 — preservación completa**: `0.4A.1` (PR #18), `0.4A.2` (PR #63, Issue #4 cerrado) y **`0.4B` completo** (`RF-19` EXIF móvil + HEIC/HEIF en PR #64; `RF-14` SHA-256 persistido en IndexedDB, `RF-29` detector de duplicados y `RF-24` papelera recuperable en PR #66), **Plan Rector `QA-01` completo al 100 %** (PR #67–#87 + acta de cierre `QA-01.6`), **Cloud Fases 1 y 2 completas en código/UI** (PR #88 CORS exacto + `heads`, PR #89 papelera cifrada + señal opaca Realtime RLS + ciclo de vida de clave, PR #90 sesión Google OAuth + clave 256 bits en RAM en `app/index.html`, PR #91 orquestador productivo + badges de sincronización en `app/index.html`, PR #92 diálogo seguro de conflictos y E2E multi-perfil) y **Cloud Fase 3 (`CLOUD-04`):** PWA instalable con Service Worker estrictamente de shell público (`RF-30`, PR #93) + guía explícita de migración `localhost -> HTTPS` y runbook de pausa de Supabase Free ([CLOUD_04_MIGRACION_Y_PAUSA_SUPABASE.md](CLOUD_04_MIGRACION_Y_PAUSA_SUPABASE.md)).
+> - **Calidad certificada en `main` (`c7b4aa1`, SonarCloud CI):** **`0` vulnerabilidades (`A`)**, **`0` bugs (`A`)**, **`0` hotspots**, **`40` smells gobernados (`0` `Pendiente`, `A`, `sqale_index = 188 min`)**, **cobertura global `92,1 %`** (`94,8 %` líneas / `86,0 %` ramas, `1,3 %` duplicación global), Quality Gate **`OK`**, suites funcionales Node + Playwright Chromium/Firefox + Pages y Cloud local `E.3`–`E.5.6` aprobadas; despliegues automáticos de Cloudflare desactivados sobre `main` y gate de sincronización remoto `hard-closed` (proyecto Free pausado).
+> - **Próximos focos habilitados:**
+>   1. **Fase 4 (activación Hosted controlada, cuando el propietario lo decida):** reactivar/provisionar Cloudflare Pages + Supabase Free Hosted, aplicar SQL `E.5.6`, configurar Google OAuth y 2 UIDs autorizados y ejecutar validación física en iOS/Android (`Issues #13–#16`).
+>   2. **Línea local `0.5A` / `0.5B`:** colecciones temáticas (`RF-22`), relación sobre → carta → hojas (`RF-21`), metadatos de procedencia (`RF-23`), transcripción por cara (`RF-27`), cámara/lote y detección asistida de bordes (`RF-25`/`RF-26`).
 >
-> El detalle completo está en [Mapa funcional y prioridades](MAPA_FUNCIONAL_Y_PRIORIDADES.md), [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMPARTIDO.md), [Plan Rector QA-01](qa/PLAN_RECTOR_QA_01.md) y [Acta de cierre QA-01](qa/ACTA_CIERRE_QA_01.md).
+> El detalle completo está en [Mapa funcional y prioridades](MAPA_FUNCIONAL_Y_PRIORIDADES.md), [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMPARTIDO.md), [Migración HTTPS y pausa de Supabase](CLOUD_04_MIGRACION_Y_PAUSA_SUPABASE.md), [Plan Rector QA-01](qa/PLAN_RECTOR_QA_01.md) y [Acta de cierre QA-01](qa/ACTA_CIERRE_QA_01.md).
 
 ---
 
@@ -67,17 +69,18 @@ Los estados expresan sólo avances comprobados en este repositorio, pruebas auto
 
 ---
 
-## Arquitectura web compartida — Cloudflare Pages + Supabase Free (**Base técnica `E.5.6` en `main` — PR #17, #19, #62; sin despliegue Hosted**)
+## Arquitectura web compartida — Cloudflare Pages + Supabase Free (**Fases 1–3 completas en código/UI — PR #17, #19, #62, #88–#93; sin despliegue Hosted**)
 
 La arquitectura adoptada en [ADR-0003](decisiones/ADR-0003-cloudflare-supabase.md) es **Cloudflare Pages Free (frontend HTTPS) + Supabase Free (Google Auth, PostgreSQL, Storage privado, Realtime)**.
 
-- **Ya certificado en `main`:**
-  - Compilación estática acotada en `dist/` con páginas de producto, bundle `auth-entry.js` y retorno OAuth PKCE (`app/acceso.html`, `app/auth-return.js`), retirando laboratorios obsoletos ([manifiesto de retiro](MANIFIESTO_RETIRO_LABORATORIOS.md)).
-  - Contratos y pruebas automatizadas de cifrado compartido (`shared-crypto.mjs`), clave de sesión, sincronización incremental, retención y puentes SQL ACL gestionados `E.5.6` (`docs/sql/cloud_03_5c3b3d3_http_acl_candidate.sql`) certificados localmente contra PostgreSQL, GoTrue y Supabase Storage.
-- **Pendiente para cerrar Iteración 4 (`1.0`, Issues #13–#16):**
-  - Integrar sesión, clave compartida y sincronización incremental offline/online en la UI principal (`app/index.html`).
-  - Provisionar y desplegar Cloudflare Pages + Supabase Hosted (2 UIDs autorizados, Google OAuth, bucket privado) sólo cuando el propietario decida activarlo.
-  - PWA instalable y migración guiada desde `localhost` a HTTPS (`CLOUD-04`, Issue #16).
+- **Ya certificado en el repositorio:**
+  - **Compilación estática (`dist/`):** páginas de producto, `visor-three.js`, `auth-entry.js`, `cloud-entry.js`, `migration-guide.js`, manifiesto PWA e íconos propios sin CDN ni laboratorios ([manifiesto de retiro](MANIFIESTO_RETIRO_LABORATORIOS.md)).
+  - **Fase 1 — Contratos y seguridad (PR #62, #88, #89):** SQL ACL gestionado `E.5.6` (`docs/sql/cloud_03_5c3b3d3_http_acl_candidate.sql`), allowlist CORS exacta, descubrimiento `heads`, papelera `deletedAt` cifrada, señal opaca Realtime RLS y ciclo de vida de clave.
+  - **Fase 2 — UI productiva de sincronización (PR #90–#92):** sesión Google OAuth (`localStorage`) + clave de 256 bits en RAM en `app/index.html`, orquestador productivo con cola durable, badges (`Sólo local`/`Pendiente`/`Sincronizando`/`Sincronizado`/`Conflicto`), diálogo seguro de resolución de conflictos con copia previa y prueba E2E multi-perfil.
+  - **Fase 3 — `CLOUD-04` PWA y migración (PR #93 + PR 2):** PWA instalable con Service Worker estrictamente de shell público (`RF-30`), guía explícita de migración `localhost -> HTTPS` vía backup v4 (`app/migration-guide.js`) y runbook de pausa de Supabase Free ([CLOUD_04_MIGRACION_Y_PAUSA_SUPABASE.md](CLOUD_04_MIGRACION_Y_PAUSA_SUPABASE.md)).
+- **Pendiente para cerrar Iteración 4 (`1.0`, Fase 4 — Issues #13–#16):**
+  - Provisionar/reactivar Cloudflare Pages + Supabase Free Hosted (2 UIDs autorizados, Google OAuth, bucket privado, aplicar SQL `E.5.6`) sólo cuando el propietario decida activarlo.
+  - Ejecutar la matriz de validación física en Safari iPhone, Chrome Android y escritorio sobre la URL HTTPS publicada.
 
 Ver detalle de criterios en [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMPARTIDO.md).
 
@@ -85,10 +88,10 @@ Ver detalle de criterios en [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMP
 
 ## Próxima secuencia sugerida
 
-1. **Línea de producto local (`0.5A` → `0.5B`):**
-   - **0.5A:** PWA instalable con caché offline real (`RF-30`), colecciones temáticas (`RF-22`), relación sobre → carta → hojas (`RF-21`) y metadatos de procedencia (`RF-23`).
+1. **Fase 4 — Activación Hosted controlada (cuando el propietario lo decida — Issues #13–#16):** reactivar/crear Supabase Free Hosted + Cloudflare Pages, aplicar migraciones `E.5.6`, configurar Google OAuth + 2 UIDs, abrir gate de forma controlada y completar QA físico en iPhone/Android.
+2. **Línea de producto local (`0.5A` → `0.5B`):**
+   - **0.5A:** colecciones temáticas (`RF-22`), relación sobre → carta → hojas (`RF-21`) y metadatos de procedencia (`RF-23`) (`RF-30` PWA ya integrada en `main` con PR #93).
    - **0.5B:** transcripción manual por cara buscable (`RF-27`), captura por cámara/lote (`RF-26`) y detección asistida de bordes corregible (`RF-25`).
-2. **Línea compartida (`CLOUD-02` / `CLOUD-03`, Issues #14 y #15):** conectar el motor incremental certificado `E.5.6` con la UI de la biblioteca, antes de habilitar despliegue Hosted (`CLOUD-01`, Issue #13) y migración/PWA (`CLOUD-04`, Issue #16).
 3. **Disciplina continua post-`QA-01`:** mantener en todo nuevo PR el estándar certificado (`A/A/A`, `0` vulnerabilidades/bugs/hotspots, `>= 80 %` cobertura real en New Code y Overall, `0` `NOSONAR` y sin romper los hashes MD5 `E.5.6`).
 
 ## Regla de avance

@@ -39,7 +39,7 @@ test("no incluye laboratorios, dependencias completas, datos privados ni respald
     "index.html","digitalizar.html","visor-3d.html","archive-v3.js","local-generation.js",
     "backup-plan.js","image-mobile.js","preservation.js","capture-existing.js","paper-math.js","perspective.js",
     "visor-3d-data.js","visor-three.js","respaldo-v4.html",
-    "crypto-v4.js","backup-v4.js","acceso.html","auth-return.js","auth-entry.js","cloud-entry.js",
+    "crypto-v4.js","backup-v4.js","migration-guide.js","acceso.html","auth-return.js","auth-entry.js","cloud-entry.js",
     "manifest.webmanifest","sw-policy.js","sw.js","pwa-register.js","icon.svg",
     ...allowedPngIcons
   ];
@@ -110,4 +110,8 @@ test("PWA (Fase 3 · PR 1): manifest.webmanifest, íconos, meta tags iOS, sw.js 
   const headers=await readFile(join(dist,"_headers"),"utf8");
   assert.match(headers,/\/app\/sw\.js[\s\S]*Cache-Control: no-cache/);
   assert.match(headers,/\/app\/manifest\.webmanifest[\s\S]*application\/manifest\+json/);
+
+  const respaldo=await readFile(join(app,"respaldo-v4.html"),"utf8");
+  assert.match(respaldo,/id="migration-guide"/);
+  assert.match(respaldo,/src="\.\/migration-guide\.js"/);
 });
