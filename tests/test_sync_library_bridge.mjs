@@ -19,6 +19,7 @@ import {
   formatSyncCounts,
   formatQuotaSummary,
   formatHeaderSyncBadge,
+  hasRemoteSignalDelta,
   createCloudSyncRuntime,
 } from "../app/cloud-sync-runtime.mjs";
 
@@ -808,5 +809,186 @@ test("CLOUD-03 / CLOUD-05: cloud-sync-runtime formatea estados, actualiza pill d
   await failingRuntime.dispose();
 
   await runtime.dispose();
+});
+
+test("CLOUD-05: hasRemoteSignalDelta, polling de archive_sync_signals, BroadcastChannel, JWT Realtime y reintento automático de errores", async () => {
+  const m1 = crypto.randomUUID(), m2 = crypto.randomUUID();
+  const op1 = crypto.randomUUID(), op2 = crypto.randomUUID();
+  const snap = {
+    byRecordId: new Map([
+      ["loc-1", { memoryId: m1, revision: 2, operationId: op1 }],
+    ]),
+  };
+  assert.equal(hasRemoteSignalDelta(null, snap), false);
+  assert.equal(hasRemoteSignalDelta([], snap), false);
+  assert.equal(hasRemoteSignalDelta([{ memory_id: m1, operation_id: op1, revision: 2 }], snap), false);
+  assert.equal(hasRemoteSignalDelta([{ memory_id: m1, operation_id: op1, revision: 0 }], snap), false);
+  assert.equal(hasRemoteSignalDelta([{ memory_id: m2, operation_id: op2, revision: 1 }], snap), true);
+  assert.equal(hasRemoteSignalDelta([{ memory_id: m1, operation_id: op1, revision: 3 }], snap), true);
+  assert.equal(hasRemoteSignalDelta([{ memory_id: m1, operation_id: op2, revision: 2 }], snap), true);
+
+  const code = await generateRecoveryCode();
+  const key = await unlockRecoveryCode(code);
+  const scope = { userId: crypto.randomUUID(), archiveId: crypto.randomUUID(), keyId: key.keyId };
+  const libA = makeFakeLibrary([]);
+  const libB = makeFakeLibrary([]);
+  const remoteHub = makeFakeRemoteHub(scope);
+
+  // Cliente B recibe señales livianas de archive_sync_signals y expone auth/realtime.setAuth.
+  const realtimeTokens = [];
+  let signalRows = [];
+  let signalQueryThrows = false;
+  const fakeClient = {
+    auth: { async getSession() { return { data: { session: { access_token: "jwt-abc" } }, error: null }; } },
+    realtime: { async setAuth(t) { realtimeTokens.push(t); } },
+    channel() {
+      const ch = { on() { return ch; }, subscribe(cb) { cb?.("SUBSCRIBED"); return ch; } };
+      return ch;
+    },
+    async removeChannel() {},
+    from(table) {
+      assert.equal(table, "archive_sync_signals");
+      return {
+        select() {
+          return {
+            async eq() {
+              if (signalQueryThrows) {
+                throw new Error("net");
+              }
+              return { data: signalRows, error: null };
+            },
+          };
+        },
+      };
+    },
+  };
+
+  // Fake BroadcastChannel para verificar sincronización entre pestañas.
+  const channels = [];
+  class FakeBroadcastChannel {
+    constructor(name) {
+      this.name = name;
+      this.onmessage = null;
+      this.closed = false;
+      channels.push(this);
+    }
+    postMessage(data) {
+      for (const peer of channels) {
+        if (peer !== this && !peer.closed) {
+          peer.onmessage?.({ data });
+        }
+      }
+    }
+    close() {
+      this.closed = true;
+    }
+  }
+
+  const listeners = new Set();
+  let sessionState = { configured: true, state: "authorized", role: "owner", archiveId: scope.archiveId, unlocked: false };
+  const session = {
+    getState: () => ({ ...sessionState }),
+    getClient: () => fakeClient,
+    subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    async withUnlocked(work) {
+      const guard = () => ({ ...scope, role: "owner", unlocked: true });
+      return work(key, guard(), async () => guard(), guard);
+    },
+    emit(patch) {
+      sessionState = { ...sessionState, ...patch };
+      for (const fn of listeners) fn({ ...sessionState });
+    },
+  };
+
+  const intervals = [];
+  const timeouts = [];
+  const runtimeB = createCloudSyncRuntime({
+    session,
+    getLibrary: () => libB,
+    url: "https://demo.supabase.co",
+    key: "sb_publishable_demo_key_123",
+    openStore: s => openSyncStateStore(s, { idb: makeFakeIdb() }),
+    createRemote: () => remoteHub,
+    BroadcastChannelCtor: FakeBroadcastChannel,
+    doc: { visibilityState: "visible", addEventListener() {}, removeEventListener() {} },
+    navigatorObj: { onLine: true },
+    setIntervalFn: (fn, ms) => {
+      const entry = { fn, ms, cleared: false };
+      intervals.push(entry);
+      return { entry, unref() {} };
+    },
+    clearIntervalFn: t => { if (t?.entry) t.entry.cleared = true; },
+    setTimeoutFn: (fn, ms) => {
+      const entry = { fn, ms, cleared: false };
+      timeouts.push(entry);
+      return { entry, unref() {} };
+    },
+    clearTimeoutFn: t => { if (t?.entry) t.entry.cleared = true; },
+    autoSyncIntervalMs: 30000,
+    signalPollIntervalMs: 4000,
+    errorRetryDelayMs: 5000,
+  });
+
+  // Mutación antes de desbloquear queda registrada (pendingMutation) y se empuja al desbloquear.
+  const recBefore = makeRecord(10);
+  await libB.saveLocalUserEdit(recBefore);
+  session.emit({ unlocked: true });
+  await new Promise(resolve => setTimeout(resolve, 140));
+  assert.ok(realtimeTokens.length >= 1);
+  assert.ok(realtimeTokens.every(t => t === "jwt-abc"));
+  assert.equal(runtimeB.getSnapshot().counts.synced, 1);
+
+  // Sesión A sube un nuevo recuerdo al hub remoto -> aparece fila en archive_sync_signals -> poller 4s de B lo baja solo!
+  const storeA = await openSyncStateStore({ ...scope, userId: crypto.randomUUID() }, { idb: makeFakeIdb() });
+  const orchA = createLibrarySyncOrchestrator({
+    store: storeA,
+    remote: remoteHub,
+    library: libA,
+    session,
+    validateImage: libA.validateImage,
+    makeThumb: libA.makeThumb,
+  });
+  const recFromA = makeRecord(11);
+  await libA.saveLocalUserEdit(recFromA);
+  await orchA.syncNow();
+  const headsAfterA = await remoteHub.heads();
+  signalRows = headsAfterA.heads.map(h => ({
+    memory_id: h.memoryId,
+    operation_id: h.operationId,
+    revision: h.revision,
+  }));
+
+  const signalPoller = intervals.find(i => i.ms === 4000);
+  assert.ok(signalPoller);
+  await signalPoller.fn();
+  await new Promise(resolve => setTimeout(resolve, 140));
+  assert.equal(runtimeB.getSnapshot().counts.synced, 2);
+  assert.equal(libB.rows.size, 2);
+
+  // Error de red en el poller de señales se tolera sin romper el runtime.
+  signalQueryThrows = true;
+  await signalPoller.fn();
+  signalQueryThrows = false;
+
+  // BroadcastChannel desde otra pestaña dispara sincronización.
+  const peer = new FakeBroadcastChannel("archivito-sync-v1");
+  peer.postMessage({ type: "sync", archiveId: scope.archiveId });
+  await new Promise(resolve => setTimeout(resolve, 40));
+  peer.close();
+
+  // Error transitorio en subida programa reintento automático (5s) y se recupera al ejecutarse.
+  remoteHub.failNextPublish("Red caída");
+  await libB.saveLocalUserEdit(makeRecord(12));
+  await new Promise(resolve => setTimeout(resolve, 120));
+  assert.equal(runtimeB.getSnapshot().counts.error, 1);
+  assert.ok(timeouts.length >= 1);
+  timeouts.at(-1).fn();
+  await new Promise(resolve => setTimeout(resolve, 140));
+  assert.equal(runtimeB.getSnapshot().counts.error, 0);
+  assert.equal(runtimeB.getSnapshot().counts.synced, 3);
+
+  storeA.close();
+  await runtimeB.dispose();
+  assert.equal(signalPoller.cleared, true);
 });
 

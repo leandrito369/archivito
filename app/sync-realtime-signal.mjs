@@ -129,6 +129,23 @@ export function createRealtimeSignalSubscriber({
     enqueueSignal(signal);
   }
 
+  function syncRealtimeAuth() {
+    if (typeof client.auth?.getSession !== "function" || typeof client.realtime?.setAuth !== "function") {
+      return;
+    }
+    void Promise.resolve(client.auth.getSession())
+      .then(res => {
+        const token = res?.data?.session?.access_token;
+        if (typeof token === "string" && token) {
+          return client.realtime.setAuth(token);
+        }
+        return undefined;
+      })
+      .catch(() => {
+        // Realtime reintentará autenticación ante el siguiente evento de sesión.
+      });
+  }
+
   return {
     status: () => state,
     start() {
@@ -136,6 +153,7 @@ export function createRealtimeSignalSubscriber({
         return;
       }
       setState("subscribing");
+      syncRealtimeAuth();
       const name = `archivito-signals:${archiveId}`;
       const nextChannel = client.channel(name);
       nextChannel.on(

@@ -231,6 +231,20 @@ test("CLOUD-04 (Fase 3 · PR 1): sw.js pre-cachea shell, purga versiones previas
   });
   assert.equal((await assetPromise).body, `body:${origin}/app/icon.svg`);
   assert.ok(shellCache.has(`${origin}/app/icon.svg`));
+
+  // 6) scripts .js usan network-first online y fallback de caché offline.
+  let jsPromise = null;
+  listeners.get("fetch")({
+    request: { method: "GET", url: `${origin}/app/archive-v3.js` },
+    respondWith: p => { jsPromise = p; },
+  });
+  assert.equal((await jsPromise).body, `body:${origin}/app/archive-v3.js`);
+  offline = true;
+  listeners.get("fetch")({
+    request: { method: "GET", url: `${origin}/app/archive-v3.js` },
+    respondWith: p => { jsPromise = p; },
+  });
+  assert.equal((await jsPromise).body, `body:${origin}/app/archive-v3.js`);
 });
 
 test("CLOUD-04 (Fase 3 · PR 1): pwa-register valida orígenes seguros y registra ./sw.js sin romper modo local", async () => {

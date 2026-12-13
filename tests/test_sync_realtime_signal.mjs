@@ -160,3 +160,28 @@ test("CLOUD-03 (Fase 1 · PR 2): modo inmediato coalesceMs=0, errores tolerados 
  await sub.stop();
  assert.equal(client.removed.length,1);
 });
+
+test("CLOUD-05: createRealtimeSignalSubscriber sincroniza JWT activo en client.realtime.setAuth y tolera errores",async()=>{
+ const archiveId=randomUUID();
+ const setTokens=[];
+ const client={
+  ...makeFakeClient(),
+  auth:{async getSession(){return {data:{session:{access_token:"jwt-live-token"}},error:null};}},
+  realtime:{async setAuth(tok){setTokens.push(tok);}},
+ };
+ const sub=createRealtimeSignalSubscriber({client,archiveId,onSignal:()=>{}});
+ sub.start();
+ await new Promise(r=>setTimeout(r,20));
+ assert.deepEqual(setTokens,["jwt-live-token"]);
+ await sub.stop();
+
+ const failingClient={
+  ...makeFakeClient(),
+  auth:{async getSession(){throw new Error("no session");}},
+  realtime:{async setAuth(){}},
+ };
+ const subErr=createRealtimeSignalSubscriber({client:failingClient,archiveId,onSignal:()=>{}});
+ subErr.start();
+ await new Promise(r=>setTimeout(r,20));
+ await subErr.stop();
+});

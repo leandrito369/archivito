@@ -226,6 +226,7 @@ async function applyAuthorizedState(ctx, token, result) {
     }
     ctx.emitState({
       state: "authorized",
+      userId: result.userId ?? null,
       role: result.role,
       archiveId: result.archiveId,
       fingerprint: result.fingerprint,
@@ -237,6 +238,7 @@ async function applyAuthorizedState(ctx, token, result) {
   renderKeyPanel(ctx.elements, result);
   ctx.emitState({
     state: "authorized",
+    userId: result.userId ?? null,
     role: result.role,
     archiveId: result.archiveId,
     fingerprint: result.fingerprint,
@@ -265,6 +267,7 @@ async function refreshSession(ctx) {
       setText(ctx.elements.status, statusCopy(result, false));
       ctx.emitState({
         state: result.state,
+        userId: null,
         role: null,
         archiveId: null,
         fingerprint: null,
@@ -276,7 +279,7 @@ async function refreshSession(ctx) {
     if (token === ctx.seq) {
       renderAuthControls(ctx.elements, "error");
       setText(ctx.elements.status, "Sin conexión. Tu biblioteca local sigue funcionando normalmente.");
-      ctx.emitState({ state: "error", role: null, archiveId: null, fingerprint: null, unlocked: false, keyMode: null });
+      ctx.emitState({ state: "error", userId: null, role: null, archiveId: null, fingerprint: null, unlocked: false, keyMode: null });
     }
   }
   return ctx.getState();
@@ -424,6 +427,23 @@ async function handleOAuthCallback(ctx) {
   return null;
 }
 
+function shouldKeepActiveSession(snapshot, event, session) {
+  if (event === "INITIAL_SESSION") {
+    return true;
+  }
+  if (snapshot.state !== "authorized" || !snapshot.unlocked) {
+    return false;
+  }
+  if (event === "TOKEN_REFRESHED") {
+    return true;
+  }
+  if (event !== "SIGNED_IN") {
+    return false;
+  }
+  const nextUid = session?.user?.id ?? null;
+  return nextUid === null || nextUid === snapshot.userId;
+}
+
 export function createCloudSessionController({
   url = "",
   key = "",
@@ -444,6 +464,7 @@ export function createCloudSessionController({
   let snapshot = {
     configured,
     state: configured ? "signed-out" : "local",
+    userId: null,
     role: null,
     archiveId: null,
     fingerprint: null,
@@ -510,11 +531,8 @@ export function createCloudSessionController({
       wireAuthControls(ctx);
       wireLifecycleRecovery(ctx, addEventListener, doc);
       const callbackOutcome = await handleOAuthCallback(ctx);
-      ctx.client.auth.onAuthStateChange(event => {
-        if (event === "INITIAL_SESSION") {
-          return;
-        }
-        if (event === "TOKEN_REFRESHED" && snapshot.state === "authorized" && snapshot.unlocked) {
+      ctx.client.auth.onAuthStateChange((event, session) => {
+        if (shouldKeepActiveSession(snapshot, event, session)) {
           return;
         }
         ctx.seq += 1;
@@ -529,7 +547,7 @@ export function createCloudSessionController({
     } catch {
       renderAuthControls(elements, "error");
       setText(elements.status, "No se pudo iniciar la cuenta compartida. Tu biblioteca local sigue operativa.");
-      ctx.emitState({ state: "error", role: null, archiveId: null, fingerprint: null, unlocked: false, keyMode: null });
+      ctx.emitState({ state: "error", userId: null, role: null, archiveId: null, fingerprint: null, unlocked: false, keyMode: null });
       return ctx.getState();
     }
   }

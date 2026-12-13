@@ -121,6 +121,9 @@ async function main() {
     "/app/sw.js",
     "  Cache-Control: no-cache",
     "",
+    "/app/sw-policy.js",
+    "  Cache-Control: no-cache",
+    "",
     "/app/manifest.webmanifest",
     "  Cache-Control: no-cache",
     "  Content-Type: application/manifest+json; charset=utf-8"

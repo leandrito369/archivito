@@ -141,6 +141,7 @@ function buildSnapshotCounts(entries) {
       state,
       label: SYNC_STATUS_LABELS[state],
       memoryId: entry.memoryId,
+      operationId: entry.headWire?.header?.operationId ?? null,
       revision: entry.headWire?.header?.revision ?? 0,
       conflict: entry.conflict ?? null,
       lastError: entry.lastError ?? null,
