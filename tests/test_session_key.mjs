@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
 if(!globalThis.crypto?.subtle)Object.defineProperty(globalThis,"crypto",{value:webcrypto,configurable:true});
-import {createSessionKeyGate,inspectKeyAccess} from "../app/session-key.mjs";
+import {createSessionKeyGate,inspectKeyAccess,fetchManagedKey} from "../app/session-key.mjs";
 import {generateRecoveryCode,unlockRecoveryCode} from "../app/shared-crypto.mjs";
 const base={state:"authorized",userId:"u",role:"owner",archiveId:"a",fingerprint:null};
 test("sólo propietario con archivo no configurado genera candidato",async()=>{
@@ -64,4 +64,21 @@ test("QA-01.5A: inspectKeyAccess valida huella y rechaza error de tabla archives
  await assert.rejects(inspectKeyAccess(makeClient({data:null,error:new Error("db")})),/configuración de clave/);
  const signedOut=await inspectKeyAccess({auth:{getSession:async()=>({data:{session:null},error:null})}});
  assert.equal(signedOut.state,"signed-out");
+});
+test("CLOUD-05: fetchManagedKey devuelve código válido de 63 caracteres o null seguro ante errores",async()=>{
+ const code=await generateRecoveryCode();
+ assert.equal(code.length,63);
+ assert.equal(await fetchManagedKey(null,"a-1"),null);
+ assert.equal(await fetchManagedKey({}, "a-1"),null);
+ assert.equal(await fetchManagedKey({rpc:async()=>({data:code,error:null})},""),null);
+ let calledWith=null;
+ const ok=await fetchManagedKey({
+  rpc:async(name,params)=>{calledWith={name,params};return {data:code,error:null};},
+ },"a-1");
+ assert.equal(ok,code);
+ assert.deepEqual(calledWith,{name:"archivito_fetch_managed_key",params:{p_archive:"a-1"}});
+ assert.equal(await fetchManagedKey({rpc:async()=>({data:null,error:null})},"a-1"),null);
+ assert.equal(await fetchManagedKey({rpc:async()=>({data:"short",error:null})},"a-1"),null);
+ assert.equal(await fetchManagedKey({rpc:async()=>({data:code,error:new Error("rpc fail")})},"a-1"),null);
+ assert.equal(await fetchManagedKey({rpc:async()=>{throw new Error("network");}},"a-1"),null);
 });

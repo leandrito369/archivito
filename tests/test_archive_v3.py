@@ -99,6 +99,7 @@ class ArchiveV3Tests(unittest.TestCase):
         expect(self.page.locator("#view-source")).to_have_text("Ver digitalización")
 
         self.page.locator("#viewer-close").click()
+        self.page.locator("#tools-drawer > summary").click()
         with self.page.expect_download() as download:
             self.page.locator("#backup-export").click()
         backup=Path(download.value.path()).read_bytes()

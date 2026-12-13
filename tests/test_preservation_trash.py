@@ -98,8 +98,9 @@ class PreservationAndTrashTests(unittest.TestCase):
             self.assertEqual(saved["frontSha256"], sha_a)
             self.assertEqual(saved["backSha256"], sha_b)
 
-            # Visor muestra huella SHA-256 persistida de la página.
+            # Visor muestra huella SHA-256 persistida dentro del desplegable técnico.
             page.locator(SEL_TILES).click()
+            page.locator("#viewer-tech > summary").click()
             expect(page.locator("#viewer-hash")).to_contain_text(sha_a[:8])
             expect(page.locator("#viewer-hash")).to_contain_text(sha_b[:8])
             page.locator("#viewer-close").click()
@@ -116,7 +117,8 @@ class PreservationAndTrashTests(unittest.TestCase):
             expect(page.locator(SEL_COUNT)).to_have_text("2")
             expect(page.locator(SEL_DUP_BADGE)).to_have_text("1")
 
-            # 3. Panel de Integridad: verificación SHA-256 física y consolidación de duplicado moviendo a papelera.
+            # 3. Panel de Integridad (desde el cajón de herramientas): verificación SHA-256 física.
+            page.locator("#tools-drawer > summary").click()
             page.locator('[data-view="integrity"]').click()
             expect(page.locator("#int-dups")).to_have_text("1")
             expect(page.locator("#duplicates-list .dup-card")).to_have_count(1)

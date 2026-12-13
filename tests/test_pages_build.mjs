@@ -81,6 +81,7 @@ test("acceso de Google libre de paneles de laboratorio y retorno OAuth PKCE oper
   assert.ok(cloudBundle.length>10000);
   assert.match(index,/auth-return\.js/);
   assert.match(index,/cloud-entry\.js/);
+  assert.doesNotMatch(index,/Acceso compartido \(Google\)/);
 
   // Verificar retorno OAuth PKCE en /app/?code=... -> ./acceso.html?code=...
   const {resolveAuthReturn}=require(join(app,"auth-return.js"));

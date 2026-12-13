@@ -153,6 +153,7 @@ class BrowserIntegrationTests(unittest.TestCase):
 
     def test_exportacion_importacion_v3_con_bytes_identicos(self):
         hashes = self.create_two_page_letter()
+        self.page.locator("#tools-drawer > summary").click()
         with self.page.expect_download() as download_info:
             self.page.locator("#backup-export").click()
         backup = Path(download_info.value.path()).read_bytes()

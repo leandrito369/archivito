@@ -31,6 +31,8 @@ const syncRuntime = createCloudSyncRuntime({
   url: __ARCHIVITO_SUPABASE_URL__,
   key: __ARCHIVITO_SUPABASE_PUBLISHABLE_KEY__,
   elements: {
+    triggerLabel: byId("cloud-trigger-label"),
+    dot: byId("cloud-dot"),
     panel: byId("cloud-sync-panel"),
     status: byId("cloud-sync-status"),
     quota: byId("cloud-quota-summary"),

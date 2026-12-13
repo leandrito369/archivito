@@ -72,10 +72,21 @@ function makeFakeSupabase(state) {
         state.session = null;
         return { error: null };
       },
+      async exchangeCodeForSession(code) {
+        state.exchangedCodes = state.exchangedCodes || [];
+        state.exchangedCodes.push(code);
+        return { error: state.exchangeErr ? new Error("exchange fail") : null };
+      },
       onAuthStateChange(fn) {
         authListener = fn;
         return { data: { subscription: { unsubscribe() {} } } };
       },
+    },
+    async rpc(name) {
+      if (name === "archivito_fetch_managed_key") {
+        return { data: state.managedKey ?? null, error: state.managedErr ? new Error("rpc fail") : null };
+      }
+      return { data: null, error: null };
     },
     from(table) {
       return {
@@ -106,7 +117,7 @@ function makeFakeSupabase(state) {
       return client;
     },
     getLastOptions: () => lastOptions,
-    triggerAuthChange: () => authListener?.(),
+    triggerAuthChange: event => authListener?.(event),
   };
 }
 
@@ -125,12 +136,12 @@ test("CLOUD-02 (Fase 2 · PR 1): resolveAuthStorage prefiere localStorage con fa
   }), undefined);
   assert.equal(resolveAuthStorage({}), undefined);
 
-  assert.equal(cloudBadgeText({ configured: false }), "Sólo en este dispositivo");
-  assert.equal(cloudBadgeText({ configured: true, state: "signed-out" }), "Sin sesión");
-  assert.equal(cloudBadgeText({ configured: true, state: "denied" }), "Acceso denegado");
+  assert.equal(cloudBadgeText({ configured: false }), "Solo local");
+  assert.equal(cloudBadgeText({ configured: true, state: "signed-out" }), "Entrar con Google");
+  assert.equal(cloudBadgeText({ configured: true, state: "denied" }), "Sin acceso");
   assert.equal(cloudBadgeText({ configured: true, state: "error" }), "Sin conexión");
-  assert.equal(cloudBadgeText({ configured: true, state: "authorized", unlocked: false }), "Conectado · Clave bloqueada");
-  assert.equal(cloudBadgeText({ configured: true, state: "authorized", unlocked: true }), "Archivo compartido desbloqueado");
+  assert.equal(cloudBadgeText({ configured: true, state: "authorized", unlocked: false }), "Desbloquear");
+  assert.equal(cloudBadgeText({ configured: true, state: "authorized", unlocked: true }), "Sincronizado");
 });
 
 test("CLOUD-02 (Fase 2 · PR 1): modo solo local sin Supabase y errores de construcción/suscriptor", async () => {
@@ -144,7 +155,7 @@ test("CLOUD-02 (Fase 2 · PR 1): modo solo local sin Supabase y errores de const
   assert.equal(state.state, "local");
   assert.equal(elements.login.hidden, true);
   assert.equal(elements.keyPanel.hidden, true);
-  assert.equal(elements.triggerLabel.textContent, "Sólo en este dispositivo");
+  assert.equal(elements.triggerLabel.textContent, "Solo local");
   assert.equal(controller.getClient(), null);
   assert.deepEqual(await controller.refresh(), state);
   await elements.keyUnlock.onclick(); // seguro sin gate
@@ -190,7 +201,7 @@ test("CLOUD-02 (Fase 2 · PR 1): ciclo completo en index.html (localStorage OAut
   assert.equal(initState.unlocked, false);
   assert.equal(supa.getLastOptions().auth.storageKey, AUTH_STORAGE_KEY);
   assert.equal(supa.getLastOptions().auth.storage, fakeLocalStorage);
-  assert.equal(elements.triggerLabel.textContent, "Conectado · Clave bloqueada");
+  assert.equal(elements.triggerLabel.textContent, "Desbloquear");
   assert.equal(elements.dot.classList.classes.has("online"), true);
 
   // Generar código candidato como propietario + mostrar + bloquear.
@@ -207,7 +218,7 @@ test("CLOUD-02 (Fase 2 · PR 1): ciclo completo en index.html (localStorage OAut
   // Editor sin huella registrada.
   state.members = [{ archive_id: state.archive.id, role: "editor" }];
   await controller.refresh();
-  assert.match(elements.status.textContent, /Acceso autorizado \(editor\)/);
+  assert.match(elements.status.textContent, /Conectado con Google \(editor\)/);
   assert.match(elements.keyStatus.textContent, /propietario debe completar/);
 
   // Huella registrada -> desbloquear clave 256 bits en RAM y ejecutar withUnlocked.
@@ -217,7 +228,8 @@ test("CLOUD-02 (Fase 2 · PR 1): ciclo completo en index.html (localStorage OAut
   elements.keyCode.value = realCode;
   await elements.keyUnlock.onclick();
   assert.equal(controller.getState().unlocked, true);
-  assert.equal(elements.triggerLabel.textContent, "Archivo compartido desbloqueado");
+  assert.equal(controller.getState().keyMode, "manual");
+  assert.equal(elements.triggerLabel.textContent, "Sincronizado");
   assert.equal(elements.dot.classList.classes.has("unlocked"), true);
   assert.equal(elements.keyCode.value, "");
   // Garantía crítica: la clave de 256 bits jamás se guarda en localStorage.
@@ -239,7 +251,7 @@ test("CLOUD-02 (Fase 2 · PR 1): ciclo completo en index.html (localStorage OAut
   state.members = [];
   await controller.refresh();
   assert.equal(controller.getState().state, "denied");
-  assert.equal(elements.triggerLabel.textContent, "Acceso denegado");
+  assert.equal(elements.triggerLabel.textContent, "Sin acceso");
 
   state.throwRefresh = true;
   await elements.retry.onclick();
@@ -254,7 +266,7 @@ test("CLOUD-02 (Fase 2 · PR 1): ciclo completo en index.html (localStorage OAut
   state.signOutErr = false;
   await elements.logout.onclick();
   assert.equal(controller.getState().state, "signed-out");
-  assert.equal(elements.triggerLabel.textContent, "Sin sesión");
+  assert.equal(elements.triggerLabel.textContent, "Entrar con Google");
 
   await elements.login.onclick();
   state.oauthErr = true;
@@ -262,7 +274,7 @@ test("CLOUD-02 (Fase 2 · PR 1): ciclo completo en index.html (localStorage OAut
   assert.match(elements.status.textContent, /No se pudo iniciar Google OAuth/);
 
   // onAuthStateChange y pagehide limpian el panel y bloquean la clave.
-  supa.triggerAuthChange();
+  supa.triggerAuthChange("SIGNED_OUT");
   await waitTick();
   pageListeners.get("pagehide")?.();
   assert.equal(elements.keyPanel.hidden, true);
@@ -281,6 +293,108 @@ test("CLOUD-02 (Fase 2 · PR 1): ciclo completo en index.html (localStorage OAut
   });
   const errState = await broken.init();
   assert.equal(errState.state, "error");
+});
+
+test("CLOUD-05 (ADR-0004): desbloqueo automático solo Google, conservación ante TOKEN_REFRESHED, recuperación tras pagehide y callback PKCE", async () => {
+  const realCode = await generateRecoveryCode();
+  const realKey = await unlockRecoveryCode(realCode);
+  const wrongCode = await generateRecoveryCode();
+  const state = {
+    session: { userId: "11111111-1111-4111-8111-111111111111" },
+    members: [{ archive_id: "22222222-2222-4222-8222-222222222222", role: "owner" }],
+    archive: { id: "22222222-2222-4222-8222-222222222222", fingerprint: realKey.keyId },
+    managedKey: realCode,
+  };
+  const supa = makeFakeSupabase(state);
+  const elements = makeElements();
+  const pageListeners = new Map();
+  const docListeners = new Map();
+  let visibilityState = "visible";
+  const fakeDoc = {
+    get visibilityState() { return visibilityState; },
+    addEventListener: (ev, fn) => docListeners.set(ev, fn),
+  };
+  let replacedPath = null;
+  const controller = createCloudSessionController({
+    url: "https://demo.supabase.co",
+    key: "sb_publishable_demo_key_123",
+    createClient: supa.createClient,
+    elements,
+    location: { href: "https://archivito.pages.dev/app/?code=pkce-123", pathname: "/app/", search: "?code=pkce-123" },
+    history: { replaceState: (_s, _t, next) => { replacedPath = next; } },
+    addEventListener: (ev, fn) => pageListeners.set(ev, fn),
+    doc: fakeDoc,
+  });
+
+  const s0 = await controller.init();
+  assert.deepEqual(state.exchangedCodes, ["pkce-123"]);
+  assert.equal(replacedPath, "/app/");
+  assert.equal(s0.state, "authorized");
+  assert.equal(s0.unlocked, true);
+  assert.equal(s0.keyMode, "managed");
+  assert.equal(elements.keyPanel.hidden, true);
+  assert.equal(elements.triggerLabel.textContent, "Sincronizado");
+  assert.match(elements.status.textContent, /sincronización automática está activa/);
+
+  // INITIAL_SESSION y TOKEN_REFRESHED mientras está desbloqueado NO bloquean RAM.
+  supa.triggerAuthChange("INITIAL_SESSION");
+  supa.triggerAuthChange("TOKEN_REFRESHED");
+  await waitTick();
+  assert.equal(controller.getState().unlocked, true);
+
+  // pagehide limpia RAM -> pageshow y visibilitychange recuperan silenciosamente.
+  pageListeners.get("pagehide")?.();
+  assert.equal(controller.getState().unlocked, false);
+  pageListeners.get("pageshow")?.();
+  await waitTick();
+  assert.equal(controller.getState().unlocked, true);
+
+  pageListeners.get("pagehide")?.();
+  assert.equal(controller.getState().unlocked, false);
+  visibilityState = "hidden";
+  docListeners.get("visibilitychange")?.();
+  await waitTick();
+  assert.equal(controller.getState().unlocked, false);
+  visibilityState = "visible";
+  docListeners.get("visibilitychange")?.();
+  await waitTick();
+  assert.equal(controller.getState().unlocked, true);
+
+  // Si la clave custodiada falla la verificación de huella, degrada al panel manual.
+  state.managedKey = wrongCode;
+  const fallback = await controller.refresh();
+  assert.equal(fallback.unlocked, false);
+  assert.equal(fallback.keyMode, "manual");
+  assert.equal(elements.keyPanel.hidden, false);
+
+  // Error de intercambio PKCE y parámetro ?error= dejan estado signed-out limpio.
+  state.exchangeErr = true;
+  const errSupa = makeFakeSupabase(state);
+  const errEl = makeElements();
+  const errCtrl = createCloudSessionController({
+    url: "https://demo.supabase.co",
+    key: "sb_publishable_demo_key_123",
+    createClient: errSupa.createClient,
+    elements: errEl,
+    location: { href: "https://archivito.pages.dev/app/?code=bad", pathname: "/app/", search: "?code=bad" },
+    history: { replaceState() {} },
+  });
+  const sErr = await errCtrl.init();
+  assert.equal(sErr.state, "signed-out");
+  assert.match(errEl.status.textContent, /No se pudo completar Google OAuth/);
+
+  const cancelEl = makeElements();
+  const cancelCtrl = createCloudSessionController({
+    url: "https://demo.supabase.co",
+    key: "sb_publishable_demo_key_123",
+    createClient: makeFakeSupabase(state).createClient,
+    elements: cancelEl,
+    location: { href: "https://archivito.pages.dev/app/?error=access_denied", pathname: "/app/", search: "?error=access_denied" },
+    history: { replaceState() {} },
+  });
+  const sCancel = await cancelCtrl.init();
+  assert.equal(sCancel.state, "signed-out");
+  assert.match(cancelEl.status.textContent, /Google no completó el inicio de sesión/);
 });
 
 test("CLOUD-02 (Fase 2 · PR 1): cloud-entry.js expone window.ArchivitoCloudSession y window.ArchivitoSyncUi en modo local limpio", async () => {
@@ -329,7 +443,7 @@ test("CLOUD-02 (Fase 2 · PR 1): cloud-entry.js expone window.ArchivitoCloudSess
     assert.equal(Object.isFrozen(globalThis.ArchivitoSyncUi), true);
     assert.equal(globalThis.ArchivitoSyncUi.badgeFor("demo"), null);
     assert.equal(globalThis.ArchivitoSyncUi.getSnapshot(), null);
-    assert.equal(map.get("cloud-trigger-label").textContent, "Sólo en este dispositivo");
+    assert.equal(map.get("cloud-trigger-label").textContent, "Solo local");
     assert.equal(map.get("cloud-sync-panel").hidden, true);
   } finally {
     hook.deregister();

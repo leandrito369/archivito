@@ -8,6 +8,16 @@ export async function inspectKeyAccess(client){
  if(error||!data||data.id!==access.archiveId||!(data.key_fingerprint===null||HEX.test(data.key_fingerprint)))throw new Error("No se pudo verificar la configuración de clave.");
  return {...access,fingerprint:data.key_fingerprint};
 }
+export async function fetchManagedKey(client,archiveId){
+ if(!client||typeof client.rpc!=="function"||!archiveId){return null;}
+ try{
+  const {data,error}=await client.rpc("archivito_fetch_managed_key",{p_archive:archiveId});
+  if(error||typeof data!=="string"||data.length!==63){return null;}
+  return data;
+ }catch{
+  return null;
+ }
+}
 function same(a,b){
  return a?.state==="authorized"&&b?.state==="authorized"&&a.userId===b.userId&&a.archiveId===b.archiveId&&a.role===b.role&&a.fingerprint===b.fingerprint;
 }

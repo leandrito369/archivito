@@ -1,10 +1,13 @@
-// CLOUD-03 / Fase 2 · PR 2: runtime del orquestador de sincronización cifrada para app/index.html.
-// Conecta ArchivitoCloudSession + ArchivitoLocalLibrary + almacén durable + transporte fenced + Realtime.
+// CLOUD-03 / CLOUD-05: runtime de sincronización automática para app/index.html.
+// Sincroniza al abrir, al guardar/editar, al volver a la pestaña/PWA, al reconectar, por Realtime y respaldo periódico.
 import { openSyncStateStore, formatSyncBytes } from "./sync-state-store.mjs";
 import { createIncrementalRemote } from "./sync-incremental-remote.mjs";
 import { createRealtimeSignalSubscriber } from "./sync-realtime-signal.mjs";
 import { createLibrarySyncOrchestrator } from "./sync-library-bridge.mjs";
 import { inspectConflict, resolveConflict } from "./sync-conflict-resolver.mjs";
+
+const DEFAULT_AUTO_SYNC_INTERVAL_MS = 45000;
+const VISIBILITY_THROTTLE_MS = 5000;
 
 function setText(el, text) {
   if (el) {
@@ -14,10 +17,10 @@ function setText(el, text) {
 
 export function formatSyncStatus(snapshot) {
   if (!snapshot) {
-    return "Sincronización en espera.";
+    return "Sincronización automática lista.";
   }
   if (snapshot.running) {
-    return "Sincronizando recuerdos cifrados…";
+    return "Sincronizando…";
   }
   if (snapshot.lastError) {
     return `Atención: ${snapshot.lastError}`;
@@ -26,15 +29,15 @@ export function formatSyncStatus(snapshot) {
     return `${snapshot.counts.conflict} conflicto(s) pendiente(s) de revisión.`;
   }
   if (snapshot.counts?.error > 0) {
-    return `${snapshot.counts.error} recuerdo(s) con error temporal (reintento automático).`;
+    return `${snapshot.counts.error} recuerdo(s) esperando reconexión automática.`;
   }
   if (snapshot.counts?.pending > 0) {
     return `${snapshot.counts.pending} recuerdo(s) pendiente(s) de subir.`;
   }
   if (snapshot.lastSyncAt) {
-    return `Al día · última sincronización: ${snapshot.lastSyncAt.slice(11, 19)} UTC`;
+    return `Al día · última sincronización ${snapshot.lastSyncAt.slice(11, 16)} UTC`;
   }
-  return "Sincronización lista en este dispositivo.";
+  return "Sincronización automática activa.";
 }
 
 export function formatSyncCounts(counts) {
@@ -44,20 +47,50 @@ export function formatSyncCounts(counts) {
 
 export function formatQuotaSummary(quota) {
   if (!quota || quota.level === "unknown" || !quota.limitBytes) {
-    return "Cuota remota: pendiente de consulta";
+    return "Espacio en la nube: consultando…";
   }
   const pct = Math.round(quota.ratio * 100);
-  const base = `Cuota remota: ${formatSyncBytes(quota.usedBytes)} / ${formatSyncBytes(quota.limitBytes)} (${pct} %)`;
+  const base = `Espacio en la nube: ${formatSyncBytes(quota.usedBytes)} / ${formatSyncBytes(quota.limitBytes)} (${pct} %)`;
   if (quota.level === "exceeded") {
     return `${base} · Límite alcanzado`;
   }
   if (quota.level === "critical") {
-    return `${base} · Casi llena`;
+    return `${base} · Casi lleno`;
   }
   if (quota.level === "warning") {
     return `${base} · Revisar espacio`;
   }
   return base;
+}
+
+export function formatHeaderSyncBadge(snapshot) {
+  if (!snapshot) {
+    return { label: "Sincronizado", dotClass: "unlocked" };
+  }
+  if (snapshot.running) {
+    return { label: "Sincronizando…", dotClass: "online" };
+  }
+  if (snapshot.counts?.conflict > 0) {
+    return { label: `Conflicto (${snapshot.counts.conflict})`, dotClass: "conflict" };
+  }
+  if (snapshot.counts?.error > 0 || snapshot.lastError) {
+    return { label: "Reintentando…", dotClass: "online" };
+  }
+  if (snapshot.counts?.pending > 0) {
+    return { label: `Pendiente (${snapshot.counts.pending})`, dotClass: "online" };
+  }
+  return { label: "Sincronizado", dotClass: "unlocked" };
+}
+
+function updateHeaderSyncBadge(elements, snapshot) {
+  if (!elements?.triggerLabel && !elements?.dot) {
+    return;
+  }
+  const badge = formatHeaderSyncBadge(snapshot);
+  setText(elements.triggerLabel, badge.label);
+  elements.dot?.classList?.toggle("unlocked", badge.dotClass === "unlocked");
+  elements.dot?.classList?.toggle("online", badge.dotClass === "online");
+  elements.dot?.classList?.toggle("conflict", badge.dotClass === "conflict");
 }
 
 function renderSyncElements(elements, snapshot) {
@@ -67,6 +100,7 @@ function renderSyncElements(elements, snapshot) {
   setText(elements.status, formatSyncStatus(snapshot));
   setText(elements.quota, formatQuotaSummary(snapshot?.quota));
   setText(elements.counts, formatSyncCounts(snapshot?.counts));
+  updateHeaderSyncBadge(elements, snapshot);
   if (elements.syncNow) {
     elements.syncNow.disabled = Boolean(snapshot?.running);
   }
@@ -122,7 +156,7 @@ async function loadConflictIntoDialog(ctx, requestedLocalId) {
   ctx.state.activeLocalId = targetId;
   toggleDialogVisibility(ctx.dialog.wrap, true);
   setConflictActionButtonsDisabled(ctx.dialog, true);
-  setText(ctx.dialog.status, "Descargando y descifrando revisión remota para comparar…");
+  setText(ctx.dialog.status, "Descargando versión remota para comparar…");
   setText(ctx.dialog.localSummary, "");
   setText(ctx.dialog.remoteSummary, "");
   try {
@@ -231,7 +265,7 @@ async function teardownActive(state, elements, getLibrary) {
     return;
   }
   current.unsubscribeMutation?.();
-  current.removeOnline?.();
+  current.cleanupTriggers?.();
   try {
     await current.orchestrator.stop();
   } catch {
@@ -245,6 +279,60 @@ async function teardownActive(state, elements, getLibrary) {
   getLibrary?.()?.rerender?.();
 }
 
+function bindPeriodicSync(ctx, triggerSync) {
+  if (!(ctx.autoSyncIntervalMs > 0 && typeof ctx.setIntervalFn === "function")) {
+    return null;
+  }
+  const timer = ctx.setIntervalFn(() => {
+    if (ctx.doc?.visibilityState === "hidden" || ctx.navigator?.onLine === false) {
+      return;
+    }
+    triggerSync();
+  }, ctx.autoSyncIntervalMs);
+  timer?.unref?.();
+  return () => ctx.clearIntervalFn?.(timer);
+}
+
+function bindAutoSyncListeners(ctx, triggerSync) {
+  const cleanups = [];
+  let lastResumeSyncAt = 0;
+  const triggerOnResume = () => {
+    const nowMs = ctx.now();
+    if (nowMs - lastResumeSyncAt < VISIBILITY_THROTTLE_MS) {
+      return;
+    }
+    lastResumeSyncAt = nowMs;
+    triggerSync({ forceRetry: true });
+  };
+  const onOnline = () => triggerSync({ forceRetry: true });
+  if (typeof ctx.addEventListener === "function") {
+    ctx.addEventListener("online", onOnline);
+    ctx.addEventListener("pageshow", triggerOnResume);
+    cleanups.push(() => {
+      ctx.removeEventListener?.("online", onOnline);
+      ctx.removeEventListener?.("pageshow", triggerOnResume);
+    });
+  }
+  if (typeof ctx.doc?.addEventListener === "function") {
+    const onVisibility = () => {
+      if (ctx.doc.visibilityState === "visible") {
+        triggerOnResume();
+      }
+    };
+    ctx.doc.addEventListener("visibilitychange", onVisibility);
+    cleanups.push(() => ctx.doc.removeEventListener?.("visibilitychange", onVisibility));
+  }
+  const stopPeriodic = bindPeriodicSync(ctx, triggerSync);
+  if (stopPeriodic) {
+    cleanups.push(stopPeriodic);
+  }
+  return () => {
+    for (const fn of cleanups) {
+      fn();
+    }
+  };
+}
+
 function bindSyncTriggers(ctx, library, runEpoch, getOrchestrator) {
   const triggerSync = (opts = {}) => {
     const orch = getOrchestrator();
@@ -255,14 +343,7 @@ function bindSyncTriggers(ctx, library, runEpoch, getOrchestrator) {
   const unsubscribeMutation = typeof library.onMutation === "function"
     ? library.onMutation(() => triggerSync())
     : null;
-  const onOnline = () => triggerSync({ forceRetry: true });
-  const addListener = ctx.addEventListener;
-  const removeListener = ctx.removeEventListener;
-  let removeOnline = null;
-  if (typeof addListener === "function") {
-    addListener("online", onOnline);
-    removeOnline = () => removeListener?.("online", onOnline);
-  }
+  const cleanupTriggers = bindAutoSyncListeners(ctx, triggerSync);
   if (ctx.elements?.panel) {
     ctx.elements.panel.hidden = false;
   }
@@ -270,7 +351,7 @@ function bindSyncTriggers(ctx, library, runEpoch, getOrchestrator) {
     ctx.elements.syncNow.disabled = false;
     ctx.elements.syncNow.onclick = () => triggerSync({ forceRetry: true });
   }
-  return { triggerSync, unsubscribeMutation, removeOnline };
+  return { triggerSync, unsubscribeMutation, cleanupTriggers };
 }
 
 async function activateForUnlockedSession(ctx, runEpoch) {
@@ -336,7 +417,7 @@ async function activateForUnlockedSession(ctx, runEpoch) {
     library,
     orchestrator,
     unsubscribeMutation: triggers.unsubscribeMutation,
-    removeOnline: triggers.removeOnline,
+    cleanupTriggers: triggers.cleanupTriggers,
   };
   if (ctx.elements?.reviewConflicts) {
     ctx.elements.reviewConflicts.onclick = () => void ctx.state.conflictDialog?.open?.();
@@ -359,6 +440,12 @@ export function createCloudSyncRuntime({
   createOrchestrator = createLibrarySyncOrchestrator,
   addEventListener = globalThis.addEventListener?.bind(globalThis),
   removeEventListener = globalThis.removeEventListener?.bind(globalThis),
+  doc = globalThis.document,
+  navigatorObj = globalThis.navigator,
+  setIntervalFn = globalThis.setInterval?.bind(globalThis),
+  clearIntervalFn = globalThis.clearInterval?.bind(globalThis),
+  autoSyncIntervalMs = DEFAULT_AUTO_SYNC_INTERVAL_MS,
+  now = () => Date.now(),
 } = {}) {
   if (!session || typeof session.subscribe !== "function" || typeof session.getState !== "function") {
     throw new Error("Controlador de sesión requerido para el runtime de sincronización.");
@@ -377,6 +464,12 @@ export function createCloudSyncRuntime({
     createOrchestrator,
     addEventListener,
     removeEventListener,
+    doc,
+    navigator: navigatorObj,
+    setIntervalFn,
+    clearIntervalFn,
+    autoSyncIntervalMs,
+    now,
     state,
   };
 

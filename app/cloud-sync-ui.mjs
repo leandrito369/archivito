@@ -1,6 +1,6 @@
-// CLOUD-02 / Fase 2 · PR 1: controlador puro de sesión Google OAuth y clave 256 bits en memoria
-// para el panel compartido integrado en app/index.html. Sin importaciones de paquetes externos.
-import { inspectKeyAccess, createSessionKeyGate } from "./session-key.mjs";
+// CLOUD-02 / CLOUD-05 (ADR-0004): controlador puro de sesión Google OAuth y desbloqueo automático
+// (custodia opcional vía RPC) con fallback manual para app/index.html.
+import { inspectKeyAccess, fetchManagedKey, createSessionKeyGate } from "./session-key.mjs";
 
 export const AUTH_STORAGE_KEY = "archivito-auth-v1";
 
@@ -24,20 +24,18 @@ export function resolveAuthStorage(root = globalThis) {
 
 export function cloudBadgeText(snapshot) {
   if (!snapshot?.configured) {
-    return "Sólo en este dispositivo";
+    return "Solo local";
   }
   if (snapshot.state === "authorized") {
-    return snapshot.unlocked
-      ? "Archivo compartido desbloqueado"
-      : "Conectado · Clave bloqueada";
+    return snapshot.unlocked ? "Sincronizado" : "Desbloquear";
   }
   if (snapshot.state === "denied") {
-    return "Acceso denegado";
+    return "Sin acceso";
   }
   if (snapshot.state === "error") {
     return "Sin conexión";
   }
-  return "Sin sesión";
+  return "Entrar con Google";
 }
 
 function keyStatusCopy(access) {
@@ -50,15 +48,17 @@ function keyStatusCopy(access) {
   return "Clave sin registrar. El propietario debe completar la configuración inicial.";
 }
 
-function statusCopy(result) {
+function statusCopy(result, autoUnlocked = false) {
   if (result.state === "authorized") {
     const roleLabel = result.role === "owner" ? "propietario" : "editor";
-    return `Acceso autorizado (${roleLabel}). Desbloqueá la clave en memoria para preparar la sincronización cifrada.`;
+    return autoUnlocked
+      ? `Conectado con Google (${roleLabel}). La sincronización automática está activa.`
+      : `Conectado con Google (${roleLabel}). Desbloqueá la clave para activar la sincronización.`;
   }
   if (result.state === "denied") {
-    return "Cuenta autenticada, sin autorización para este archivo. El propietario debe habilitar tu UID.";
+    return "Esta cuenta Google no tiene permiso para este archivo.";
   }
-  return "Iniciá sesión con tu cuenta Google autorizada para comprobar el acceso al archivo compartido.";
+  return "Iniciá sesión con tu cuenta Google autorizada para sincronizar tus recuerdos.";
 }
 
 function setText(el, text) {
@@ -88,8 +88,9 @@ function setKeyButtonsDisabled(elements, disabled) {
 
 function updateCloudBadge(elements, snapshot) {
   setText(elements.triggerLabel, cloudBadgeText(snapshot));
-  elements.dot?.classList?.toggle("unlocked", snapshot.unlocked);
+  elements.dot?.classList?.toggle("unlocked", Boolean(snapshot.unlocked));
   elements.dot?.classList?.toggle("online", snapshot.state === "authorized" && !snapshot.unlocked);
+  elements.dot?.classList?.toggle("conflict", snapshot.state === "denied");
 }
 
 function renderAuthControls(elements, state) {
@@ -137,7 +138,7 @@ function applyUnconfiguredUi(elements, emitState) {
     elements.retry.hidden = true;
   }
   setText(elements.status, "Modo solo local: este entorno no tiene configuración pública de Supabase.");
-  emitState({ state: "local", role: null, archiveId: null, fingerprint: null, unlocked: false });
+  emitState({ state: "local", role: null, archiveId: null, fingerprint: null, unlocked: false, keyMode: null });
 }
 
 async function generateCandidateKey(ctx, epoch) {
@@ -164,9 +165,9 @@ async function unlockPrivateKey(ctx, epoch) {
   }
   setText(
     ctx.elements.keyStatus,
-    "Clave verificada y desbloqueada en memoria RAM (no se persiste en disco).",
+    "Clave verificada y desbloqueada en memoria RAM.",
   );
-  ctx.emitState({ unlocked: true });
+  ctx.emitState({ unlocked: true, keyMode: "manual" });
 }
 
 async function runKeyAction(ctx, action) {
@@ -197,6 +198,53 @@ async function runKeyAction(ctx, action) {
   }
 }
 
+async function tryAutoUnlockManagedKey(ctx, token, result) {
+  if (!result.fingerprint || typeof ctx.fetchManagedKey !== "function") {
+    return false;
+  }
+  const managedCode = await ctx.fetchManagedKey(ctx.client, result.archiveId);
+  if (!managedCode || token !== ctx.seq) {
+    return false;
+  }
+  try {
+    await ctx.gate.unlock(managedCode);
+    return token === ctx.seq;
+  } catch {
+    return false;
+  }
+}
+
+async function applyAuthorizedState(ctx, token, result) {
+  const autoUnlocked = await tryAutoUnlockManagedKey(ctx, token, result);
+  if (token !== ctx.seq) {
+    return;
+  }
+  setText(ctx.elements.status, statusCopy(result, autoUnlocked));
+  if (autoUnlocked) {
+    if (ctx.elements.keyPanel) {
+      ctx.elements.keyPanel.hidden = true;
+    }
+    ctx.emitState({
+      state: "authorized",
+      role: result.role,
+      archiveId: result.archiveId,
+      fingerprint: result.fingerprint,
+      unlocked: true,
+      keyMode: "managed",
+    });
+    return;
+  }
+  renderKeyPanel(ctx.elements, result);
+  ctx.emitState({
+    state: "authorized",
+    role: result.role,
+    archiveId: result.archiveId,
+    fingerprint: result.fingerprint,
+    unlocked: false,
+    keyMode: "manual",
+  });
+}
+
 async function refreshSession(ctx) {
   if (!ctx.gate) {
     return ctx.getState();
@@ -204,37 +252,31 @@ async function refreshSession(ctx) {
   const token = ++ctx.seq;
   ctx.clearKeyPanel();
   setKeyButtonsDisabled(ctx.elements, false);
-  setText(ctx.elements.status, "Verificando sesión y permisos…");
+  setText(ctx.elements.status, "Verificando cuenta Google…");
   try {
     const result = await ctx.gate.refresh();
     if (token !== ctx.seq) {
       return ctx.getState();
     }
     renderAuthControls(ctx.elements, result.state);
-    setText(ctx.elements.status, statusCopy(result));
     if (result.state === "authorized") {
-      renderKeyPanel(ctx.elements, result);
-      ctx.emitState({
-        state: "authorized",
-        role: result.role,
-        archiveId: result.archiveId,
-        fingerprint: result.fingerprint,
-        unlocked: false,
-      });
+      await applyAuthorizedState(ctx, token, result);
     } else {
+      setText(ctx.elements.status, statusCopy(result, false));
       ctx.emitState({
         state: result.state,
         role: null,
         archiveId: null,
         fingerprint: null,
         unlocked: false,
+        keyMode: null,
       });
     }
   } catch {
     if (token === ctx.seq) {
       renderAuthControls(ctx.elements, "error");
-      setText(ctx.elements.status, "No se pudo verificar el acceso. La biblioteca local sigue funcionando sin conexión.");
-      ctx.emitState({ state: "error", role: null, archiveId: null, fingerprint: null, unlocked: false });
+      setText(ctx.elements.status, "Sin conexión. Tu biblioteca local sigue funcionando normalmente.");
+      ctx.emitState({ state: "error", role: null, archiveId: null, fingerprint: null, unlocked: false, keyMode: null });
     }
   }
   return ctx.getState();
@@ -256,7 +298,7 @@ async function startOAuthLogin(ctx) {
     }
   } catch {
     ctx.elements.login.disabled = false;
-    setText(ctx.elements.status, "No se pudo iniciar Google OAuth. Revisá la configuración y tu conexión.");
+    setText(ctx.elements.status, "No se pudo iniciar Google OAuth. Revisá tu conexión.");
   }
 }
 
@@ -276,7 +318,7 @@ async function runLogout(ctx) {
   } catch {
     renderAuthControls(ctx.elements, "error");
     setText(ctx.elements.status, "No se pudo cerrar la sesión. Reintentá.");
-    ctx.emitState({ state: "error", role: null, archiveId: null, fingerprint: null, unlocked: false });
+    ctx.emitState({ state: "error", role: null, archiveId: null, fingerprint: null, unlocked: false, keyMode: null });
   }
 }
 
@@ -313,6 +355,30 @@ function wireAuthControls(ctx) {
   }
 }
 
+function wireLifecycleRecovery(ctx, addEventListener, doc) {
+  const recoverManagedIfNeeded = () => {
+    const current = ctx.getState();
+    if (current.state === "authorized" && !current.unlocked && current.keyMode === "managed") {
+      void refreshSession(ctx);
+    }
+  };
+  if (typeof addEventListener === "function") {
+    addEventListener("pagehide", () => {
+      ctx.seq += 1;
+      ctx.clearKeyPanel();
+      ctx.emitState({ unlocked: false });
+    });
+    addEventListener("pageshow", recoverManagedIfNeeded);
+  }
+  if (typeof doc?.addEventListener === "function") {
+    doc.addEventListener("visibilitychange", () => {
+      if (doc.visibilityState === "visible") {
+        recoverManagedIfNeeded();
+      }
+    });
+  }
+}
+
 function notifyListeners(listeners, state) {
   for (const listener of listeners) {
     try {
@@ -323,14 +389,52 @@ function notifyListeners(listeners, state) {
   }
 }
 
+async function exchangeOAuthCode(ctx, code, cleanUrl) {
+  ctx.history?.replaceState?.(null, "", cleanUrl);
+  if (typeof ctx.client.auth.exchangeCodeForSession !== "function") {
+    return "exchanged";
+  }
+  const { error } = await ctx.client.auth.exchangeCodeForSession(code);
+  if (error) {
+    renderAuthControls(ctx.elements, "signed-out");
+    setText(ctx.elements.status, "No se pudo completar Google OAuth. Volvé a iniciar sesión.");
+    ctx.emitState({ state: "signed-out", role: null, archiveId: null, fingerprint: null, unlocked: false, keyMode: null });
+    return "failed";
+  }
+  return "exchanged";
+}
+
+async function handleOAuthCallback(ctx) {
+  const search = ctx.location?.search;
+  if (!search) {
+    return null;
+  }
+  const query = new URLSearchParams(search);
+  const cleanUrl = ctx.location?.pathname || "./";
+  if (query.has("code")) {
+    return exchangeOAuthCode(ctx, query.get("code"), cleanUrl);
+  }
+  if (query.has("error") || query.has("error_description")) {
+    ctx.history?.replaceState?.(null, "", cleanUrl);
+    renderAuthControls(ctx.elements, "signed-out");
+    setText(ctx.elements.status, "Google no completó el inicio de sesión. Volvé a intentarlo.");
+    ctx.emitState({ state: "signed-out", role: null, archiveId: null, fingerprint: null, unlocked: false, keyMode: null });
+    return "failed";
+  }
+  return null;
+}
+
 export function createCloudSessionController({
   url = "",
   key = "",
   createClient,
   elements,
   location = globalThis.location,
+  history = globalThis.history,
   addEventListener = globalThis.addEventListener?.bind(globalThis),
+  doc = globalThis.document,
   root = globalThis,
+  fetchManagedKeyFn = fetchManagedKey,
 } = {}) {
   if (!elements || typeof elements !== "object") {
     throw new Error("Elementos DOM requeridos para el panel compartido.");
@@ -344,6 +448,7 @@ export function createCloudSessionController({
     archiveId: null,
     fingerprint: null,
     unlocked: false,
+    keyMode: null,
   };
 
   const ctx = {
@@ -353,6 +458,8 @@ export function createCloudSessionController({
     keyEpoch: 0,
     elements,
     location,
+    history,
+    fetchManagedKey: fetchManagedKeyFn,
     getState: () => ({ ...snapshot }),
     emitState(patch) {
       snapshot = { ...snapshot, ...patch };
@@ -401,24 +508,28 @@ export function createCloudSessionController({
       });
       ctx.gate = createSessionKeyGate(() => inspectKeyAccess(ctx.client));
       wireAuthControls(ctx);
-      if (typeof addEventListener === "function") {
-        addEventListener("pagehide", () => {
-          ctx.seq += 1;
-          ctx.clearKeyPanel();
-          ctx.emitState({ unlocked: false });
-        });
-      }
-      ctx.client.auth.onAuthStateChange(() => {
+      wireLifecycleRecovery(ctx, addEventListener, doc);
+      const callbackOutcome = await handleOAuthCallback(ctx);
+      ctx.client.auth.onAuthStateChange(event => {
+        if (event === "INITIAL_SESSION") {
+          return;
+        }
+        if (event === "TOKEN_REFRESHED" && snapshot.state === "authorized" && snapshot.unlocked) {
+          return;
+        }
         ctx.seq += 1;
         ctx.clearKeyPanel();
         ctx.emitState({ unlocked: false });
         setTimeout(() => void refreshSession(ctx), 0);
       });
+      if (callbackOutcome === "failed") {
+        return ctx.getState();
+      }
       return await refreshSession(ctx);
     } catch {
       renderAuthControls(elements, "error");
-      setText(elements.status, "No se pudo iniciar el módulo de archivo compartido. Tu biblioteca local sigue operativa.");
-      ctx.emitState({ state: "error", role: null, archiveId: null, fingerprint: null, unlocked: false });
+      setText(elements.status, "No se pudo iniciar la cuenta compartida. Tu biblioteca local sigue operativa.");
+      ctx.emitState({ state: "error", role: null, archiveId: null, fingerprint: null, unlocked: false, keyMode: null });
       return ctx.getState();
     }
   }

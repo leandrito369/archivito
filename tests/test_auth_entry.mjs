@@ -40,6 +40,7 @@ async function mountAuthEntry({
   const dom = makeDom();
   const listeners = new Map();
   let replacedUrl = null;
+  let navigatedUrl = null;
   const saved = {
     document: globalThis.document,
     location: globalThis.location,
@@ -53,7 +54,12 @@ async function mountAuthEntry({
   };
   const fakeLocal = { kind: "localStorage" };
   globalThis.document = dom.document;
-  globalThis.location = { href: `https://archivito.example/app/acceso.html${search}`, pathname: "/app/acceso.html", search };
+  globalThis.location = {
+    href: `https://archivito.example/app/acceso.html${search}`,
+    pathname: "/app/acceso.html",
+    search,
+    replace(next) { navigatedUrl = next; }
+  };
   globalThis.history = { replaceState(_s, _t, next) { replacedUrl = next; } };
   globalThis.localStorage = fakeLocal;
   globalThis.sessionStorage = { kind: "sessionStorage" };
@@ -92,7 +98,13 @@ async function mountAuthEntry({
   try {
     await import("../app/auth-entry.js");
     await waitTick();
-    return { els: dom.els, listeners, getReplacedUrl: () => replacedUrl, restore };
+    return {
+      els: dom.els,
+      listeners,
+      getReplacedUrl: () => replacedUrl,
+      getNavigatedUrl: () => navigatedUrl,
+      restore
+    };
   } catch (err) {
     restore();
     throw err;
@@ -126,6 +138,12 @@ function makeFakeSupabase(state) {
         return { data: { subscription: { unsubscribe() {} } } };
       }
     },
+    async rpc(name) {
+      if (name === "archivito_fetch_managed_key") {
+        return { data: state.managedKey ?? null, error: state.managedErr ? new Error("rpc fail") : null };
+      }
+      return { data: null, error: null };
+    },
     from(table) {
       return {
         select() {
@@ -146,16 +164,18 @@ function makeFakeSupabase(state) {
       };
     }
   };
-  return { client, triggerAuthChange: () => authListener?.() };
+  return { client, triggerAuthChange: event => authListener?.(event) };
 }
 
-test("QA-01.5B (auth-entry): ciclo completo OAuth PKCE, propietario sin clave, editor con clave, unlock/lock y logout", async () => {
+test("QA-01.5B / CLOUD-05 (auth-entry): OAuth PKCE, auto-desbloqueo custodiado con redirección, fallback manual y logout", async () => {
   const realCode = await generateRecoveryCode();
   const realKey = await unlockRecoveryCode(realCode);
+  const wrongCode = await generateRecoveryCode();
   const state = {
     session: { userId: "11111111-1111-4111-8111-111111111111" },
     members: [{ archive_id: "22222222-2222-4222-8222-222222222222", role: "owner" }],
-    archive: { id: "22222222-2222-4222-8222-222222222222", fingerprint: null },
+    archive: { id: "22222222-2222-4222-8222-222222222222", fingerprint: realKey.keyId },
+    managedKey: realCode,
     oauthErr: false,
     signOutErr: false,
     throwRefresh: false
@@ -173,12 +193,26 @@ test("QA-01.5B (auth-entry): ciclo completo OAuth PKCE, propietario sin clave, e
     assert.equal(clientOpts.auth.storageKey, "archivito-auth-v1");
     assert.equal(clientOpts.auth.storage.kind, "localStorage");
     assert.equal(ctx.getReplacedUrl(), "/app/acceso.html");
+    // Clave custodiada válida tras OAuth PKCE -> desbloqueo silencioso y redirección directa a ./index.html.
+    assert.equal(ctx.getNavigatedUrl(), "./index.html");
+    assert.equal(ctx.els.get("key-panel").hidden, true);
+    assert.match(ctx.els.get("status").textContent, /Redirigiendo a tu biblioteca/);
+
+    // Si la clave custodiada no coincide con la huella -> degrada al panel manual.
+    state.managedKey = wrongCode;
+    await ctx.els.get("retry").onclick();
+    assert.equal(ctx.els.get("key-panel").hidden, false);
+    assert.match(ctx.els.get("key-status").textContent, /Clave registrada/);
+
+    // Propietario sin clave registrada -> generar candidato, mostrar código y bloquear.
+    state.managedKey = null;
+    state.archive.fingerprint = null;
+    await ctx.els.get("retry").onclick();
     assert.match(ctx.els.get("status").textContent, /Acceso autorizado \(propietario\)/);
     assert.equal(ctx.els.get("key-panel").hidden, false);
     assert.equal(ctx.els.get("key-generate").hidden, false);
     assert.match(ctx.els.get("key-status").textContent, /Generá un código de prueba/);
 
-    // Generar candidato + mostrar código + bloquear.
     await ctx.els.get("key-generate").onclick();
     assert.ok(ctx.els.get("key-code").value.length > 20);
     assert.match(ctx.els.get("key-fingerprint").textContent, /Huella candidata/);
@@ -196,7 +230,7 @@ test("QA-01.5B (auth-entry): ciclo completo OAuth PKCE, propietario sin clave, e
     assert.match(ctx.els.get("status").textContent, /Acceso autorizado \(editor\)/);
     assert.match(ctx.els.get("key-status").textContent, /propietario debe completar/);
 
-    // Registrar huella y probar unlock válido e inválido.
+    // Registrar huella y probar unlock manual válido e inválido.
     state.archive.fingerprint = realKey.keyId;
     await ctx.els.get("retry").onclick();
     assert.match(ctx.els.get("key-status").textContent, /Clave registrada/);
@@ -231,8 +265,9 @@ test("QA-01.5B (auth-entry): ciclo completo OAuth PKCE, propietario sin clave, e
     await ctx.els.get("login").onclick();
     assert.match(ctx.els.get("status").textContent, /No se pudo iniciar Google OAuth/);
 
-    // onAuthStateChange y pagehide limpian el panel de clave.
-    controls.triggerAuthChange();
+    // INITIAL_SESSION no relanza refresh; otros eventos y pagehide limpian el panel.
+    controls.triggerAuthChange("INITIAL_SESSION");
+    controls.triggerAuthChange("SIGNED_OUT");
     await waitTick();
     ctx.listeners.get("pagehide")?.();
     assert.equal(ctx.els.get("key-panel").hidden, true);
