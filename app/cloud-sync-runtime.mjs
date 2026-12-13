@@ -10,6 +10,8 @@ const DEFAULT_AUTO_SYNC_INTERVAL_MS = 30000;
 const DEFAULT_SIGNAL_POLL_INTERVAL_MS = 4000;
 const DEFAULT_ERROR_RETRY_DELAY_MS = 5000;
 const VISIBILITY_THROTTLE_MS = 5000;
+const DEFAULT_RUNNING_INDICATOR_DELAY_MS = 1500;
+const MAX_ERROR_RETRY_DELAY_MS = 300000;
 const BROADCAST_CHANNEL_NAME = "archivito-sync-v1";
 
 function setText(el, text) {
@@ -115,6 +117,41 @@ function renderSyncElements(elements, snapshot) {
       ? `Resolver conflictos (${conflicts})`
       : "Resolver conflictos";
   }
+}
+
+// CLOUD-05: los ciclos automáticos en segundo plano suelen durar milisegundos; mostrar
+// «Sincronizando…» en cada uno hacía parpadear el estado. Solo se muestra si el ciclo
+// supera el umbral y, mientras tanto, se conserva el último estado estable.
+export function createSyncStatusPresenter(elements, { setTimeoutFn, clearTimeoutFn, delayMs = DEFAULT_RUNNING_INDICATOR_DELAY_MS } = {}) {
+  let timer = null;
+  let stable = null;
+  const cancel = () => {
+    if (timer !== null) {
+      clearTimeoutFn?.(timer);
+      timer = null;
+    }
+  };
+  const present = snapshot => {
+    if (!snapshot?.running) {
+      cancel();
+      stable = snapshot;
+      renderSyncElements(elements, snapshot);
+      return;
+    }
+    const effectiveDelay = Number(delayMs || 0);
+    if (stable === null || effectiveDelay <= 0 || typeof setTimeoutFn !== "function") {
+      renderSyncElements(elements, snapshot);
+      return;
+    }
+    if (timer === null) {
+      timer = setTimeoutFn(() => {
+        timer = null;
+        renderSyncElements(elements, snapshot);
+      }, effectiveDelay);
+      timer?.unref?.();
+    }
+  };
+  return { present, cancel };
 }
 
 function setConflictActionButtonsDisabled(dialog, disabled) {
@@ -332,7 +369,17 @@ function bindCrossTabChannel(BroadcastChannelCtor, archiveId, onRemoteTabChange)
   }
 }
 
-async function checkRemoteSignalsOnce(client, archiveId, getOrchestrator, triggerSync) {
+export function signalFingerprint(signals) {
+  if (!Array.isArray(signals)) {
+    return "";
+  }
+  return signals
+    .map(row => `${row?.memory_id}:${row?.operation_id}:${row?.revision}`)
+    .toSorted((a, b) => a.localeCompare(b))
+    .join("|");
+}
+
+async function checkRemoteSignalsOnce(client, archiveId, getOrchestrator, triggerSync, memo) {
   const orch = getOrchestrator();
   if (!orch || orch.getSnapshot()?.running) {
     return;
@@ -342,7 +389,14 @@ async function checkRemoteSignalsOnce(client, archiveId, getOrchestrator, trigge
       .from("archive_sync_signals")
       .select("memory_id,operation_id,revision")
       .eq("archive_id", archiveId);
-    if (!error && hasRemoteSignalDelta(data, orch.getSnapshot())) {
+    if (error) {
+      return;
+    }
+    // Solo se dispara ante señales nuevas: un recuerdo en conflicto o con error no debe
+    // provocar un ciclo cada 4 s (el reintento con espera exponencial ya lo cubre).
+    const fingerprint = signalFingerprint(data);
+    if (fingerprint !== memo.lastFingerprint && hasRemoteSignalDelta(data, orch.getSnapshot())) {
+      memo.lastFingerprint = fingerprint;
       triggerSync();
     }
   } catch {
@@ -359,13 +413,14 @@ function bindSignalPoller(ctx, client, archiveId, getOrchestrator, triggerSync) 
     return null;
   }
   let inFlight = false;
+  const memo = { lastFingerprint: null };
   const pollOnce = async () => {
     if (inFlight || !isOnlineVisible(ctx)) {
       return;
     }
     inFlight = true;
     try {
-      await checkRemoteSignalsOnce(client, archiveId, getOrchestrator, triggerSync);
+      await checkRemoteSignalsOnce(client, archiveId, getOrchestrator, triggerSync, memo);
     } finally {
       inFlight = false;
     }
@@ -377,6 +432,7 @@ function bindSignalPoller(ctx, client, archiveId, getOrchestrator, triggerSync) 
 
 function createErrorRetryScheduler(ctx, triggerSync) {
   let retryTimer = null;
+  let attempts = 0;
   const clear = () => {
     if (retryTimer !== null) {
       ctx.clearTimeoutFn?.(retryTimer);
@@ -384,14 +440,21 @@ function createErrorRetryScheduler(ctx, triggerSync) {
     }
   };
   const observe = snap => {
-    if (!snap || snap.running || Number(snap.counts?.error || 0) <= 0) {
+    if (!snap || snap.running) {
+      return;
+    }
+    if (Number(snap.counts?.error || 0) <= 0) {
+      attempts = 0;
       clear();
       return;
     }
-    const retryDelay = Number(ctx.errorRetryDelayMs || 0);
-    if (retryTimer !== null || retryDelay <= 0 || typeof ctx.setTimeoutFn !== "function") {
+    const baseDelay = Number(ctx.errorRetryDelayMs || 0);
+    if (retryTimer !== null || baseDelay <= 0 || typeof ctx.setTimeoutFn !== "function") {
       return;
     }
+    // Espera exponencial (5 s, 10 s, 20 s… hasta 5 min) para no reintentar en bucle.
+    const retryDelay = Math.min(baseDelay * 2 ** attempts, MAX_ERROR_RETRY_DELAY_MS);
+    attempts += 1;
     retryTimer = ctx.setTimeoutFn(() => {
       retryTimer = null;
       if (isOnlineVisible(ctx)) {
@@ -566,6 +629,11 @@ async function activateForUnlockedSession(ctx, runEpoch) {
     onSignal: () => triggers.triggerSync(),
     isAuthorized: () => ctx.session.getState().unlocked,
   });
+  library.markCloudLinked?.();
+  const presenter = createSyncStatusPresenter(ctx.elements, {
+    setTimeoutFn: ctx.setTimeoutFn,
+    clearTimeoutFn: ctx.clearTimeoutFn,
+  });
   let lastSyncedCount = 0;
   orchestrator = ctx.createOrchestrator({
     store,
@@ -580,9 +648,12 @@ async function activateForUnlockedSession(ctx, runEpoch) {
       if (ctx.state.epoch !== runEpoch) {
         return;
       }
-      renderSyncElements(ctx.elements, snap);
+      presenter.present(snap);
       errorRetry.observe(snap);
-      if (!snap.running && snap.counts?.synced > lastSyncedCount) {
+      if (snap.running) {
+        return;
+      }
+      if (snap.counts?.synced > lastSyncedCount) {
         tabs.notify();
       }
       lastSyncedCount = snap.counts?.synced || 0;
@@ -598,7 +669,10 @@ async function activateForUnlockedSession(ctx, runEpoch) {
     cleanupTriggers: triggers.cleanupTriggers,
     notifyTabs: tabs.notify,
     closeTabs: tabs.close,
-    clearErrorRetry: errorRetry.clear,
+    clearErrorRetry: () => {
+      errorRetry.clear();
+      presenter.cancel();
+    },
   };
   if (ctx.elements?.reviewConflicts) {
     ctx.elements.reviewConflicts.onclick = () => void ctx.state.conflictDialog?.open?.();

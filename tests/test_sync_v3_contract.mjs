@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {webcrypto,randomUUID} from "node:crypto";
 if(!globalThis.crypto?.subtle)Object.defineProperty(globalThis,"crypto",{value:webcrypto,configurable:true});
 import {generateRecoveryCode,unlockRecoveryCode} from "../app/shared-crypto.mjs";
-import {encodeV3Record,decodeV3Record,isValidDeletedAt} from "../app/sync-v3-contract.mjs";
+import {encodeV3Record,decodeV3Record,isValidDeletedAt,isValidPurgedAt,pickRecordMetadata,validateRecordMetadata} from "../app/sync-v3-contract.mjs";
 const blob=(n,type="image/png")=>new Blob([new Uint8Array([n,n+1])],{type});
 const context=()=>({archiveId:randomUUID(),memoryId:randomUUID(),operationId:randomUUID(),revision:1});
 const crop={algorithm:"homography-js-v1",points:[{x:1,y:2},{x:3,y:4},{x:5,y:6},{x:7,y:8}],input:{width:100,height:200},output:{width:80,height:160}};
@@ -89,4 +89,19 @@ test("CLOUD-03 (Fase 1 · PR 2): deletedAt cifrado (activo, papelera, restaurado
  assert.equal(restoredOut.deletedAt,null);
  await assert.rejects(encodeV3Record(k,c,{...record(),deletedAt:"fecha-invalida"}));
  await assert.rejects(encodeV3Record(k,c,{...record(),deletedAt:""}));
+});
+test("CLOUD-05: lápida purgedAt opcional cifrada, ausente en recuerdos normales y validada fail-closed",async()=>{
+ assert.equal(isValidPurgedAt("2026-12-12T20:00:00.000Z"),true);
+ for(const bad of [null,"","fecha",42]){assert.equal(isValidPurgedAt(bad),false);}
+ assert.equal(Object.hasOwn(pickRecordMetadata(record()),"purgedAt"),false);
+ assert.equal(Object.hasOwn(pickRecordMetadata({...record(),purgedAt:null}),"purgedAt"),false);
+ const meta=pickRecordMetadata({...record(),deletedAt:"2026-12-12T19:00:00.000Z",purgedAt:"2026-12-12T20:00:00.000Z"});
+ assert.equal(meta.purgedAt,"2026-12-12T20:00:00.000Z");
+ assert.equal(validateRecordMetadata({...meta}).deletedAt,"2026-12-12T19:00:00.000Z");
+ assert.throws(()=>validateRecordMetadata({...meta,purgedAt:"invalida"}));
+ assert.throws(()=>validateRecordMetadata({...meta,purgedAt:null}));
+ const k=await key(),c=context();
+ const pkg=await encodeV3Record(k,c,{...record(),deletedAt:"2026-12-12T19:00:00.000Z",purgedAt:"2026-12-12T20:00:00.000Z"});
+ assert.ok(!JSON.stringify(pkg).includes("2026-12-12T20:00:00.000Z"));
+ assert.equal((await decodeV3Record(k,c,pkg,tools)).purgedAt,"2026-12-12T20:00:00.000Z");
 });

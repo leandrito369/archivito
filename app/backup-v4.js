@@ -48,7 +48,7 @@
     try {
       return await new Promise((resolve, reject) => {
         const request = db.transaction(STORE, "readonly").objectStore(STORE).getAll();
-        request.onsuccess = () => resolve(request.result);
+        request.onsuccess = () => resolve((request.result || []).filter(r => !r?.purgedAt));
         request.onerror = () => reject(request.error);
       });
     } finally {

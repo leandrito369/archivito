@@ -25,17 +25,34 @@ function context(c){
 export function isValidDeletedAt(value){
  return value===null||(typeof value==="string"&&value.length>=10&&value.length<=40&&Number.isFinite(Date.parse(value)));
 }
+// CLOUD-05: lápida de borrado definitivo. Solo se serializa cuando existe (los recuerdos
+// sin borrado conservan exactamente el mismo contrato que antes).
+export function isValidPurgedAt(value){
+ return typeof value==="string"&&isValidDeletedAt(value);
+}
 export function pickRecordMetadata(r){
  const base=Object.fromEntries(fields.map(k=>[k,r?.[k]]));
  if(r!==null&&typeof r==="object"&&r.deletedAt!==undefined){
   base.deletedAt=r.deletedAt;
  }
+ if(r!==null&&typeof r==="object"&&r.purgedAt!=null){
+  base.purgedAt=r.purgedAt;
+ }
  return validateRecordMetadata(base);
 }
+function allowedMetadataKeys(m){
+ const isObject=Boolean(m)&&typeof m==="object"&&!Array.isArray(m);
+ const keys=isObject&&Object.hasOwn(m,"deletedAt")?[...fieldsWithDeletedAt]:[...fields];
+ if(isObject&&Object.hasOwn(m,"purgedAt")){
+  keys.push("purgedAt");
+ }
+ return keys;
+}
 export function validateRecordMetadata(m){
- const hasDeletedAt=Boolean(m)&&typeof m==="object"&&!Array.isArray(m)&&Object.hasOwn(m,"deletedAt");
- const allowedKeys=hasDeletedAt?fieldsWithDeletedAt:fields;
- if(!exact(m,allowedKeys)||!str(m.id,200)||!m.id||!kinds.has(m.kind)||!str(m.title,120)||!m.title||
+ const allowedKeys=allowedMetadataKeys(m);
+ const hasDeletedAt=allowedKeys.includes("deletedAt");
+ const hasPurgedAt=allowedKeys.includes("purgedAt");
+ if((hasPurgedAt&&!isValidPurgedAt(m.purgedAt))||!exact(m,allowedKeys)||!str(m.id,200)||!m.id||!kinds.has(m.kind)||!str(m.title,120)||!m.title||
  !str(m.date,10)||!str(m.from,100)||!str(m.to,100)||!str(m.note,4000)||
  !Array.isArray(m.tags)||m.tags.length>15||!m.tags.every(x=>str(x,60))||
  typeof m.favorite!=="boolean"||!str(m.createdAt,80)||!m.createdAt||!str(m.updatedAt,80)||!m.updatedAt||

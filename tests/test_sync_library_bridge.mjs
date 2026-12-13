@@ -20,6 +20,8 @@ import {
   formatQuotaSummary,
   formatHeaderSyncBadge,
   hasRemoteSignalDelta,
+  signalFingerprint,
+  createSyncStatusPresenter,
   createCloudSyncRuntime,
 } from "../app/cloud-sync-runtime.mjs";
 
@@ -167,6 +169,9 @@ function makeFakeLibrary(initialRecords = []) {
     },
     async stampRecordHashes(rec) {
       return { ...rec, hashesStamped: true };
+    },
+    async deleteRecord(id) {
+      rows.delete(id);
     },
     rerender() {
       rerenders += 1;
@@ -992,3 +997,134 @@ test("CLOUD-05: hasRemoteSignalDelta, polling de archive_sync_signals, Broadcast
   assert.equal(signalPoller.cleared, true);
 });
 
+
+test("CLOUD-05: borrado definitivo publica lápida cifrada y elimina el recuerdo en los demás dispositivos sin descargar imágenes", async () => {
+  const code = await generateRecoveryCode();
+  const key = await unlockRecoveryCode(code);
+  const scope = { userId: crypto.randomUUID(), archiveId: crypto.randomUUID(), keyId: key.keyId };
+  const remote = makeFakeRemoteHub(scope);
+  const records = [makeRecord(1), makeRecord(2), makeRecord(3)];
+  const libA = makeFakeLibrary(records);
+  const libB = makeFakeLibrary([]);
+  const storeA = await openSyncStateStore(scope, { idb: makeFakeIdb() });
+  const storeB = await openSyncStateStore(scope, { idb: makeFakeIdb() });
+  const make = (store, library) => createLibrarySyncOrchestrator({
+    store,
+    remote,
+    library,
+    session: makeFakeSession(key, scope),
+    validateImage: library.validateImage,
+    makeThumb: library.makeThumb,
+    stampHashes: library.stampRecordHashes,
+  });
+  const orchA = make(storeA, libA);
+  const orchB = make(storeB, libB);
+  await orchA.syncNow();
+  await orchB.syncNow();
+  assert.equal(libB.rows.size, 3);
+
+  // A borra definitivamente 2 recuerdos ya sincronizados y uno nuevo que nunca subió.
+  const neverSynced = makeRecord(4);
+  const purgedAt = "2026-12-12T20:00:00.000Z";
+  for (const id of [records[0].id, records[1].id]) {
+    await libA.saveLocalUserEdit({ ...libA.rows.get(id), deletedAt: purgedAt, purgedAt, updatedAt: purgedAt });
+  }
+  await libA.saveLocalUserEdit({ ...neverSynced, deletedAt: purgedAt, purgedAt, updatedAt: purgedAt });
+  const publishBefore = remote.getPublishCalls();
+  const snapA = await orchA.syncNow();
+  assert.equal(remote.getPublishCalls() - publishBefore, 2);
+  assert.deepEqual([...libA.rows.keys()], [records[2].id]);
+  assert.equal(snapA.counts.synced, 1);
+  assert.equal(snapA.counts.pending, 0);
+  assert.equal((await storeA.getRecord(records[0].id)).purged, true);
+  // El que nunca subió se borra solo localmente, sin lápida ni entrada de sincronización.
+  assert.equal(await storeA.getRecord(neverSynced.id), null);
+  assert.equal(snapA.byRecordId.get(records[0].id).purged, true);
+
+  // B recibe las lápidas: elimina las copias locales sin descargar activos cifrados.
+  const readsBefore = remote.getReadAssetCalls();
+  const snapB = await orchB.syncNow();
+  assert.equal(remote.getReadAssetCalls(), readsBefore);
+  assert.deepEqual([...libB.rows.keys()], [records[2].id]);
+  assert.equal(snapB.counts.synced, 1);
+  assert.equal((await storeB.getRecord(records[1].id)).purged, true);
+  // Ciclos posteriores no vuelven a publicar ni descargar nada.
+  await orchB.syncNow();
+  await orchA.syncNow();
+  assert.equal(remote.getReadAssetCalls(), readsBefore);
+  assert.equal(libB.rows.size, 1);
+
+  // Recuerdo con subida fallida (sin revisión remota) que luego se purga: solo se borra localmente.
+  const failed = makeRecord(5);
+  await libA.saveLocalUserEdit(failed);
+  remote.failNextPublish("Red caída");
+  await orchA.syncNow();
+  assert.equal((await storeA.getRecord(failed.id)).state, "error");
+  await libA.saveLocalUserEdit({ ...libA.rows.get(failed.id), deletedAt: purgedAt, purgedAt, updatedAt: purgedAt });
+  const publishBeforeFailed = remote.getPublishCalls();
+  const snapFailed = await orchA.syncNow();
+  assert.equal(remote.getPublishCalls(), publishBeforeFailed);
+  assert.equal(libA.rows.has(failed.id), false);
+  const failedEntry = await storeA.getRecord(failed.id);
+  assert.equal(failedEntry.purged, true);
+  assert.equal(failedEntry.state, "local");
+  assert.equal(snapFailed.counts.error, 0);
+
+  // Un dispositivo nuevo nunca descarga los recuerdos purgados.
+  const libC = makeFakeLibrary([]);
+  const storeC = await openSyncStateStore(scope, { idb: makeFakeIdb() });
+  const snapC = await make(storeC, libC).syncNow();
+  assert.deepEqual([...libC.rows.keys()], [records[2].id]);
+  assert.equal(snapC.counts.synced, 1);
+  assert.equal(remote.getReadAssetCalls(), readsBefore + 1);
+  storeA.close();
+  storeB.close();
+  storeC.close();
+});
+
+test("CLOUD-05: presentador de estado evita parpadeo de «Sincronizando…» y la huella de señales ignora repeticiones", () => {
+  const make = () => ({ textContent: "" });
+  const elements = { status: make(), quota: make(), counts: make() };
+  const timers = [];
+  const cleared = [];
+  const presenter = createSyncStatusPresenter(elements, {
+    setTimeoutFn: (fn, ms) => {
+      timers.push({ fn, ms });
+      return timers.length;
+    },
+    clearTimeoutFn: id => cleared.push(id),
+    delayMs: 1500,
+  });
+  const idle = { running: false, counts: { synced: 2 }, lastSyncAt: "2026-12-12T20:00:00.000Z" };
+  // Sin estado estable previo se muestra de inmediato.
+  presenter.present({ running: true, counts: {} });
+  assert.equal(elements.status.textContent, "Sincronizando…");
+  presenter.present(idle);
+  assert.match(elements.status.textContent, /^Al día/);
+  // Ciclo corto en segundo plano: no cambia el texto estable.
+  presenter.present({ ...idle, running: true });
+  presenter.present({ ...idle, running: true });
+  assert.equal(timers.length, 1);
+  assert.equal(timers[0].ms, 1500);
+  assert.match(elements.status.textContent, /^Al día/);
+  presenter.present(idle);
+  assert.deepEqual(cleared, [1]);
+  // Ciclo largo: al vencer el umbral se muestra el indicador.
+  presenter.present({ ...idle, running: true });
+  timers[1].fn();
+  assert.equal(elements.status.textContent, "Sincronizando…");
+  presenter.cancel();
+  // Sin temporizador disponible, se renderiza directo.
+  const direct = createSyncStatusPresenter(elements, { delayMs: 0 });
+  direct.present(idle);
+  direct.present({ ...idle, running: true });
+  assert.equal(elements.status.textContent, "Sincronizando…");
+
+  const rows = [
+    { memory_id: "b", operation_id: "o2", revision: 2 },
+    { memory_id: "a", operation_id: "o1", revision: 1 },
+  ];
+  assert.equal(signalFingerprint(rows), signalFingerprint([...rows].reverse()));
+  assert.equal(signalFingerprint(null), "");
+  assert.notEqual(signalFingerprint(rows), signalFingerprint([{ ...rows[0], revision: 3 }, rows[1]]));
+});
