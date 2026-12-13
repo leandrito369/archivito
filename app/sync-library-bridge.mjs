@@ -154,6 +154,12 @@ function buildSnapshotCounts(entries) {
   return { counts, byRecordId };
 }
 
+const LEASE_HEARTBEAT_MS = 10000;
+
+function isSyncingLeaseExpired(entry, nowMs) {
+  return entry?.state === "syncing" && (entry.pendingJob?.leaseUntil ?? 0) <= nowMs;
+}
+
 function createJobLeaseGuard(store, localId, token, signal, now) {
   const controller = new AbortController();
   const cancel = () => controller.abort();
@@ -162,6 +168,16 @@ function createJobLeaseGuard(store, localId, token, signal, now) {
     cancel();
   }
   let lost = false;
+  let stopped = false;
+  const heartbeat = typeof globalThis.setInterval === "function"
+    ? globalThis.setInterval(() => {
+      if (stopped || lost || controller.signal.aborted) {
+        return;
+      }
+      void store.renewLease(localId, token, now()).catch(() => {});
+    }, LEASE_HEARTBEAT_MS)
+    : null;
+  heartbeat?.unref?.();
   return {
     signal: controller.signal,
     isLost: () => lost,
@@ -177,6 +193,10 @@ function createJobLeaseGuard(store, localId, token, signal, now) {
       }
     },
     stop() {
+      stopped = true;
+      if (heartbeat !== null) {
+        globalThis.clearInterval?.(heartbeat);
+      }
       signal?.removeEventListener("abort", cancel);
     },
   };
@@ -359,7 +379,7 @@ async function pullSingleHead(ctx, head, localById, signal) {
 }
 
 function isEligibleToPush(entry, nowMs, forceRetry) {
-  if (entry.state === "pending") {
+  if (entry.state === "pending" || isSyncingLeaseExpired(entry, nowMs)) {
     return true;
   }
   if (entry.state !== "error") {
@@ -374,7 +394,9 @@ function isEligibleToPush(entry, nowMs, forceRetry) {
 async function reconcileOneLocalRecord(ctx, record, existing) {
   const { store } = ctx;
   const currentGen = generationOf(record);
-  if (record.purgedAt && !existing?.headWire && existing?.state !== "syncing") {
+  const nowMs = ctx.now();
+  const syncingActive = existing?.state === "syncing" && !isSyncingLeaseExpired(existing, nowMs);
+  if (record.purgedAt && !existing?.headWire && !syncingActive) {
     // Nunca llegó a la nube: no hace falta lápida remota, se borra solo localmente.
     await ctx.library.deleteRecord?.(record.id);
     if (existing) {
@@ -396,10 +418,12 @@ async function reconcileOneLocalRecord(ctx, record, existing) {
     });
     return;
   }
-  if (existing.state === "conflict" || existing.state === "syncing") {
+  if (existing.state === "conflict" || syncingActive) {
     return;
   }
-  if (existing.localGeneration !== currentGen && existing.lastSyncedGeneration !== currentGen) {
+  const expiredWithoutJob = existing.state === "syncing" && !existing.pendingJob;
+  const localChanged = existing.localGeneration !== currentGen && existing.lastSyncedGeneration !== currentGen;
+  if (expiredWithoutJob || localChanged) {
     await store.upsertRecord({
       ...existing,
       state: "pending",

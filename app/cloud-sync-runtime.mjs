@@ -36,8 +36,9 @@ export function formatSyncStatus(snapshot) {
   if (snapshot.counts?.error > 0) {
     return `${snapshot.counts.error} recuerdo(s) esperando reconexión automática.`;
   }
-  if (snapshot.counts?.pending > 0) {
-    return `${snapshot.counts.pending} recuerdo(s) pendiente(s) de subir.`;
+  const pendingTotal = Number(snapshot.counts?.pending || 0) + Number(snapshot.counts?.syncing || 0);
+  if (pendingTotal > 0) {
+    return `${pendingTotal} recuerdo(s) pendiente(s) de subir.`;
   }
   if (snapshot.lastSyncAt) {
     return `Al día · última sincronización ${snapshot.lastSyncAt.slice(11, 16)} UTC`;
@@ -47,7 +48,8 @@ export function formatSyncStatus(snapshot) {
 
 export function formatSyncCounts(counts) {
   const c = counts || {};
-  return `Sincronizados: ${c.synced || 0} · Pendientes: ${c.pending || 0} · Conflictos: ${c.conflict || 0} · Errores: ${c.error || 0}`;
+  const pendingTotal = (c.pending || 0) + (c.syncing || 0);
+  return `Sincronizados: ${c.synced || 0} · Pendientes: ${pendingTotal} · Conflictos: ${c.conflict || 0} · Errores: ${c.error || 0}`;
 }
 
 export function formatQuotaSummary(quota) {
@@ -81,8 +83,9 @@ export function formatHeaderSyncBadge(snapshot) {
   if (snapshot.counts?.error > 0 || snapshot.lastError) {
     return { label: "Reintentando…", dotClass: "online" };
   }
-  if (snapshot.counts?.pending > 0) {
-    return { label: `Pendiente (${snapshot.counts.pending})`, dotClass: "online" };
+  const pendingTotal = Number(snapshot.counts?.pending || 0) + Number(snapshot.counts?.syncing || 0);
+  if (pendingTotal > 0) {
+    return { label: `Pendiente (${pendingTotal})`, dotClass: "online" };
   }
   return { label: "Sincronizado", dotClass: "unlocked" };
 }
@@ -443,7 +446,8 @@ function createErrorRetryScheduler(ctx, triggerSync) {
     if (!snap || snap.running) {
       return;
     }
-    if (Number(snap.counts?.error || 0) <= 0) {
+    const needsRetry = Number(snap.counts?.error || 0) > 0 || Number(snap.counts?.syncing || 0) > 0;
+    if (!needsRetry) {
       attempts = 0;
       clear();
       return;
