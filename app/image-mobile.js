@@ -372,6 +372,66 @@
     }
   }
 
+  const OPTIMIZE_DEFAULTS = Object.freeze({
+    maxSide: 2048,
+    quality: 0.84,
+    minBytes: 350 * 1024,
+    minSavingsRatio: 0.85,
+  });
+
+  function canvasToBlob(canvas, mime, quality) {
+    return new Promise(resolve => {
+      canvas.toBlob(value => resolve(value || null), mime, quality);
+    });
+  }
+
+  async function encodeBestOptimizedBlob(canvas, quality, encodeFn) {
+    const webp = await encodeFn(canvas, "image/webp", quality);
+    if (webp instanceof Blob && webp.type === "image/webp" && webp.size > 0) {
+      return webp;
+    }
+    const jpeg = await encodeFn(canvas, "image/jpeg", quality);
+    if (jpeg instanceof Blob && jpeg.type === "image/jpeg" && jpeg.size > 0) {
+      return jpeg;
+    }
+    return null;
+  }
+
+  // CLOUD-06 (Opción B): compresión opcional de fotografías grandes para ahorrar espacio
+  // en la nube (~80 % menos peso). Conserva intactos los GIF, archivos pequeños (< 350 KB)
+  // y cualquier caso donde la re-codificación no ahorre al menos 15 %.
+  async function optimizeImageForStorage(blob, options = {}) {
+    if (!(blob instanceof Blob)) {
+      throw new Error("Imagen inválida para optimizar.");
+    }
+    const maxSide = options.maxSide ?? OPTIMIZE_DEFAULTS.maxSide;
+    const quality = options.quality ?? OPTIMIZE_DEFAULTS.quality;
+    const minBytes = options.minBytes ?? OPTIMIZE_DEFAULTS.minBytes;
+    const minSavingsRatio = options.minSavingsRatio ?? OPTIMIZE_DEFAULTS.minSavingsRatio;
+    const drawFn = options.drawFn || drawOrientedCanvas;
+    const encodeFn = options.encodeFn || canvasToBlob;
+    const originalBytes = blob.size;
+    const unchanged = { blob, optimized: false, originalBytes, finalBytes: originalBytes };
+    if (originalBytes < minBytes) {
+      return unchanged;
+    }
+    const header = await readHeaderBytes(blob);
+    const detected = detectMagicFormat(header);
+    if (detected === "image/gif" || !detected) {
+      return unchanged;
+    }
+    try {
+      const { canvas } = await drawFn(blob, maxSide);
+      const candidate = await encodeBestOptimizedBlob(canvas, quality, encodeFn);
+      if (!candidate || candidate.size >= originalBytes * minSavingsRatio) {
+        return unchanged;
+      }
+      return { blob: candidate, optimized: true, originalBytes, finalBytes: candidate.size };
+    } catch {
+      return unchanged;
+    }
+  }
+
   async function createThumbnail(blob, maxSide = 540, quality = 0.78) {
     const { canvas } = await drawOrientedCanvas(blob, maxSide);
     return await new Promise((resolve, reject) => canvas.toBlob(
@@ -386,6 +446,7 @@
     ALLOWED_TYPES,
     HEIC_BRANDS,
     PROBE_EXIF6_JPEG,
+    OPTIMIZE_DEFAULTS,
     detectFormat,
     readExifOrientation,
     orientedDimensions,
@@ -396,6 +457,7 @@
     browserAutoOrientsBitmap,
     drawOrientedCanvas,
     orientedSize,
+    optimizeImageForStorage,
     createThumbnail
   });
   if (typeof module !== "undefined" && module.exports) module.exports = root.ArchivitoImageMobile;

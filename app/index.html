@@ -69,6 +69,7 @@
  <div class="grid2"><div class="fg"><label for="rec-title">Título *</label><input class="field" id="rec-title" required maxlength="120" placeholder="La primera carta..."></div><div class="fg"><label for="rec-date">Fecha del recuerdo</label><input class="field" id="rec-date" type="date"></div><div class="fg"><label for="rec-kind">Tipo</label><select id="rec-kind" class="field"><option value="letter">Carta</option><option value="postcard">Postal</option><option value="envelope">Sobre</option><option value="photo">Fotografía</option><option value="other">Otro recuerdo</option></select></div><div class="fg"><label for="rec-tags">Etiquetas (separadas por comas)</label><input class="field" id="rec-tags" maxlength="220" placeholder="cumpleaños, viajes, 2026"></div><div class="fg"><label for="rec-from">De</label><input class="field" id="rec-from" maxlength="100" placeholder="Opcional"></div><div class="fg"><label for="rec-to">Para</label><input class="field" id="rec-to" maxlength="100" placeholder="Opcional"></div></div>
  <div class="fg"><label for="rec-note">Lo que querés recordar</label><textarea class="field" id="rec-note" maxlength="4000" placeholder="La historia detrás de esta carta..."></textarea></div>
  <div class="pageshead"><h3>Fotografías de las páginas</h3><button class="btn small" type="button" id="add-page">+ Otra página</button></div><p class="note">Subí el frente y, si existe, el reverso de cada hoja. Acepta JPEG, PNG, WebP y GIF (hasta 35 MB por imagen).</p>
+ <label class="cloud-check" for="rec-optimize"><input type="checkbox" id="rec-optimize" checked><span>Optimizar fotos grandes para ahorrar espacio en la nube (alta calidad · desmarcalo para guardar el archivo crudo)</span></label>
  <div id="page-entries"></div>
  </div><div class="formfoot"><button type="button" class="btn ghost" id="editor-cancel">Cancelar</button><button class="btn primary" type="submit" id="editor-save">Guardar recuerdo</button></div></form></div>
 </dialog>
@@ -431,6 +432,9 @@ $('#open-integrity').addEventListener('click',()=>{
 });
 $('#search').oninput=render;
 $('#sort').onchange=render;
+const OPTIMIZE_IMAGES_KEY='archivito-optimize-images-v1';
+function readOptimizePref(){try{return localStorage.getItem(OPTIMIZE_IMAGES_KEY)!=='0';}catch{return true;}}
+$('#rec-optimize').addEventListener('change',e=>{try{localStorage.setItem(OPTIMIZE_IMAGES_KEY,e.target.checked?'1':'0');}catch{/* almacenamiento local restringido */}});
 function initEditor(record=null){
   editing=record?normalized(record):null;
   $('#editor-heading').textContent=editing?'Editar recuerdo':'Guardar un recuerdo';
@@ -443,6 +447,7 @@ function initEditor(record=null){
   $('#rec-from').value=editing?.from||'';
   $('#rec-to').value=editing?.to||'';
   $('#rec-note').value=editing?.note||'';
+  $('#rec-optimize').checked=readOptimizePref();
   pagesDraft=editing?editing.pages.map(p=>({...p})):[];
   if(!pagesDraft.length){pagesDraft=[{id:uuid(),front:null,back:null,thumb:null,caption:''}];}
   buildPageEntries();
@@ -561,9 +566,18 @@ async function preparePageForSave(page){
   const frontInfo=await ArchivitoImageMobile.inspectImageBlob(page.front);
   const backInfo=page.back?await ArchivitoImageMobile.inspectImageBlob(page.back):null;
   const prior=editing?.pages.find(p=>p.id===page.id)||null;
+  const shouldOptimize=Boolean($('#rec-optimize')?.checked);
+  let frontBlob=frontInfo.blob;
+  if(shouldOptimize&&page.front!==prior?.front){
+    frontBlob=(await ArchivitoImageMobile.optimizeImageForStorage(frontBlob)).blob;
+  }
+  let backBlob=backInfo?backInfo.blob:null;
+  if(shouldOptimize&&backBlob&&page.back!==prior?.back){
+    backBlob=(await ArchivitoImageMobile.optimizeImageForStorage(backBlob)).blob;
+  }
   const newThumb=prior?.front===page.front&&prior?.frontDerived===page.frontDerived?page.thumb:null;
-  const thumb=newThumb||await thumbnail(page.frontDerived||frontInfo.blob);
-  const prepared={...page,front:frontInfo.blob,back:backInfo?backInfo.blob:null,thumb};
+  const thumb=newThumb||await thumbnail(page.frontDerived||frontBlob);
+  const prepared={...page,front:frontBlob,back:backBlob,thumb};
   return ArchivitoPreservation.stampPageHashes(prepared,prior);
 }
 $('#editor-form').addEventListener('submit',async e=>{

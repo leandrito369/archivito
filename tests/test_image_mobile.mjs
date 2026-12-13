@@ -259,3 +259,74 @@ test("QA-01.5B: drawOrientedCanvas, orientedSize y createThumbnail cubren auto-o
     require(resolved);
   }
 });
+
+test("CLOUD-06 (Opción B): optimizeImageForStorage conserva pequeños/GIF, optimiza grandes a WebP/JPEG y respeta ahorro mínimo", async () => {
+  await assert.rejects(() => img.optimizeImageForStorage(null), /Imagen inválida/);
+
+  // 1. Archivo pequeño (< minBytes) permanece intacto byte a byte.
+  const smallJpeg = new Blob([makeExifJpeg(1, false)], { type: "image/jpeg" });
+  const resSmall = await img.optimizeImageForStorage(smallJpeg);
+  assert.equal(resSmall.optimized, false);
+  assert.equal(resSmall.blob, smallJpeg);
+
+  // 2. GIF grande permanece intacto para no romper animaciones.
+  const bigGifBytes = new Uint8Array(400 * 1024);
+  bigGifBytes.set([0x47, 0x49, 0x46, 0x38, 0x39, 0x61], 0);
+  const bigGif = new Blob([bigGifBytes], { type: "image/gif" });
+  const resGif = await img.optimizeImageForStorage(bigGif);
+  assert.equal(resGif.optimized, false);
+  assert.equal(resGif.blob, bigGif);
+
+  // 3. Archivo desconocido grande permanece intacto.
+  const unknownBig = new Blob([new Uint8Array(400 * 1024)], { type: "application/octet-stream" });
+  const resUnknown = await img.optimizeImageForStorage(unknownBig);
+  assert.equal(resUnknown.optimized, false);
+
+  // 4. JPEG grande optimizado a WebP con ahorro > 15 %.
+  const bigJpegBytes = new Uint8Array(500 * 1024);
+  bigJpegBytes.set(makeExifJpeg(6, false), 0);
+  const bigJpeg = new Blob([bigJpegBytes], { type: "image/jpeg" });
+  const fakeCanvas = {
+    toBlob(cb, mime) {
+      cb(new Blob([new Uint8Array(60 * 1024)], { type: mime }));
+    },
+  };
+  const resWebp = await img.optimizeImageForStorage(bigJpeg, {
+    drawFn: async () => ({ canvas: fakeCanvas }),
+  });
+  assert.equal(resWebp.optimized, true);
+  assert.equal(resWebp.blob.type, "image/webp");
+  assert.equal(resWebp.finalBytes, 60 * 1024);
+
+  // 5. Fallback a JPEG si el navegador no soporta WebP.
+  const resJpegFallback = await img.optimizeImageForStorage(bigJpeg, {
+    drawFn: async () => ({ canvas: fakeCanvas }),
+    encodeFn: async (_canvas, mime) => (
+      mime === "image/jpeg" ? new Blob([new Uint8Array(80 * 1024)], { type: "image/jpeg" }) : null
+    ),
+  });
+  assert.equal(resJpegFallback.optimized, true);
+  assert.equal(resJpegFallback.blob.type, "image/jpeg");
+
+  // 6. Si el resultado no ahorra al menos 15 % o falla la codificación, conserva el original.
+  const resNoSavings = await img.optimizeImageForStorage(bigJpeg, {
+    drawFn: async () => ({ canvas: fakeCanvas }),
+    encodeFn: async () => new Blob([new Uint8Array(480 * 1024)], { type: "image/webp" }),
+  });
+  assert.equal(resNoSavings.optimized, false);
+  assert.equal(resNoSavings.blob, bigJpeg);
+
+  const resEncodeNull = await img.optimizeImageForStorage(bigJpeg, {
+    drawFn: async () => ({ canvas: fakeCanvas }),
+    encodeFn: async () => null,
+  });
+  assert.equal(resEncodeNull.optimized, false);
+  assert.equal(resEncodeNull.blob, bigJpeg);
+
+  const resDrawFail = await img.optimizeImageForStorage(bigJpeg, {
+    drawFn: async () => { throw new Error("canvas fail"); },
+  });
+  assert.equal(resDrawFail.optimized, false);
+  assert.equal(resDrawFail.blob, bigJpeg);
+});
+

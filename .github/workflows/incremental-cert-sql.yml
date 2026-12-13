@@ -16,6 +16,8 @@ on:
       - 'tests/sql/test_incremental_production_enable.py'
       - 'docs/sql/cloud_05_managed_key_custody.sql'
       - 'tests/sql/test_managed_key_custody.py'
+      - 'docs/sql/cloud_06_quota_900mb_and_lease.sql'
+      - 'tests/sql/test_quota_900mb.py'
       - '.github/workflows/incremental-cert-sql.yml'
   workflow_dispatch:
 permissions:
@@ -68,3 +70,7 @@ jobs:
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: python3 tests/sql/test_managed_key_custody.py
+      - name: Ampliación de cuota 900 MB y lease móvil 120 s (CLOUD-06)
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: python3 tests/sql/test_quota_900mb.py

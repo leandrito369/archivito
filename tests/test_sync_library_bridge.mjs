@@ -1128,3 +1128,101 @@ test("CLOUD-05: presentador de estado evita parpadeo de «Sincronizando…» y l
   assert.equal(signalFingerprint(null), "");
   assert.notEqual(signalFingerprint(rows), signalFingerprint([{ ...rows[0], revision: 3 }, rows[1]]));
 });
+
+test("CLOUD-06: subida interrumpida en estado syncing con lease vencido se retoma con el mismo operationId y nunca muestra Sincronizado", async () => {
+  // 1. Formato de estado y pill reflejan registros varados en syncing como pendientes (nunca Sincronizado).
+  const strandedSnap = {
+    running: false,
+    counts: { synced: 3, pending: 0, syncing: 1, conflict: 0, error: 0 },
+    lastSyncAt: "2026-12-12T20:00:00.000Z",
+    lastError: null,
+  };
+  assert.equal(formatHeaderSyncBadge(strandedSnap).label, "Pendiente (1)");
+  assert.equal(formatSyncStatus(strandedSnap), "1 recuerdo(s) pendiente(s) de subir.");
+  assert.match(formatSyncCounts(strandedSnap.counts), /Pendientes: 1/);
+
+  // 2. Simular subida móvil interrumpida (cierre de pestaña tras claim): queda en syncing con lease vencido.
+  const code = await generateRecoveryCode();
+  const key = await unlockRecoveryCode(code);
+  const scope = { userId: crypto.randomUUID(), archiveId: crypto.randomUUID(), keyId: key.keyId };
+  const remote = makeFakeRemoteHub(scope);
+  const rec = makeRecord(1);
+  const libEditor = makeFakeLibrary([rec]);
+  const libOwner = makeFakeLibrary([]);
+  const idbEditor = makeFakeIdb();
+  const storeEditor = await openSyncStateStore(scope, { idb: idbEditor, leaseMs: 1000 });
+  const storeOwner = await openSyncStateStore(scope, { idb: makeFakeIdb(), leaseMs: 1000 });
+
+  // Prepara y reclama el trabajo como si la pestaña móvil se hubiese cerrado antes de commit.
+  const delta = await prepareIncremental(
+    key,
+    { archiveId: scope.archiveId, memoryId: rec.id, operationId: crypto.randomUUID(), revision: 1 },
+    rec,
+    null,
+  );
+  const prepared = await makeIncrementalWire(delta, null, null);
+  await storeEditor.upsertRecord({
+    localId: rec.id,
+    memoryId: rec.id,
+    state: "pending",
+    localGeneration: libEditor.rows.get(rec.id).syncGeneration,
+    lastSyncedGeneration: null,
+  });
+  await storeEditor.savePendingJob(rec.id, prepared.wire, prepared.chunk);
+  const claimed = await storeEditor.claimPendingJob(rec.id, 1000);
+  assert.equal(claimed.state, "syncing");
+  const originalOpId = claimed.pendingJob.wire.header.operationId;
+
+  // Mientras el lease sigue vigente (clock = 1500 < 2000), no debe duplicar ni pisar la subida.
+  let clock = 1500;
+  const orchEditor = createLibrarySyncOrchestrator({
+    store: storeEditor,
+    remote,
+    library: libEditor,
+    session: makeFakeSession(key, scope),
+    validateImage: libEditor.validateImage,
+    makeThumb: libEditor.makeThumb,
+    stampHashes: libEditor.stampRecordHashes,
+    now: () => clock,
+  });
+  const snapActiveLease = await orchEditor.syncNow();
+  assert.equal(snapActiveLease.counts.syncing, 1);
+  assert.equal(remote.getPublishCalls(), 0);
+
+  // Al vencer el lease (clock = 3000 > 2000), retoma automáticamente con el MISMO operationId y completa la subida.
+  clock = 3000;
+  const snapRecovered = await orchEditor.syncNow();
+  assert.equal(snapRecovered.counts.synced, 1);
+  assert.equal(snapRecovered.counts.syncing, 0);
+  assert.deepEqual(remote.getSeenOpIds(), [originalOpId]);
+
+  // El otro dispositivo (owner) descarga el recuerdo recién completado.
+  const orchOwner = createLibrarySyncOrchestrator({
+    store: storeOwner,
+    remote,
+    library: libOwner,
+    session: makeFakeSession(key, scope),
+    validateImage: libOwner.validateImage,
+    makeThumb: libOwner.makeThumb,
+    stampHashes: libOwner.stampRecordHashes,
+  });
+  await orchOwner.syncNow();
+  assert.equal(libOwner.rows.has(rec.id), true);
+
+  // Caso extra: entrada syncing expirada sin pendingJob se regenera como pending sin quedar trabada.
+  const rec2 = makeRecord(2);
+  await libEditor.putRecord(rec2);
+  await storeEditor.upsertRecord({
+    localId: rec2.id,
+    memoryId: rec2.id,
+    state: "syncing",
+    localGeneration: libEditor.rows.get(rec2.id).syncGeneration,
+    pendingJob: null,
+  });
+  const snapOrphan = await orchEditor.syncNow();
+  assert.equal(snapOrphan.counts.synced, 2);
+
+  storeEditor.close();
+  storeOwner.close();
+});
+
