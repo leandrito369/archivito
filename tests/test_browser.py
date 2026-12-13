@@ -207,6 +207,24 @@ class BrowserIntegrationTests(unittest.TestCase):
         self.page.wait_for_function("typeof db !== 'undefined' && db !== null")
         self.assertEqual(self.page.locator("#stat-count").inner_text(), "1")
 
+    def test_vista_movil_sin_desbordamiento_horizontal(self):
+        for width in (320, 390):
+            mobile_ctx = self.browser.new_context(viewport={"width": width, "height": 844})
+            try:
+                mp = mobile_ctx.new_page()
+                mp.goto(self.url)
+                mp.wait_for_function("typeof db !== 'undefined' && db !== null")
+                dims = mp.evaluate(
+                    "() => ({ docW: document.documentElement.clientWidth, scrollW: document.documentElement.scrollWidth })"
+                )
+                self.assertLessEqual(
+                    dims["scrollW"],
+                    dims["docW"],
+                    f"Desbordamiento horizontal en viewport {width}px: {dims}",
+                )
+            finally:
+                mobile_ctx.close()
+
 
 if __name__ == "__main__":
     unittest.main()

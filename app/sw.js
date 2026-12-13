@@ -3,6 +3,8 @@
 /* global importScripts, caches, clients */
 "use strict";
 
+const SW_SHELL_VERSION = "archivito-shell-v4";
+
 if (typeof importScripts === "function" && !globalThis.ArchivitoSwPolicy) {
   importScripts("./sw-policy.js");
 }
@@ -33,7 +35,7 @@ async function precacheOneShellAsset(cache, assetUrl, fetchFn, policy) {
 
 async function precachePublicShell(scope, cachesApi, fetchFn) {
   const policy = getSwPolicy();
-  const cache = await cachesApi.open(policy.CACHE_NAME);
+  const cache = await cachesApi.open(policy.CACHE_NAME || SW_SHELL_VERSION);
   const scopeOrigin = new URL(scope.location.href).origin;
   const scopePath = resolveScopePath(scope);
   await Promise.all(
@@ -47,11 +49,11 @@ async function precachePublicShell(scope, cachesApi, fetchFn) {
 async function purgeStaleShellCaches(cachesApi) {
   const policy = getSwPolicy();
   const existing = await cachesApi.keys();
-  const stale = policy.cachesToPurge(existing, policy.CACHE_NAME);
+  const stale = policy.cachesToPurge(existing, policy.CACHE_NAME || SW_SHELL_VERSION);
   await Promise.all(stale.map(name => cachesApi.delete(name)));
 }
 
-async function handleHtmlShellRequest(cache, cacheKey, request, fetchFn, policy) {
+async function handleNetworkFirstRequest(cache, cacheKey, request, fetchFn, policy) {
   try {
     const fresh = await fetchFn(request);
     if (policy.isCacheableResponse(fresh)) {
@@ -81,10 +83,10 @@ async function handleStaticAssetRequest(cache, cacheKey, request, fetchFn, polic
 
 async function respondToPublicShellRequest(decision, scopeOrigin, request, cachesApi, fetchFn) {
   const policy = getSwPolicy();
-  const cache = await cachesApi.open(policy.CACHE_NAME);
+  const cache = await cachesApi.open(policy.CACHE_NAME || SW_SHELL_VERSION);
   const cacheKey = `${scopeOrigin}${decision.cacheKeyPath}`;
-  if (decision.isHtml) {
-    return handleHtmlShellRequest(cache, cacheKey, request, fetchFn, policy);
+  if (decision.isHtml || decision.cacheKeyPath.endsWith(".js")) {
+    return handleNetworkFirstRequest(cache, cacheKey, request, fetchFn, policy);
   }
   return handleStaticAssetRequest(cache, cacheKey, request, fetchFn, policy);
 }

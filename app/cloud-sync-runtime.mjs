@@ -6,8 +6,11 @@ import { createRealtimeSignalSubscriber } from "./sync-realtime-signal.mjs";
 import { createLibrarySyncOrchestrator } from "./sync-library-bridge.mjs";
 import { inspectConflict, resolveConflict } from "./sync-conflict-resolver.mjs";
 
-const DEFAULT_AUTO_SYNC_INTERVAL_MS = 45000;
+const DEFAULT_AUTO_SYNC_INTERVAL_MS = 30000;
+const DEFAULT_SIGNAL_POLL_INTERVAL_MS = 4000;
+const DEFAULT_ERROR_RETRY_DELAY_MS = 5000;
 const VISIBILITY_THROTTLE_MS = 5000;
+const BROADCAST_CHANNEL_NAME = "archivito-sync-v1";
 
 function setText(el, text) {
   if (el) {
@@ -245,9 +248,164 @@ function tryCreateRealtime({ createRealtime, client, archiveId, onSignal, isAuth
   }
 }
 
+function isOnlineVisible(ctx) {
+  return ctx.doc?.visibilityState !== "hidden" && ctx.navigator?.onLine !== false;
+}
+
+function indexKnownMemories(snapshot) {
+  const known = new Map();
+  if (!snapshot?.byRecordId) {
+    return known;
+  }
+  for (const badge of snapshot.byRecordId.values()) {
+    if (badge?.memoryId) {
+      known.set(badge.memoryId, badge);
+    }
+  }
+  return known;
+}
+
+function isSignalRowAhead(row, knownByMemory) {
+  const rev = Number(row?.revision);
+  if (!row?.memory_id || !row?.operation_id || !Number.isSafeInteger(rev) || rev < 1) {
+    return false;
+  }
+  const local = knownByMemory.get(row.memory_id);
+  if (!local || rev > local.revision) {
+    return true;
+  }
+  return Boolean(local.operationId && row.operation_id !== local.operationId);
+}
+
+export function hasRemoteSignalDelta(signals, snapshot) {
+  if (!Array.isArray(signals) || signals.length === 0) {
+    return false;
+  }
+  const knownByMemory = indexKnownMemories(snapshot);
+  return signals.some(row => isSignalRowAhead(row, knownByMemory));
+}
+
+async function syncClientRealtimeJwt(client) {
+  if (typeof client?.auth?.getSession !== "function" || typeof client?.realtime?.setAuth !== "function") {
+    return;
+  }
+  try {
+    const res = await client.auth.getSession();
+    const token = res?.data?.session?.access_token;
+    if (typeof token === "string" && token) {
+      await client.realtime.setAuth(token);
+    }
+  } catch {
+    // Si falla el ajuste inicial, el suscriptor de sesión reintentará al refrescar.
+  }
+}
+
+function bindCrossTabChannel(BroadcastChannelCtor, archiveId, onRemoteTabChange) {
+  if (typeof BroadcastChannelCtor !== "function") {
+    return { notify() {}, close() {} };
+  }
+  try {
+    const channel = new BroadcastChannelCtor(BROADCAST_CHANNEL_NAME);
+    channel.onmessage = event => {
+      if (event?.data?.type === "sync" && event.data.archiveId === archiveId) {
+        onRemoteTabChange();
+      }
+    };
+    return {
+      notify() {
+        try {
+          channel.postMessage({ type: "sync", archiveId });
+        } catch {
+          // Canal cerrado o restringido.
+        }
+      },
+      close() {
+        try {
+          channel.close();
+        } catch {
+          // Canal ya cerrado.
+        }
+      },
+    };
+  } catch {
+    return { notify() {}, close() {} };
+  }
+}
+
+async function checkRemoteSignalsOnce(client, archiveId, getOrchestrator, triggerSync) {
+  const orch = getOrchestrator();
+  if (!orch || orch.getSnapshot()?.running) {
+    return;
+  }
+  try {
+    const { data, error } = await client
+      .from("archive_sync_signals")
+      .select("memory_id,operation_id,revision")
+      .eq("archive_id", archiveId);
+    if (!error && hasRemoteSignalDelta(data, orch.getSnapshot())) {
+      triggerSync();
+    }
+  } catch {
+    // Consulta liviana tolerante a cortes de red; el respaldo periódico reintenta.
+  }
+}
+
+function bindSignalPoller(ctx, client, archiveId, getOrchestrator, triggerSync) {
+  const canPoll =
+    ctx.signalPollIntervalMs > 0 &&
+    typeof ctx.setIntervalFn === "function" &&
+    typeof client?.from === "function";
+  if (!canPoll) {
+    return null;
+  }
+  let inFlight = false;
+  const pollOnce = async () => {
+    if (inFlight || !isOnlineVisible(ctx)) {
+      return;
+    }
+    inFlight = true;
+    try {
+      await checkRemoteSignalsOnce(client, archiveId, getOrchestrator, triggerSync);
+    } finally {
+      inFlight = false;
+    }
+  };
+  const timer = ctx.setIntervalFn(() => void pollOnce(), ctx.signalPollIntervalMs);
+  timer?.unref?.();
+  return () => ctx.clearIntervalFn?.(timer);
+}
+
+function createErrorRetryScheduler(ctx, triggerSync) {
+  let retryTimer = null;
+  const clear = () => {
+    if (retryTimer !== null) {
+      ctx.clearTimeoutFn?.(retryTimer);
+      retryTimer = null;
+    }
+  };
+  const observe = snap => {
+    if (!snap || snap.running || !(snap.counts?.error > 0)) {
+      clear();
+      return;
+    }
+    if (retryTimer !== null || !(ctx.errorRetryDelayMs > 0) || typeof ctx.setTimeoutFn !== "function") {
+      return;
+    }
+    retryTimer = ctx.setTimeoutFn(() => {
+      retryTimer = null;
+      if (isOnlineVisible(ctx)) {
+        triggerSync({ forceRetry: true });
+      }
+    }, ctx.errorRetryDelayMs);
+    retryTimer?.unref?.();
+  };
+  return { observe, clear };
+}
+
 async function teardownActive(state, elements, getLibrary) {
   const current = state.active;
   state.active = null;
+  state.activating = false;
   if (elements?.panel) {
     elements.panel.hidden = true;
   }
@@ -266,6 +424,8 @@ async function teardownActive(state, elements, getLibrary) {
   }
   current.unsubscribeMutation?.();
   current.cleanupTriggers?.();
+  current.closeTabs?.();
+  current.clearErrorRetry?.();
   try {
     await current.orchestrator.stop();
   } catch {
@@ -284,10 +444,9 @@ function bindPeriodicSync(ctx, triggerSync) {
     return null;
   }
   const timer = ctx.setIntervalFn(() => {
-    if (ctx.doc?.visibilityState === "hidden" || ctx.navigator?.onLine === false) {
-      return;
+    if (isOnlineVisible(ctx)) {
+      triggerSync();
     }
-    triggerSync();
   }, ctx.autoSyncIntervalMs);
   timer?.unref?.();
   return () => ctx.clearIntervalFn?.(timer);
@@ -333,17 +492,22 @@ function bindAutoSyncListeners(ctx, triggerSync) {
   };
 }
 
-function bindSyncTriggers(ctx, library, runEpoch, getOrchestrator) {
+function bindSyncTriggers(ctx, library, client, archiveId, runEpoch, getOrchestrator) {
   const triggerSync = (opts = {}) => {
     const orch = getOrchestrator();
     if (ctx.state.epoch === runEpoch && orch) {
       void orch.syncNow(opts);
     }
   };
-  const unsubscribeMutation = typeof library.onMutation === "function"
-    ? library.onMutation(() => triggerSync())
+  const unsubscribeMutation = !ctx.state.hasPersistentMutationListener && typeof library.onMutation === "function"
+    ? library.onMutation(() => triggerSync({ forceRetry: true }))
     : null;
-  const cleanupTriggers = bindAutoSyncListeners(ctx, triggerSync);
+  const cleanupAuto = bindAutoSyncListeners(ctx, triggerSync);
+  const stopSignals = bindSignalPoller(ctx, client, archiveId, getOrchestrator, triggerSync);
+  const cleanupTriggers = () => {
+    cleanupAuto();
+    stopSignals?.();
+  };
   if (ctx.elements?.panel) {
     ctx.elements.panel.hidden = false;
   }
@@ -375,6 +539,11 @@ async function activateForUnlockedSession(ctx, runEpoch) {
     store.close();
     return;
   }
+  await syncClientRealtimeJwt(client);
+  if (runEpoch !== ctx.state.epoch) {
+    store.close();
+    return;
+  }
   const remote = ctx.createRemote({
     client,
     url: ctx.url,
@@ -386,7 +555,9 @@ async function activateForUnlockedSession(ctx, runEpoch) {
     fenced: true,
   });
   let orchestrator = null;
-  const triggers = bindSyncTriggers(ctx, library, runEpoch, () => orchestrator);
+  const triggers = bindSyncTriggers(ctx, library, client, scope.archiveId, runEpoch, () => orchestrator);
+  const tabs = bindCrossTabChannel(ctx.BroadcastChannelCtor, scope.archiveId, () => triggers.triggerSync());
+  const errorRetry = createErrorRetryScheduler(ctx, triggers.triggerSync);
   const realtime = tryCreateRealtime({
     createRealtime: ctx.createRealtime,
     client,
@@ -394,6 +565,7 @@ async function activateForUnlockedSession(ctx, runEpoch) {
     onSignal: () => triggers.triggerSync(),
     isAuthorized: () => ctx.session.getState().unlocked,
   });
+  let lastSyncedCount = 0;
   orchestrator = ctx.createOrchestrator({
     store,
     remote,
@@ -408,6 +580,11 @@ async function activateForUnlockedSession(ctx, runEpoch) {
         return;
       }
       renderSyncElements(ctx.elements, snap);
+      errorRetry.observe(snap);
+      if (!snap.running && snap.counts?.synced > lastSyncedCount) {
+        tabs.notify();
+      }
+      lastSyncedCount = snap.counts?.synced || 0;
       library.rerender?.();
     },
   });
@@ -418,13 +595,18 @@ async function activateForUnlockedSession(ctx, runEpoch) {
     orchestrator,
     unsubscribeMutation: triggers.unsubscribeMutation,
     cleanupTriggers: triggers.cleanupTriggers,
+    notifyTabs: tabs.notify,
+    closeTabs: tabs.close,
+    clearErrorRetry: errorRetry.clear,
   };
   if (ctx.elements?.reviewConflicts) {
     ctx.elements.reviewConflicts.onclick = () => void ctx.state.conflictDialog?.open?.();
   }
   renderSyncElements(ctx.elements, orchestrator.getSnapshot());
   orchestrator.start();
-  await orchestrator.syncNow();
+  const forceRetry = ctx.state.pendingMutation;
+  ctx.state.pendingMutation = false;
+  await orchestrator.syncNow({ forceRetry });
 }
 
 export function createCloudSyncRuntime({
@@ -444,14 +626,27 @@ export function createCloudSyncRuntime({
   navigatorObj = globalThis.navigator,
   setIntervalFn = globalThis.setInterval?.bind(globalThis),
   clearIntervalFn = globalThis.clearInterval?.bind(globalThis),
+  setTimeoutFn = globalThis.setTimeout?.bind(globalThis),
+  clearTimeoutFn = globalThis.clearTimeout?.bind(globalThis),
+  BroadcastChannelCtor = globalThis.BroadcastChannel,
   autoSyncIntervalMs = DEFAULT_AUTO_SYNC_INTERVAL_MS,
+  signalPollIntervalMs = DEFAULT_SIGNAL_POLL_INTERVAL_MS,
+  errorRetryDelayMs = DEFAULT_ERROR_RETRY_DELAY_MS,
   now = () => Date.now(),
 } = {}) {
   if (!session || typeof session.subscribe !== "function" || typeof session.getState !== "function") {
     throw new Error("Controlador de sesión requerido para el runtime de sincronización.");
   }
 
-  const state = { epoch: 0, active: null, disposed: false, conflictDialog: null };
+  const state = {
+    epoch: 0,
+    active: null,
+    activating: false,
+    pendingMutation: false,
+    hasPersistentMutationListener: false,
+    disposed: false,
+    conflictDialog: null,
+  };
   const ctx = {
     session,
     getLibrary,
@@ -468,10 +663,31 @@ export function createCloudSyncRuntime({
     navigator: navigatorObj,
     setIntervalFn,
     clearIntervalFn,
+    setTimeoutFn,
+    clearTimeoutFn,
+    BroadcastChannelCtor,
     autoSyncIntervalMs,
+    signalPollIntervalMs,
+    errorRetryDelayMs,
     now,
     state,
   };
+
+  let unsubscribePersistentMutation = null;
+  const initialLibrary = getLibrary?.();
+  if (typeof initialLibrary?.onMutation === "function") {
+    state.hasPersistentMutationListener = true;
+    unsubscribePersistentMutation = initialLibrary.onMutation(() => {
+      if (state.disposed) {
+        return;
+      }
+      if (state.active) {
+        void state.active.orchestrator.syncNow({ forceRetry: true }).then(() => state.active?.notifyTabs?.());
+      } else {
+        state.pendingMutation = true;
+      }
+    });
+  }
 
   async function handleSessionChange(sessionState) {
     if (state.disposed) {
@@ -482,9 +698,10 @@ export function createCloudSyncRuntime({
       await teardownActive(state, elements, getLibrary);
       return;
     }
-    if (state.active) {
+    if (state.active || state.activating) {
       return;
     }
+    state.activating = true;
     const runEpoch = ++state.epoch;
     try {
       await activateForUnlockedSession(ctx, runEpoch);
@@ -494,6 +711,10 @@ export function createCloudSyncRuntime({
           elements.panel.hidden = false;
         }
         setText(elements?.status, `No se pudo iniciar la sincronización: ${error?.message || "error inesperado"}`);
+      }
+    } finally {
+      if (runEpoch === state.epoch) {
+        state.activating = false;
       }
     }
   }
@@ -545,6 +766,7 @@ export function createCloudSyncRuntime({
     async dispose() {
       state.disposed = true;
       state.epoch += 1;
+      unsubscribePersistentMutation?.();
       unsubscribeSession();
       await teardownActive(state, elements, getLibrary);
     },

@@ -110,6 +110,7 @@ test("PWA (Fase 3 · PR 1): manifest.webmanifest, íconos, meta tags iOS, sw.js 
 
   const headers=await readFile(join(dist,"_headers"),"utf8");
   assert.match(headers,/\/app\/sw\.js[\s\S]*Cache-Control: no-cache/);
+  assert.match(headers,/\/app\/sw-policy\.js[\s\S]*Cache-Control: no-cache/);
   assert.match(headers,/\/app\/manifest\.webmanifest[\s\S]*application\/manifest\+json/);
 
   const respaldo=await readFile(join(app,"respaldo-v4.html"),"utf8");

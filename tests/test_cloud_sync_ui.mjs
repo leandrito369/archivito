@@ -117,7 +117,7 @@ function makeFakeSupabase(state) {
       return client;
     },
     getLastOptions: () => lastOptions,
-    triggerAuthChange: event => authListener?.(event),
+    triggerAuthChange: (event, session = null) => authListener?.(event, session),
   };
 }
 
@@ -336,9 +336,17 @@ test("CLOUD-05 (ADR-0004): desbloqueo automático solo Google, conservación ant
   assert.equal(elements.triggerLabel.textContent, "Sincronizado");
   assert.match(elements.status.textContent, /sincronización automática está activa/);
 
-  // INITIAL_SESSION y TOKEN_REFRESHED mientras está desbloqueado NO bloquean RAM.
+  // INITIAL_SESSION, TOKEN_REFRESHED y SIGNED_IN del mismo usuario NO bloquean RAM.
   supa.triggerAuthChange("INITIAL_SESSION");
   supa.triggerAuthChange("TOKEN_REFRESHED");
+  supa.triggerAuthChange("SIGNED_IN", { user: { id: "11111111-1111-4111-8111-111111111111" } });
+  supa.triggerAuthChange("SIGNED_IN", null);
+  await waitTick();
+  assert.equal(controller.getState().unlocked, true);
+
+  // SIGNED_IN con otro usuario sí bloquea RAM y refresca sesión.
+  supa.triggerAuthChange("SIGNED_IN", { user: { id: "99999999-9999-4999-8999-999999999999" } });
+  assert.equal(controller.getState().unlocked, false);
   await waitTick();
   assert.equal(controller.getState().unlocked, true);
 
