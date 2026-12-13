@@ -1,7 +1,7 @@
 // CLOUD-03 / Fase 2 · PR 2: orquestador bidireccional entre la biblioteca local IndexedDB
 // (nuestro-archivo-cartas-v1) y el motor incremental cifrado E.5.6.
 // Sin DOM directo; 100 % verificable en pruebas unitarias Node y ejecutable en navegador.
-import { prepareIncremental, decodeIncremental } from "./sync-incremental.mjs";
+import { prepareIncremental, decodeIncremental, readIncrementalRecord } from "./sync-incremental.mjs";
 import { makeIncrementalWire, validateIncrementalWire } from "./sync-incremental-wire.mjs";
 import { sha256Hex } from "./shared-crypto.mjs";
 import {
@@ -58,6 +58,7 @@ function normalizeRecordForIncremental(record) {
     tags: Array.isArray(record.tags) ? record.tags : [],
     favorite: Boolean(record.favorite),
     deletedAt: record.deletedAt ?? null,
+    ...(record.purgedAt ? { purgedAt: record.purgedAt } : {}),
     createdAt: record.createdAt || new Date().toISOString(),
     updatedAt: record.updatedAt || new Date().toISOString(),
     pages: pages.map((page, index) => ({
@@ -136,7 +137,9 @@ function buildSnapshotCounts(entries) {
   const byRecordId = new Map();
   for (const entry of entries) {
     const state = SYNC_STATES.includes(entry.state) ? entry.state : "local";
-    counts[state] += 1;
+    if (!entry.purged) {
+      counts[state] += 1;
+    }
     byRecordId.set(entry.localId, {
       state,
       label: SYNC_STATUS_LABELS[state],
@@ -145,6 +148,7 @@ function buildSnapshotCounts(entries) {
       revision: entry.headWire?.header?.revision ?? 0,
       conflict: entry.conflict ?? null,
       lastError: entry.lastError ?? null,
+      purged: entry.purged === true,
     });
   }
   return { counts, byRecordId };
@@ -273,8 +277,28 @@ async function pushSingleRecord(ctx, entry, localRecord, signal) {
         quotaUsedBytes: meta.quotaUsedBytes + claimed.pendingJob.size,
         lastError: null,
       });
+      if (localRecord.purgedAt) {
+        await finalizePurgedRecord(ctx, claimed.localId);
+      }
     }
   }
+  return true;
+}
+
+// CLOUD-05: una vez publicada (o recibida) la lápida, se elimina la copia local física
+// y la entrada queda marcada como purgada para no volver a descargar ese recuerdo.
+async function finalizePurgedRecord(ctx, localId) {
+  await ctx.library.deleteRecord?.(localId);
+  const entry = await ctx.store.getRecord(localId);
+  if (entry && !entry.purged) {
+    await ctx.store.upsertRecord({ ...entry, purged: true });
+  }
+}
+
+async function applyRemoteTombstone(ctx, head, manifest, existing, record) {
+  const targetLocalId = existing?.localId || record.id || head.memoryId;
+  await ctx.store.acceptRemoteHead(targetLocalId, head.memoryId, manifest.wire, null);
+  await finalizePurgedRecord(ctx, targetLocalId);
   return true;
 }
 
@@ -301,6 +325,12 @@ async function pullSingleHead(ctx, head, localById, signal) {
   const manifest = await ctx.remote.manifest(head.memoryId, head.operationId, { signal });
   if (!manifest) {
     return true;
+  }
+  const remoteRecord = await ctx.session.withUnlocked(async key =>
+    readIncrementalRecord(key, manifest.expected, manifest.header),
+  );
+  if (remoteRecord.purgedAt) {
+    return applyRemoteTombstone(ctx, head, manifest, existing, remoteRecord);
   }
   const decoded = await ctx.session.withUnlocked(async key =>
     decodeIncremental(key, manifest.expected, manifest.header, {
@@ -341,8 +371,17 @@ function isEligibleToPush(entry, nowMs, forceRetry) {
   return (entry.pendingJob?.nextRetryAt ?? 0) <= nowMs;
 }
 
-async function reconcileOneLocalRecord(store, record, existing) {
+async function reconcileOneLocalRecord(ctx, record, existing) {
+  const { store } = ctx;
   const currentGen = generationOf(record);
+  if (record.purgedAt && !existing?.headWire && existing?.state !== "syncing") {
+    // Nunca llegó a la nube: no hace falta lápida remota, se borra solo localmente.
+    await ctx.library.deleteRecord?.(record.id);
+    if (existing) {
+      await store.upsertRecord({ ...existing, state: "local", pendingJob: null, lastError: null, purged: true });
+    }
+    return;
+  }
   if (!existing) {
     await store.upsertRecord({
       localId: record.id,
@@ -375,7 +414,7 @@ async function reconcileLibraryRecords(ctx) {
   const localRecords = (await ctx.library.listRecords()).filter(record => record && !record.demo);
   const existingList = await ctx.store.listRecords();
   const byLocalId = new Map(existingList.map(entry => [entry.localId, entry]));
-  await runSequentially(localRecords, record => reconcileOneLocalRecord(ctx.store, record, byLocalId.get(record.id) || null));
+  await runSequentially(localRecords, record => reconcileOneLocalRecord(ctx, record, byLocalId.get(record.id) || null));
   return localRecords;
 }
 

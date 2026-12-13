@@ -316,6 +316,12 @@ function assertValidThumb(thumb){
  if(!(thumb instanceof Blob)||!types.has(thumb.type)||thumb.size<1){fail();}
  return thumb;
 }
+// CLOUD-05: lectura autenticada solo de metadatos (sin descargar imágenes), usada para
+// detectar lápidas de borrado definitivo antes de traer activos cifrados.
+export async function readIncrementalRecord(key,expected,input){
+ const {manifest:m}=await authenticatedManifest(key,expected,input);
+ return {...m.record,deletedAt:m.record.deletedAt??null,purgedAt:m.record.purgedAt??null};
+}
 export async function decodeIncremental(key,expected,input,{readAsset,validateImage,makeThumb}={}){
  if(typeof readAsset!=="function"||typeof validateImage!=="function"||typeof makeThumb!=="function"){fail();}
  const {header:h,manifest:m}=await authenticatedManifest(key,expected,input);

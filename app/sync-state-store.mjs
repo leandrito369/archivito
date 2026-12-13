@@ -231,6 +231,7 @@ function normalizeRecordEntry(id, entry) {
     pendingJob: entry.pendingJob ?? null,
     conflict: entry.conflict ?? null,
     lastError: entry.lastError ?? null,
+    purged: entry.purged === true,
     updatedAt: entry.updatedAt ?? new Date().toISOString(),
   };
 }

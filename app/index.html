@@ -384,7 +384,7 @@ async function refreshStorageSummary(){
     el.textContent=`Colección estimada: ~${ArchivitoBackupPlan.formatBytes(bytes)}${qTxt}${bTxt}${tTxt}${dTxt}`;
   }catch{/* API StorageManager no disponible */}
 }
-async function refresh(){records=await all();lastIntegrity=null;render();void refreshStorageSummary();}
+async function refresh(){records=(await all()).filter(r=>!r.purgedAt);lastIntegrity=null;render();void refreshStorageSummary();}
 function render(){
   const allNorm=records.map(normalized);
   const {active,trashed}=ArchivitoPreservation.partitionByTrash(allNorm);
@@ -679,19 +679,32 @@ async function restoreRecordById(id){
   await refresh();notifyLocalMutation();
   tell(`«${restored.title}» se restauró a tu biblioteca.`);
 }
+const CLOUD_LINKED_KEY='archivito-cloud-linked-v1';
+function isCloudLinked(){try{return localStorage.getItem(CLOUD_LINKED_KEY)==='1';}catch{return false;}}
+// CLOUD-05: con archivo compartido, el borrado definitivo deja una lápida oculta que la
+// sincronización publica para que desaparezca también en los demás dispositivos.
+async function purgeRecordsById(ids){
+  if(!isCloudLinked()){await atomicDelete(ids);return false;}
+  const time=new Date().toISOString();
+  const targets=records.filter(r=>ids.includes(r.id)).map(r=>({...r,purgedAt:time,updatedAt:time}));
+  await atomicPut(targets);
+  return true;
+}
 async function purgeRecord(r){
   if(!confirm(`¿Eliminar definitivamente «${r.title}»? Esta operación no se puede deshacer. Exportá un respaldo si querés conservarlo.`)){return;}
-  await del(r.id);
+  const shared=await purgeRecordsById([r.id]);
   if(current?.id===r.id){closeViewer();}
   await refresh();
-  tell(`«${r.title}» se eliminó definitivamente de este navegador.`);
+  if(shared){notifyLocalMutation();}
+  tell(shared?`«${r.title}» se eliminó definitivamente en todos tus dispositivos.`:`«${r.title}» se eliminó definitivamente de este navegador.`);
 }
 async function emptyTrash(){
   const {trashed}=ArchivitoPreservation.partitionByTrash(records);
   if(!trashed.length){return;}
   if(!confirm(`¿Eliminar definitivamente ${trashed.length} recuerdo(s) de la papelera? Esta operación no se puede deshacer.`)){return;}
-  await atomicDelete(trashed.map(r=>r.id));
+  const shared=await purgeRecordsById(trashed.map(r=>r.id));
   await refresh();
+  if(shared){notifyLocalMutation();}
   tell(`Papelera vaciada (${trashed.length} recuerdos eliminados definitivamente).`);
 }
 async function runIntegrityCheck(){
@@ -894,6 +907,8 @@ globalThis.ArchivitoLocalLibrary=Object.freeze({
   validateImage,
   makeThumb:thumbnail,
   stampRecordHashes:rec=>ArchivitoPreservation.stampRecordHashes(rec),
+  deleteRecord:async id=>{await ensureDb();await del(id);await refresh();},
+  markCloudLinked:()=>{try{localStorage.setItem(CLOUD_LINKED_KEY,'1');}catch{/* almacenamiento local restringido */}},
   rerender:()=>render(),
   onMutation:fn=>{if(typeof fn!=='function'){return()=>{};}mutationListeners.add(fn);return()=>mutationListeners.delete(fn);},
 });
