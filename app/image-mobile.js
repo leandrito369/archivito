@@ -402,7 +402,7 @@
   // y cualquier caso donde la re-codificación no ahorre al menos 15 %.
   async function optimizeImageForStorage(blob, options = {}) {
     if (!(blob instanceof Blob)) {
-      throw new Error("Imagen inválida para optimizar.");
+      throw new TypeError("Imagen inválida para optimizar.");
     }
     const maxSide = options.maxSide ?? OPTIMIZE_DEFAULTS.maxSide;
     const quality = options.quality ?? OPTIMIZE_DEFAULTS.quality;

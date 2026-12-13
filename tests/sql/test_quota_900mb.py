@@ -4,7 +4,7 @@ under the restricted non-superuser admin role (e56_deploy_admin).
 """
 import json
 from test_incremental_cert_multisession import ROOT, SC, KEY, uid, lit, run
-from test_incremental_production_enable import wire_for
+from test_incremental_production_enable import build_wire
 
 PATCHED_STEP_MD5 = "d010b597b7cc21cae66b9fa09d01e3d0"
 QUOTA_900MB = 943718400
@@ -68,8 +68,9 @@ def main():
     assert heads_res["quotaLimitBytes"] == QUOTA_900MB
 
     # 4. Editor claim() acquires a ~120 second lease (> 60 s) and can reclaim after expiry.
-    mem, op, asset = uid(), uid(), uid()
-    wire = wire_for(archive, mem, op, asset)
+    mem, asset = uid(), uid()
+    wire = build_wire(archive, mem, asset)
+    op = wire["header"]["operationId"]
     claimed = json.loads(
         run(
             f"set role service_role; select public.sync_inc_cert_http({lit(editor)}, {lit(s_editor)}, 'claim', {lit(archive)}, {lit(json.dumps(wire))}::jsonb)::text;"
