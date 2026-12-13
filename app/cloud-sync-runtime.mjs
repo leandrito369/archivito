@@ -384,11 +384,12 @@ function createErrorRetryScheduler(ctx, triggerSync) {
     }
   };
   const observe = snap => {
-    if (!snap || snap.running || !(snap.counts?.error > 0)) {
+    if (!snap || snap.running || Number(snap.counts?.error || 0) <= 0) {
       clear();
       return;
     }
-    if (retryTimer !== null || !(ctx.errorRetryDelayMs > 0) || typeof ctx.setTimeoutFn !== "function") {
+    const retryDelay = Number(ctx.errorRetryDelayMs || 0);
+    if (retryTimer !== null || retryDelay <= 0 || typeof ctx.setTimeoutFn !== "function") {
       return;
     }
     retryTimer = ctx.setTimeoutFn(() => {
@@ -396,7 +397,7 @@ function createErrorRetryScheduler(ctx, triggerSync) {
       if (isOnlineVisible(ctx)) {
         triggerSync({ forceRetry: true });
       }
-    }, ctx.errorRetryDelayMs);
+    }, retryDelay);
     retryTimer?.unref?.();
   };
   return { observe, clear };
