@@ -18,6 +18,7 @@ import {
   formatSyncStatus,
   formatSyncCounts,
   formatQuotaSummary,
+  formatHeaderSyncBadge,
   createCloudSyncRuntime,
 } from "../app/cloud-sync-runtime.mjs";
 
@@ -615,21 +616,29 @@ test("CLOUD-03 (Fase 2 · PR 2): orquestador drena > 8 recuerdos (12), sincroniz
   storeB.close();
 });
 
-test("CLOUD-03 (Fase 2 · PR 2): cloud-sync-runtime formatea estados y gestiona ciclo completo unlock -> sync -> mutation/online -> lock -> dispose", async () => {
-  assert.match(formatSyncStatus(null), /espera/);
+test("CLOUD-03 / CLOUD-05: cloud-sync-runtime formatea estados, actualiza pill de cabecera y gestiona sincronización automática completa", async () => {
+  assert.match(formatSyncStatus(null), /lista/);
   assert.match(formatSyncStatus({ running: true }), /Sincronizando/);
   assert.match(formatSyncStatus({ running: false, lastError: "fallo" }), /Atención: fallo/);
   assert.match(formatSyncStatus({ running: false, counts: { conflict: 2 } }), /2 conflicto/);
-  assert.match(formatSyncStatus({ running: false, counts: { error: 1 } }), /1 recuerdo\(s\) con error/);
+  assert.match(formatSyncStatus({ running: false, counts: { error: 1 } }), /1 recuerdo\(s\) esperando reconexión/);
   assert.match(formatSyncStatus({ running: false, counts: { pending: 3 } }), /3 recuerdo\(s\) pendiente/);
-  assert.match(formatSyncStatus({ running: false, counts: {}, lastSyncAt: "2026-12-10T14:30:00.000Z" }), /14:30:00 UTC/);
-  assert.match(formatSyncStatus({ running: false, counts: {} }), /lista en este dispositivo/);
+  assert.match(formatSyncStatus({ running: false, counts: {}, lastSyncAt: "2026-12-10T14:30:00.000Z" }), /14:30 UTC/);
+  assert.match(formatSyncStatus({ running: false, counts: {} }), /automática activa/);
+
+  assert.deepEqual(formatHeaderSyncBadge(null), { label: "Sincronizado", dotClass: "unlocked" });
+  assert.deepEqual(formatHeaderSyncBadge({ running: true }), { label: "Sincronizando…", dotClass: "online" });
+  assert.deepEqual(formatHeaderSyncBadge({ counts: { conflict: 2 } }), { label: "Conflicto (2)", dotClass: "conflict" });
+  assert.deepEqual(formatHeaderSyncBadge({ counts: { error: 1 } }), { label: "Reintentando…", dotClass: "online" });
+  assert.deepEqual(formatHeaderSyncBadge({ lastError: "net" }), { label: "Reintentando…", dotClass: "online" });
+  assert.deepEqual(formatHeaderSyncBadge({ counts: { pending: 4 } }), { label: "Pendiente (4)", dotClass: "online" });
+  assert.deepEqual(formatHeaderSyncBadge({ counts: { synced: 3 } }), { label: "Sincronizado", dotClass: "unlocked" });
 
   assert.equal(formatSyncCounts({ synced: 4, pending: 1, conflict: 0, error: 0 }), "Sincronizados: 4 · Pendientes: 1 · Conflictos: 0 · Errores: 0");
-  assert.match(formatQuotaSummary(null), /pendiente de consulta/);
+  assert.match(formatQuotaSummary(null), /consultando/);
   assert.match(formatQuotaSummary({ level: "ok", usedBytes: 1024, limitBytes: 10240, ratio: 0.1 }), /10 %/);
   assert.match(formatQuotaSummary({ level: "warning", usedBytes: 8192, limitBytes: 10240, ratio: 0.8 }), /Revisar espacio/);
-  assert.match(formatQuotaSummary({ level: "critical", usedBytes: 9728, limitBytes: 10240, ratio: 0.95 }), /Casi llena/);
+  assert.match(formatQuotaSummary({ level: "critical", usedBytes: 9728, limitBytes: 10240, ratio: 0.95 }), /Casi lleno/);
   assert.match(formatQuotaSummary({ level: "exceeded", usedBytes: 11264, limitBytes: 10240, ratio: 1.1 }), /Límite alcanzado/);
 
   assert.throws(() => createCloudSyncRuntime({}));
@@ -669,7 +678,16 @@ test("CLOUD-03 (Fase 2 · PR 2): cloud-sync-runtime formatea estados y gestiona 
     },
   };
 
+  const dotClasses = new Set();
   const elements = {
+    triggerLabel: { textContent: "" },
+    dot: {
+      classList: {
+        toggle(name, force) {
+          if (force) { dotClasses.add(name); } else { dotClasses.delete(name); }
+        },
+      },
+    },
     panel: { hidden: true },
     status: { textContent: "" },
     quota: { textContent: "" },
@@ -677,6 +695,12 @@ test("CLOUD-03 (Fase 2 · PR 2): cloud-sync-runtime formatea estados y gestiona 
     syncNow: { disabled: true, onclick: null },
   };
   const winEvents = new Map();
+  const docEvents = new Map();
+  let visibilityState = "visible";
+  let onLine = true;
+  let nowMs = 10000;
+  let intervalCb = null;
+  let intervalCleared = false;
   let storeClosed = false;
 
   const runtime = createCloudSyncRuntime({
@@ -697,37 +721,74 @@ test("CLOUD-03 (Fase 2 · PR 2): cloud-sync-runtime formatea estados y gestiona 
     createRemote: () => remoteHub,
     addEventListener: (ev, fn) => winEvents.set(ev, fn),
     removeEventListener: ev => winEvents.delete(ev),
+    doc: {
+      get visibilityState() { return visibilityState; },
+      addEventListener: (ev, fn) => docEvents.set(ev, fn),
+      removeEventListener: ev => docEvents.delete(ev),
+    },
+    navigatorObj: {
+      get onLine() { return onLine; },
+    },
+    setIntervalFn: fn => {
+      intervalCb = fn;
+      return { unref() {} };
+    },
+    clearIntervalFn: () => {
+      intervalCleared = true;
+      intervalCb = null;
+    },
+    autoSyncIntervalMs: 45000,
+    now: () => nowMs,
   });
 
   assert.equal(runtime.badgeFor("any"), null);
   assert.equal(runtime.getSnapshot(), null);
   assert.equal(await runtime.syncNow(), null);
 
-  // Desbloquear clave -> monta orquestador, sincroniza, muestra panel y badges.
+  // Desbloquear clave -> monta orquestador, sincroniza, muestra panel y pill en cabecera.
   session.emit({ unlocked: true });
   await new Promise(resolve => setTimeout(resolve, 120));
   assert.equal(elements.panel.hidden, false);
   assert.equal(elements.syncNow.disabled, false);
+  assert.equal(elements.triggerLabel.textContent, "Sincronizado");
+  assert.equal(dotClasses.has("unlocked"), true);
   assert.equal(runtime.getSnapshot().counts.synced, 1);
   assert.equal(runtime.badgeFor([...lib.rows.keys()][0]).state, "synced");
   assert.ok(lib.getRerenders() >= 1);
 
-  // Mutación local + evento online + botón manual disparan sync.
+  // Mutación local + evento online + visibilitychange + pageshow + intervalo periódico disparan sync.
   const rec2 = makeRecord(2);
   await lib.saveLocalUserEdit(rec2);
   await new Promise(resolve => setTimeout(resolve, 120));
   assert.equal(runtime.getSnapshot().counts.synced, 2);
 
   winEvents.get("online")?.();
+  docEvents.get("visibilitychange")?.();
+  // Segunda llamada dentro de los 5 s se omite por throttle; luego de 6 s se ejecuta.
+  nowMs += 1000;
+  winEvents.get("pageshow")?.();
+  nowMs += 6000;
+  winEvents.get("pageshow")?.();
+  visibilityState = "hidden";
+  docEvents.get("visibilitychange")?.();
+  intervalCb?.(); // oculto: omitido
+  visibilityState = "visible";
+  onLine = false;
+  intervalCb?.(); // sin conexión: omitido
+  onLine = true;
+  intervalCb?.(); // visible + online: ejecuta sync automático
   elements.syncNow.onclick?.();
   await runtime.syncNow({ forceRetry: true });
   assert.match(elements.counts.textContent, /Sincronizados: 2/);
 
-  // Bloquear clave -> desmonta orquestador, cierra store, oculta panel y limpia badges.
+  // Bloquear clave -> desmonta orquestador, limpia listeners/timer, cierra store y oculta panel.
   session.emit({ unlocked: false });
   await new Promise(resolve => setTimeout(resolve, 50));
   assert.equal(elements.panel.hidden, true);
   assert.equal(storeClosed, true);
+  assert.equal(intervalCleared, true);
+  assert.equal(winEvents.size, 0);
+  assert.equal(docEvents.size, 0);
   assert.equal(runtime.badgeFor(rec2.id), null);
 
   // Error de activación se muestra limpio en #cloud-sync-status sin romper la página.

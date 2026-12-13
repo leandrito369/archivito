@@ -14,6 +14,8 @@ on:
       - 'tests/sql/test_incremental_realtime_signal.py'
       - 'docs/sql/cloud_04_production_enable_candidate.sql'
       - 'tests/sql/test_incremental_production_enable.py'
+      - 'docs/sql/cloud_05_managed_key_custody.sql'
+      - 'tests/sql/test_managed_key_custody.py'
       - '.github/workflows/incremental-cert-sql.yml'
   workflow_dispatch:
 permissions:
@@ -62,3 +64,7 @@ jobs:
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: python3 tests/sql/test_incremental_production_enable.py
+      - name: Custodia opcional de clave para acceso sólo Google (CLOUD-05)
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: python3 tests/sql/test_managed_key_custody.py

@@ -127,6 +127,7 @@ class ExistingPagesTest(unittest.TestCase):
         self.page.locator("#view-source").click()
         expect(self.page.locator("#view-source")).to_have_text("Ver digitalización")
         self.page.locator("#viewer-close").click()
+        self.page.locator("#tools-drawer > summary").click()
         with self.page.expect_download() as backup_job:
             self.page.locator("#backup-export").click()
         backup=Path(backup_job.value.path()).read_bytes()

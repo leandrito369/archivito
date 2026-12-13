@@ -110,6 +110,8 @@ MOUNT_RUNTIME_JS = """async ({ token, archiveId, userId, recoveryCode, hubUrl })
     url: 'https://demo.supabase.co',
     key: 'sb_publishable_e2e_key',
     elements: {
+      triggerLabel: byId('cloud-trigger-label'),
+      dot: byId('cloud-dot'),
       panel: byId('cloud-sync-panel'),
       status: byId('cloud-sync-status'),
       quota: byId('cloud-quota-summary'),
@@ -364,7 +366,9 @@ class MultiProfileCloudSyncE2ETests(unittest.TestCase):
             page_a.wait_for_function(
                 "() => globalThis.ArchivitoSyncUi.getSnapshot()?.counts?.synced === 1"
             )
-            self.assertIn("Sincronizado", page_a.locator(".tile .sync-chip").first.inner_text())
+            self.assertEqual(page_a.locator("#cloud-trigger-label").inner_text(), "Sincronizado")
+            self.assertEqual(page_a.locator(".tile .sync-chip").count(), 0)
+            self.assertTrue(page_a.locator("#demo").is_hidden())
 
             # El servidor solo almacena ciphertext: jamás texto claro.
             dumped = json.dumps({"heads": self.hub.heads, "assets": self.hub.assets})
@@ -375,7 +379,8 @@ class MultiProfileCloudSyncE2ETests(unittest.TestCase):
             page_b.evaluate("() => globalThis.ArchivitoSyncUi.syncNow()")
             page_b.wait_for_selector(".tile h3")
             self.assertEqual(page_b.locator(".tile h3").first.inner_text(), "Carta desde perfil A")
-            self.assertIn("Sincronizado", page_b.locator(".tile .sync-chip").first.inner_text())
+            self.assertEqual(page_b.locator("#cloud-trigger-label").inner_text(), "Sincronizado")
+            self.assertEqual(page_b.locator(".tile .sync-chip").count(), 0)
 
             # Perfil A envía a papelera -> rev 2 con 0 nuevas imágenes subidas -> Perfil B refleja papelera.
             page_a.locator(".tile").first.click()
@@ -391,19 +396,24 @@ class MultiProfileCloudSyncE2ETests(unittest.TestCase):
             page_b.evaluate("() => globalThis.ArchivitoSyncUi.syncNow()")
             page_b.wait_for_function("() => document.getElementById('trash-badge').textContent === '1'")
 
-            # Corte de red simulado durante la subida: A restaura -> Error preservando operationId -> online reintenta idempotente.
+            # Corte de red simulado durante la subida: A restaura -> Error visible en tarjeta y pill -> online reintenta idempotente.
             self.hub.fail_next_publish = True
             page_a.click('button[data-view="trash"]')
             page_a.click(".trash-restore")
             page_a.wait_for_function(
                 "() => globalThis.ArchivitoSyncUi.getSnapshot()?.counts?.error === 1"
             )
+            page_a.click('button[data-view="all"]')
+            self.assertEqual(page_a.locator(".tile .sync-chip").count(), 1)
+            self.assertEqual(page_a.locator("#cloud-trigger-label").inner_text(), "Reintentando…")
             page_a.evaluate("() => window.dispatchEvent(new Event('online'))")
             page_a.wait_for_function(
                 "() => { const s = globalThis.ArchivitoSyncUi.getSnapshot();"
                 " const first = s?.byRecordId ? [...s.byRecordId.values()][0] : null;"
                 " return s?.counts?.synced === 1 && s?.counts?.error === 0 && first?.revision === 3; }"
             )
+            self.assertEqual(page_a.locator(".tile .sync-chip").count(), 0)
+            self.assertEqual(page_a.locator("#cloud-trigger-label").inner_text(), "Sincronizado")
             self.assertGreaterEqual(len(self.hub.seen_ops), 4)
             self.assertEqual(self.hub.seen_ops[-1], self.hub.seen_ops[-2])
         finally:

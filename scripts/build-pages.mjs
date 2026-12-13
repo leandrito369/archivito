@@ -93,7 +93,7 @@ async function main() {
   const library=await readFile(libraryPath,"utf8");
   if(!library.includes("<head>")||!library.includes("</body>"))throw new Error("HTML de biblioteca inesperado.");
   await writeFile(libraryPath,library.replace("<head>",'<head><meta name="referrer" content="no-referrer"><script src="./auth-return.js"></script>')
-    .replace("</body>",'<script type="module" src="./cloud-entry.js"></script><p style="text-align:center;padding:16px"><a href="./acceso.html" style="color:#eac99a">Acceso compartido (Google)</a></p></body>'),"utf8");
+    .replace("</body>",'<script type="module" src="./cloud-entry.js"></script></body>'),"utf8");
 
   const visorFile = join(appOut, "visor-3d.html");
   const html = await readFile(visorFile, "utf8");

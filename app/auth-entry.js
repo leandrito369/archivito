@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { inspectKeyAccess, createSessionKeyGate } from "./session-key.mjs";
+import { inspectKeyAccess, fetchManagedKey, createSessionKeyGate } from "./session-key.mjs";
 import { AUTH_STORAGE_KEY, resolveAuthStorage } from "./cloud-sync-ui.mjs";
 
 const status = document.querySelector("#status");
@@ -8,7 +8,7 @@ const logout = document.querySelector("#logout");
 const retry = document.querySelector("#retry");
 const url = __ARCHIVITO_SUPABASE_URL__;
 const key = __ARCHIVITO_SUPABASE_PUBLISHABLE_KEY__;
-let client, seq = 0, gate, keyEpoch=0;
+let client, seq = 0, gate, keyEpoch=0, fromOAuthCallback=false;
 const $=id=>document.getElementById(id);
 const keyStatus=$("key-status"), keyCode=$("key-code");
 function clearKeyPanel(){
@@ -28,6 +28,17 @@ function showKeyPanel(access){
  keyCode.disabled=access.fingerprint===null&&access.role!=="owner";
  keyStatus.textContent=keyStatusMessage(access);
  $("key-fingerprint").textContent=access.fingerprint?"Huella registrada: "+access.fingerprint:"";
+}
+async function tryManagedAutoUnlock(token,result){
+ if(!result.fingerprint){return false;}
+ const managedCode=await fetchManagedKey(client,result.archiveId);
+ if(!managedCode||token!==seq){return false;}
+ try{
+  await gate.unlock(managedCode);
+  return token===seq;
+ }catch{
+  return false;
+ }
 }
 async function keyAction(action){
  const e=++keyEpoch;
@@ -61,6 +72,21 @@ function render(state){
   retry.hidden = state !== "error" && state !== "denied";
   retry.disabled = false;
 }
+async function handleAuthorizedAccess(token,result){
+  const roleLabel=result.role==="owner"?"propietario":"editor";
+  const autoUnlocked=await tryManagedAutoUnlock(token,result);
+  if(token!==seq){return;}
+  if(autoUnlocked){
+    show("Acceso autorizado ("+roleLabel+"). Redirigiendo a tu biblioteca…");
+    if(fromOAuthCallback&&typeof location?.replace==="function"){
+      fromOAuthCallback=false;
+      location.replace("./index.html");
+    }
+    return;
+  }
+  show("Acceso autorizado ("+roleLabel+"). Abrí la biblioteca compartida para operar con la nube.");
+  showKeyPanel(result);
+}
 async function refresh(){
   const token=++seq;
   clearKeyPanel();
@@ -72,7 +98,7 @@ async function refresh(){
     render(result.state);
     if(result.state==="signed-out")show("Iniciá sesión para solicitar acceso.");
     if(result.state==="denied")show("Cuenta autenticada, sin autorización para el archivo. El administrador debe habilitarla.");
-    if(result.state==="authorized"){show("Acceso autorizado ("+(result.role==="owner"?"propietario":"editor")+"). Abrí la biblioteca compartida para operar con la nube.");showKeyPanel(result);}
+    if(result.state==="authorized"){await handleAuthorizedAccess(token,result);}
   }catch{
     if(token!==seq)return;
     render("error");show("No se pudo verificar el acceso. Reintentá con conexión a Internet.");
@@ -100,15 +126,19 @@ async function init(){
     retry.onclick=refresh;
     const query=new URLSearchParams(location.search);
     if(query.has("code")){
+      fromOAuthCallback=true;
       const code=query.get("code");
       history.replaceState(null,"",location.pathname);
       const {error}=await client.auth.exchangeCodeForSession(code);
-      if(error){render("signed-out");show("No se pudo completar Google OAuth. Volvé a iniciar sesión.");return;}
+      if(error){fromOAuthCallback=false;render("signed-out");show("No se pudo completar Google OAuth. Volvé a iniciar sesión.");return;}
     } else if(query.has("error")||query.has("error_description")){
       history.replaceState(null,"",location.pathname);
       render("signed-out");show("Google no completó el inicio de sesión. Volvé a intentarlo.");return;
     }
-    client.auth.onAuthStateChange(()=>{++seq;clearKeyPanel();setTimeout(refresh,0);});
+    client.auth.onAuthStateChange(event=>{
+      if(event==="INITIAL_SESSION"){return;}
+      ++seq;clearKeyPanel();setTimeout(refresh,0);
+    });
     await refresh();
   }catch{show("No se pudo iniciar el módulo de acceso. Revisá configuración y navegador.");}
 }
