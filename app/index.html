@@ -827,20 +827,20 @@ $('#stage').addEventListener('wheel',e=>{
 $('#stage').addEventListener('dblclick',()=>{
   if(current&&!reading){frontBack(Math.cos(angle.y*Math.PI/180)>0?'back':'front');}
 });
+function closeTopOpenDialog(){
+  if(!$('#editor-wrap').classList.contains('hidden')){closeEditor();return;}
+  if(!$('#profiles-wrap').classList.contains('hidden')){globalThis.ArchivitoProfiles?.close?.();return;}
+  if(!$('#conflict-wrap').classList.contains('hidden')){globalThis.ArchivitoSyncUi?.closeConflict?.();return;}
+  if(!$('#cloud-wrap').classList.contains('hidden')){closeCloudDrawer();}
+}
 document.addEventListener('keydown',e=>{
   if(current){
     if(e.key==='Escape'){closeViewer();}
     if(e.key==='ArrowRight'&&currentPage+1<current.pages.length){currentPage++;renderPage();}
     if(e.key==='ArrowLeft'&&currentPage>0){currentPage--;renderPage();}
-  }else if(!$('#editor-wrap').classList.contains('hidden')&&e.key==='Escape'){
-    closeEditor();
-  }else if(!$('#profiles-wrap').classList.contains('hidden')&&e.key==='Escape'){
-    globalThis.ArchivitoProfiles?.close?.();
-  }else if(!$('#conflict-wrap').classList.contains('hidden')&&e.key==='Escape'){
-    globalThis.ArchivitoSyncUi?.closeConflict?.();
-  }else if(!$('#cloud-wrap').classList.contains('hidden')&&e.key==='Escape'){
-    closeCloudDrawer();
+    return;
   }
+  if(e.key==='Escape'){closeTopOpenDialog();}
 });
 $('#viewer-resolve-conflict').onclick=()=>{
   if(!current||current.demo){return;}

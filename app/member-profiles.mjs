@@ -29,7 +29,7 @@ export function partnerRoleOf(role) {
 
 export function sanitizeDisplayName(raw) {
   if (typeof raw !== "string") {
-    throw new Error("Ingresá un nombre válido.");
+    throw new TypeError("Ingresá un nombre válido.");
   }
   const clean = raw.trim().replaceAll(/\s+/g, " ");
   if (!clean) {

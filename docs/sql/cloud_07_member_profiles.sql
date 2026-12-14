@@ -23,7 +23,7 @@ create table if not exists public.archive_member_profiles (
   key_id text not null check (key_id ~ '^[0-9a-f]{64}$'),
   revision integer not null check (revision between 1 and 1000000),
   nonce text not null check (nonce ~ '^[A-Za-z0-9_-]{16}$'),
-  ciphertext text not null check (ciphertext ~ '^[A-Za-z0-9_-]{22,4096}$'),
+  ciphertext text not null check (length(ciphertext) between 22 and 4096 and ciphertext ~ '^[A-Za-z0-9_-]+$'),
   updated_at timestamptz not null default now(),
   primary key (archive_id, target_role)
 );
