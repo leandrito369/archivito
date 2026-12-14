@@ -7,6 +7,7 @@
   const COPY_FIELDS = ["id","kind","title","date","from","to","note","tags",
     "favorite","createdAt","updatedAt"];
   const HEX64 = /^[0-9a-f]{64}$/;
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   function shaOrNull(value) {
     return typeof value === "string" && HEX64.test(value) ? value : null;
   }
@@ -14,11 +15,21 @@
     return typeof value === "string" && value.length >= 10 && value.length <= 40 &&
       Number.isFinite(Date.parse(value)) ? value : null;
   }
+  function authorRoleOrNull(value) {
+    return value === "owner" || value === "editor" ? value : null;
+  }
+  function authorUserIdOrNull(value) {
+    return typeof value === "string" && UUID.test(value) ? value : null;
+  }
   function copyMeta(record) {
     const result = {};
     for (const key of COPY_FIELDS) if (record[key] !== undefined) result[key] = record[key];
     const deletedAt = deletedAtOrNull(record.deletedAt);
     if (deletedAt) result.deletedAt = deletedAt;
+    const authorRole = authorRoleOrNull(record.authorRole);
+    if (authorRole) result.authorRole = authorRole;
+    const authorUserId = authorUserIdOrNull(record.authorUserId);
+    if (authorUserId) result.authorUserId = authorUserId;
     return result;
   }
   function asPage(page, i) {
@@ -42,7 +53,14 @@
     const pages = Array.isArray(record.pages) && record.pages.length
       ? record.pages.map(asPage)
       : [asPage({id:"legacy",front:record.front,back:record.back,thumb:record.thumb},0)];
-    return {...record,schemaVersion:record.schemaVersion>=3?3:2,deletedAt:deletedAtOrNull(record.deletedAt),pages};
+    return {
+      ...record,
+      schemaVersion:record.schemaVersion>=3?3:2,
+      deletedAt:deletedAtOrNull(record.deletedAt),
+      authorRole:authorRoleOrNull(record.authorRole),
+      authorUserId:authorUserIdOrNull(record.authorUserId),
+      pages
+    };
   }
   async function encodePage(page, blobToDataURL) {
     const [front, back, frontDerived, backDerived] = await Promise.all([
@@ -120,6 +138,8 @@
       tags: Array.isArray(item.tags) ? item.tags.slice(0, 15).map(x => boundedText(x, 60)) : [],
       favorite: !!item.favorite,
       deletedAt: format === FORMAT ? deletedAtOrNull(item.deletedAt) : null,
+      authorRole: format === FORMAT ? authorRoleOrNull(item.authorRole) : null,
+      authorUserId: format === FORMAT ? authorUserIdOrNull(item.authorUserId) : null,
       createdAt: item.createdAt || now,
       updatedAt: now,
       pages,

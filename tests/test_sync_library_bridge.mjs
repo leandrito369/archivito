@@ -1226,3 +1226,44 @@ test("CLOUD-06: subida interrumpida en estado syncing con lease vencido se retom
   storeOwner.close();
 });
 
+test("CLOUD-07 (PR 2): sincronización bidireccional de autoría cifrada y asignación manual en recuerdos previos sin re-subir fotos", async () => {
+  const code = await generateRecoveryCode();
+  const key = await unlockRecoveryCode(code);
+  const ownerUid = crypto.randomUUID();
+  const editorUid = crypto.randomUUID();
+  const scope = { userId: ownerUid, archiveId: crypto.randomUUID(), keyId: key.keyId };
+  const remote = makeFakeRemoteHub(scope);
+
+  // Recuerdo heredado (sin autoría) + recuerdo nuevo subido por editor.
+  const legacyRec = makeRecord(1);
+  const editorRec = makeRecord(2, { authorRole: "editor", authorUserId: editorUid });
+  const libA = makeFakeLibrary([legacyRec, editorRec]);
+  const libB = makeFakeLibrary([]);
+  const storeA = await openSyncStateStore(scope, { idb: makeFakeIdb() });
+  const storeB = await openSyncStateStore({ ...scope, userId: editorUid }, { idb: makeFakeIdb() });
+  const session = makeFakeSession(key, scope);
+  const orchA = createLibrarySyncOrchestrator({ store: storeA, remote, library: libA, session, validateImage: libA.validateImage, makeThumb: libA.makeThumb });
+  const orchB = createLibrarySyncOrchestrator({ store: storeB, remote, library: libB, session, validateImage: libB.validateImage, makeThumb: libB.makeThumb });
+
+  await orchA.syncNow();
+  await orchB.syncNow();
+  assert.equal(libB.rows.get(legacyRec.id).authorRole, null);
+  assert.equal(libB.rows.get(editorRec.id).authorRole, "editor");
+  assert.equal(libB.rows.get(editorRec.id).authorUserId, editorUid);
+
+  // Asignar autoría al recuerdo heredado -> rev 2 sin subir imágenes y se propaga a B.
+  await libA.saveLocalUserEdit({ ...libA.rows.get(legacyRec.id), authorRole: "owner", authorUserId: ownerUid });
+  await orchA.syncNow();
+  const rev2Entry = await storeA.getRecord(legacyRec.id);
+  assert.equal(rev2Entry.headWire.header.revision, 2);
+  assert.equal(rev2Entry.headWire.uploads.length, 0);
+
+  await orchB.syncNow();
+  assert.equal(libB.rows.get(legacyRec.id).authorRole, "owner");
+  assert.equal(libB.rows.get(legacyRec.id).authorUserId, ownerUid);
+
+  storeA.close();
+  storeB.close();
+});
+
+

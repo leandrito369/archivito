@@ -12,6 +12,7 @@ const PAGE_KEYS=["id","caption","frontCrop","backCrop",...sides];
 const DESCRIPTOR_KEYS=["id","mime","size","sha256"];
 const types=new Set(["image/jpeg","image/png","image/webp","image/gif"]);
 const kinds=new Set(["letter","postcard","envelope","photo","other"]);
+const authorRoles=new Set(["owner","editor"]);
 const encoder=new TextEncoder();
 const fail=()=>{throw new Error("Recuerdo v3 no compatible con el contrato cifrado; no se modificó el original.");};
 const uuid=x=>typeof x==="string"&&UUID.test(x);
@@ -30,33 +31,44 @@ export function isValidDeletedAt(value){
 export function isValidPurgedAt(value){
  return typeof value==="string"&&isValidDeletedAt(value);
 }
+export function isValidAuthorRole(value){
+ return authorRoles.has(value);
+}
+export function isValidAuthorUserId(value){
+ return uuid(value);
+}
 export function pickRecordMetadata(r){
  const base=Object.fromEntries(fields.map(k=>[k,r?.[k]]));
- if(r!==null&&typeof r==="object"&&r.deletedAt!==undefined){
-  base.deletedAt=r.deletedAt;
- }
- if(r!==null&&typeof r==="object"&&r.purgedAt!=null){
-  base.purgedAt=r.purgedAt;
+ if(r!==null&&typeof r==="object"){
+  if(r.deletedAt!==undefined){base.deletedAt=r.deletedAt;}
+  if(r.purgedAt!=null){base.purgedAt=r.purgedAt;}
+  if(r.authorRole!=null){base.authorRole=r.authorRole;}
+  if(r.authorUserId!=null){base.authorUserId=r.authorUserId;}
  }
  return validateRecordMetadata(base);
 }
 function allowedMetadataKeys(m){
  const isObject=Boolean(m)&&typeof m==="object"&&!Array.isArray(m);
  const keys=isObject&&Object.hasOwn(m,"deletedAt")?[...fieldsWithDeletedAt]:[...fields];
- if(isObject&&Object.hasOwn(m,"purgedAt")){
-  keys.push("purgedAt");
+ if(isObject){
+  for(const optionalKey of ["purgedAt","authorRole","authorUserId"]){
+   if(Object.hasOwn(m,optionalKey)){keys.push(optionalKey);}
+  }
  }
  return keys;
 }
+function hasInvalidOptionalMetadata(m,allowedKeys){
+ if(allowedKeys.includes("deletedAt")&&!isValidDeletedAt(m.deletedAt)){return true;}
+ if(allowedKeys.includes("purgedAt")&&!isValidPurgedAt(m.purgedAt)){return true;}
+ if(allowedKeys.includes("authorRole")&&!isValidAuthorRole(m.authorRole)){return true;}
+ return allowedKeys.includes("authorUserId")&&!isValidAuthorUserId(m.authorUserId);
+}
 export function validateRecordMetadata(m){
  const allowedKeys=allowedMetadataKeys(m);
- const hasDeletedAt=allowedKeys.includes("deletedAt");
- const hasPurgedAt=allowedKeys.includes("purgedAt");
- if((hasPurgedAt&&!isValidPurgedAt(m.purgedAt))||!exact(m,allowedKeys)||!str(m.id,200)||!m.id||!kinds.has(m.kind)||!str(m.title,120)||!m.title||
+ if(hasInvalidOptionalMetadata(m,allowedKeys)||!exact(m,allowedKeys)||!str(m.id,200)||!m.id||!kinds.has(m.kind)||!str(m.title,120)||!m.title||
  !str(m.date,10)||!str(m.from,100)||!str(m.to,100)||!str(m.note,4000)||
  !Array.isArray(m.tags)||m.tags.length>15||!m.tags.every(x=>str(x,60))||
- typeof m.favorite!=="boolean"||!str(m.createdAt,80)||!m.createdAt||!str(m.updatedAt,80)||!m.updatedAt||
- (hasDeletedAt&&!isValidDeletedAt(m.deletedAt)))fail();
+ typeof m.favorite!=="boolean"||!str(m.createdAt,80)||!m.createdAt||!str(m.updatedAt,80)||!m.updatedAt)fail();
  return m;
 }
 // Crop is a bounded JSON value; preserve geometry and algorithm metadata without coercion.
@@ -204,5 +216,5 @@ export async function decodeV3Record(key,expected,p,{makeThumb,validateImage}={}
  const allBlobs=pages.flatMap(page=>sides.map(side=>page[side]).filter(Boolean));
  for(const blob of allBlobs)await validateImage(blob);
  for(const page of pages){page.thumb=await makeThumb(page.frontDerived||page.front);assertValidThumb(page.thumb);}
- return {...record,deletedAt:record.deletedAt??null,schemaVersion:3,pages,front:pages[0].front,back:pages[0].back,thumb:pages[0].thumb};
+ return {...record,deletedAt:record.deletedAt??null,authorRole:record.authorRole??null,authorUserId:record.authorUserId??null,schemaVersion:3,pages,front:pages[0].front,back:pages[0].back,thumb:pages[0].thumb};
 }

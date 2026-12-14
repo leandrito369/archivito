@@ -59,6 +59,8 @@ function normalizeRecordForIncremental(record) {
     favorite: Boolean(record.favorite),
     deletedAt: record.deletedAt ?? null,
     ...(record.purgedAt ? { purgedAt: record.purgedAt } : {}),
+    ...(record.authorRole === "owner" || record.authorRole === "editor" ? { authorRole: record.authorRole } : {}),
+    ...(uuid(record.authorUserId) ? { authorUserId: record.authorUserId } : {}),
     createdAt: record.createdAt || new Date().toISOString(),
     updatedAt: record.updatedAt || new Date().toISOString(),
     pages: pages.map((page, index) => ({

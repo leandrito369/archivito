@@ -320,7 +320,7 @@ function assertValidThumb(thumb){
 // detectar lápidas de borrado definitivo antes de traer activos cifrados.
 export async function readIncrementalRecord(key,expected,input){
  const {manifest:m}=await authenticatedManifest(key,expected,input);
- return {...m.record,deletedAt:m.record.deletedAt??null,purgedAt:m.record.purgedAt??null};
+ return {...m.record,deletedAt:m.record.deletedAt??null,purgedAt:m.record.purgedAt??null,authorRole:m.record.authorRole??null,authorUserId:m.record.authorUserId??null};
 }
 export async function decodeIncremental(key,expected,input,{readAsset,validateImage,makeThumb}={}){
  if(typeof readAsset!=="function"||typeof validateImage!=="function"||typeof makeThumb!=="function"){fail();}
@@ -335,5 +335,5 @@ export async function decodeIncremental(key,expected,input,{readAsset,validateIm
  for(const p of pages){
   p.thumb=assertValidThumb(await makeThumb(p.frontDerived||p.front));
  }
- return {...m.record,deletedAt:m.record.deletedAt??null,schemaVersion:3,pages,front:pages[0].front,back:pages[0].back,thumb:pages[0].thumb};
+ return {...m.record,deletedAt:m.record.deletedAt??null,authorRole:m.record.authorRole??null,authorUserId:m.record.authorUserId??null,schemaVersion:3,pages,front:pages[0].front,back:pages[0].back,thumb:pages[0].thumb};
 }

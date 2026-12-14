@@ -2,8 +2,11 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {webcrypto,randomUUID} from "node:crypto";
 if(!globalThis.crypto?.subtle)Object.defineProperty(globalThis,"crypto",{value:webcrypto,configurable:true});
+import {createRequire} from "node:module";
 import {generateRecoveryCode,unlockRecoveryCode} from "../app/shared-crypto.mjs";
-import {encodeV3Record,decodeV3Record,isValidDeletedAt,isValidPurgedAt,pickRecordMetadata,validateRecordMetadata} from "../app/sync-v3-contract.mjs";
+import {encodeV3Record,decodeV3Record,isValidDeletedAt,isValidPurgedAt,isValidAuthorRole,isValidAuthorUserId,pickRecordMetadata,validateRecordMetadata} from "../app/sync-v3-contract.mjs";
+const require=createRequire(import.meta.url);
+const ArchiveV3=require("../app/archive-v3.js");
 const blob=(n,type="image/png")=>new Blob([new Uint8Array([n,n+1])],{type});
 const context=()=>({archiveId:randomUUID(),memoryId:randomUUID(),operationId:randomUUID(),revision:1});
 const crop={algorithm:"homography-js-v1",points:[{x:1,y:2},{x:3,y:4},{x:5,y:6},{x:7,y:8}],input:{width:100,height:200},output:{width:80,height:160}};
@@ -104,4 +107,58 @@ test("CLOUD-05: lápida purgedAt opcional cifrada, ausente en recuerdos normales
  const pkg=await encodeV3Record(k,c,{...record(),deletedAt:"2026-12-12T19:00:00.000Z",purgedAt:"2026-12-12T20:00:00.000Z"});
  assert.ok(!JSON.stringify(pkg).includes("2026-12-12T20:00:00.000Z"));
  assert.equal((await decodeV3Record(k,c,pkg,tools)).purgedAt,"2026-12-12T20:00:00.000Z");
+});
+test("CLOUD-07 (PR 2): autoría cifrada opcional authorRole/authorUserId y preservación en archive-v3",async()=>{
+ const uid=randomUUID();
+ assert.equal(isValidAuthorRole("owner"),true);
+ assert.equal(isValidAuthorRole("editor"),true);
+ for(const bad of ["admin","",null,undefined,42]){assert.equal(isValidAuthorRole(bad),false);}
+ assert.equal(isValidAuthorUserId(uid),true);
+ for(const bad of ["no-uuid","",null,undefined]){assert.equal(isValidAuthorUserId(bad),false);}
+
+ // Registro previo sin autoría conserva contrato sin claves extra y decodifica con null.
+ assert.equal(Object.hasOwn(pickRecordMetadata(record()),"authorRole"),false);
+ assert.equal(Object.hasOwn(pickRecordMetadata(record()),"authorUserId"),false);
+ const k=await key(),c=context();
+ const legacyDecoded=await decodeV3Record(k,c,await encodeV3Record(k,c,record()),tools);
+ assert.equal(legacyDecoded.authorRole,null);
+ assert.equal(legacyDecoded.authorUserId,null);
+
+ // Registro con autoría cifra authorRole/authorUserId dentro del manifiesto sin exponerlos en claro.
+ const authored={...record(),authorRole:"editor",authorUserId:uid};
+ const pkg=await encodeV3Record(k,c,authored);
+ assert.ok(!JSON.stringify(pkg).includes(uid));
+ const decoded=await decodeV3Record(k,c,pkg,tools);
+ assert.equal(decoded.authorRole,"editor");
+ assert.equal(decoded.authorUserId,uid);
+
+ // Valores inválidos rechazados fail-closed.
+ assert.throws(()=>validateRecordMetadata({...pickRecordMetadata(authored),authorRole:"guest"}));
+ assert.throws(()=>validateRecordMetadata({...pickRecordMetadata(authored),authorUserId:"bad-uid"}));
+
+ // ArchiveV3 preserva authorRole/authorUserId en normalize, encode y decode v3.
+ const norm=ArchiveV3.normalize(authored);
+ assert.equal(norm.authorRole,"editor");
+ assert.equal(norm.authorUserId,uid);
+ const encoded=await ArchiveV3.encode(authored,async()=>"data:image/png;base64,iVBORw0KGgo=");
+ assert.equal(encoded.authorRole,"editor");
+ assert.equal(encoded.authorUserId,uid);
+ const restored=await ArchiveV3.decode(
+  encoded,
+  ArchiveV3.FORMAT,
+  ()=>blob(1),
+  ()=>{},
+  async b=>b,
+ );
+ assert.equal(restored.authorRole,"editor");
+ assert.equal(restored.authorUserId,uid);
+ const legacyV2=await ArchiveV3.decode(
+  {...encoded,authorRole:"owner",authorUserId:uid},
+  "nuestro-archivo-v2",
+  ()=>blob(1),
+  ()=>{},
+  async b=>b,
+ );
+ assert.equal(legacyV2.authorRole,null);
+ assert.equal(legacyV2.authorUserId,null);
 });
