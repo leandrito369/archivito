@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { createCloudSessionController } from "./cloud-sync-ui.mjs";
 import { createCloudSyncRuntime } from "./cloud-sync-runtime.mjs";
+import { createMemberProfilesController } from "./member-profiles.mjs";
 
 const byId = id => document.getElementById(id);
 
@@ -53,6 +54,26 @@ const syncRuntime = createCloudSyncRuntime({
   },
 });
 
+const profilesController = createMemberProfilesController({
+  session: controller,
+  elements: {
+    trigger: byId("profiles-trigger"),
+    cloudButton: byId("cloud-open-profiles"),
+    banner: byId("partner-name-banner"),
+    bannerCta: byId("partner-name-cta"),
+    bannerDismiss: byId("partner-name-dismiss"),
+    wrap: byId("profiles-wrap"),
+    status: byId("profiles-status"),
+    form: byId("profiles-form"),
+    partnerInput: byId("profiles-partner-input"),
+    partnerCurrent: byId("profiles-partner-current"),
+    selfName: byId("profiles-self-name"),
+    saveBtn: byId("profiles-save"),
+    closeBtn: byId("profiles-close"),
+    cancelBtn: byId("profiles-cancel"),
+  },
+});
+
 globalThis.ArchivitoCloudSession = Object.freeze({
   getState: controller.getState,
   subscribe: controller.subscribe,
@@ -71,6 +92,16 @@ globalThis.ArchivitoSyncUi = Object.freeze({
   resolveConflict: syncRuntime.resolveConflict,
   openConflict: syncRuntime.openConflict,
   closeConflict: syncRuntime.closeConflict,
+});
+
+globalThis.ArchivitoProfiles = Object.freeze({
+  getState: profilesController.getState,
+  subscribe: profilesController.subscribe,
+  nameForRole: profilesController.nameForRole,
+  refresh: profilesController.refresh,
+  savePartnerName: profilesController.savePartnerName,
+  open: profilesController.open,
+  close: profilesController.close,
 });
 
 void controller.init();

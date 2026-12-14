@@ -414,6 +414,9 @@ test("CLOUD-02 (Fase 2 · PR 1): cloud-entry.js expone window.ArchivitoCloudSess
     "cloud-review-conflicts", "conflict-wrap", "conflict-status", "conflict-local-summary",
     "conflict-remote-summary", "conflict-keep-both", "conflict-accept-remote", "conflict-keep-local",
     "conflict-close", "conflict-cancel",
+    "profiles-trigger", "cloud-open-profiles", "partner-name-banner", "partner-name-cta", "partner-name-dismiss",
+    "profiles-wrap", "profiles-status", "profiles-form", "profiles-partner-input", "profiles-partner-current",
+    "profiles-self-name", "profiles-save", "profiles-close", "profiles-cancel",
   ];
   const map = new Map(domIds.map(id => [id, { textContent: "", value: "", type: "text", hidden: false, disabled: false, checked: false, classList: makeClassList() }]));
   const saved = {
@@ -422,6 +425,7 @@ test("CLOUD-02 (Fase 2 · PR 1): cloud-entry.js expone window.ArchivitoCloudSess
     __ARCHIVITO_SUPABASE_PUBLISHABLE_KEY__: globalThis.__ARCHIVITO_SUPABASE_PUBLISHABLE_KEY__,
     ArchivitoCloudSession: globalThis.ArchivitoCloudSession,
     ArchivitoSyncUi: globalThis.ArchivitoSyncUi,
+    ArchivitoProfiles: globalThis.ArchivitoProfiles,
   };
   globalThis.document = { getElementById: id => map.get(id) || null };
   globalThis.__ARCHIVITO_SUPABASE_URL__ = "";

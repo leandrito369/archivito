@@ -18,6 +18,8 @@ on:
       - 'tests/sql/test_managed_key_custody.py'
       - 'docs/sql/cloud_06_quota_900mb_and_lease.sql'
       - 'tests/sql/test_quota_900mb.py'
+      - 'docs/sql/cloud_07_member_profiles.sql'
+      - 'tests/sql/test_member_profiles.py'
       - '.github/workflows/incremental-cert-sql.yml'
   workflow_dispatch:
 permissions:
@@ -74,3 +76,7 @@ jobs:
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: python3 tests/sql/test_quota_900mb.py
+      - name: Perfiles de pareja cifrados con nombrado cruzado (CLOUD-07)
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: python3 tests/sql/test_member_profiles.py
