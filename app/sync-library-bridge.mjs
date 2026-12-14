@@ -331,7 +331,7 @@ async function resolveUnsyncedPull(ctx, existing, localRecord, head, signal) {
   const manifest = await ctx.remote.manifest(head.memoryId, head.operationId, { signal });
   if (!manifest) {
     await ctx.store.markConflict(existing.localId, conflictDetails);
-    return true;
+    return;
   }
   const summary = await ctx.session.withUnlocked(async key =>
     readIncrementalManifestSummary(key, manifest.expected, manifest.header),
@@ -344,7 +344,7 @@ async function resolveUnsyncedPull(ctx, existing, localRecord, head, signal) {
   });
   if (!autoMerge.merged) {
     await ctx.store.markConflict(existing.localId, conflictDetails);
-    return true;
+    return;
   }
   const mergedRecord = {
     ...localRecord,
@@ -366,7 +366,6 @@ async function resolveUnsyncedPull(ctx, existing, localRecord, head, signal) {
       lastError: null,
     });
   }
-  return true;
 }
 
 async function pullSingleHead(ctx, head, localById, signal) {
@@ -382,7 +381,8 @@ async function pullSingleHead(ctx, head, localById, signal) {
 
   const localRecord = existing ? localById.get(existing.localId) : localById.get(head.memoryId);
   if (existing && recordHasUnsyncedLocalChanges(existing, localRecord)) {
-    return resolveUnsyncedPull(ctx, existing, localRecord, head, signal);
+    await resolveUnsyncedPull(ctx, existing, localRecord, head, signal);
+    return true;
   }
 
   const manifest = await ctx.remote.manifest(head.memoryId, head.operationId, { signal });

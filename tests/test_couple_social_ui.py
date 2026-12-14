@@ -545,16 +545,18 @@ class CoupleSocialUiE2ETests(unittest.TestCase):
             page_owner.evaluate("""async () => {
               const list = await globalThis.ArchivitoLocalLibrary.listRecords();
               const rec = list.find(r => r.title === 'Recuerdo de Lean');
-              const extra = { id: crypto.randomUUID(), authorRole: 'owner', text: 'Simultáneo desde Lean', createdAt: '2026-12-14T22:10:00.000Z' };
-              await globalThis.ArchivitoLocalLibrary.putRecord({ ...rec, comments: [...(rec.comments || []), extra], updatedAt: '2026-12-14T22:10:00.000Z' });
+              const ts = new Date(Date.now() + 60000).toISOString();
+              const extra = { id: crypto.randomUUID(), authorRole: 'owner', text: 'Simultáneo desde Lean', createdAt: ts };
+              await globalThis.ArchivitoLocalLibrary.putRecord({ ...rec, comments: [...(rec.comments || []), extra], updatedAt: ts });
               await globalThis.ArchivitoSyncUi.syncNow();
             }""")
             # Editor agrega un comentario diferente sobre su revisión local anterior y luego sincroniza -> auto-merge!
             page_editor.evaluate("""async () => {
               const list = await globalThis.ArchivitoLocalLibrary.listRecords();
               const rec = list.find(r => r.title === 'Recuerdo de Lean');
-              const extra = { id: crypto.randomUUID(), authorRole: 'editor', text: 'Simultáneo desde Sofi', createdAt: '2026-12-14T22:11:00.000Z' };
-              await globalThis.ArchivitoLocalLibrary.putRecord({ ...rec, comments: [...(rec.comments || []), extra], updatedAt: '2026-12-14T22:11:00.000Z' });
+              const ts = new Date(Date.now() + 120000).toISOString();
+              const extra = { id: crypto.randomUUID(), authorRole: 'editor', text: 'Simultáneo desde Sofi', createdAt: ts };
+              await globalThis.ArchivitoLocalLibrary.putRecord({ ...rec, comments: [...(rec.comments || []), extra], updatedAt: ts });
               await globalThis.ArchivitoSyncUi.syncNow();
             }""")
             page_editor.wait_for_function(
@@ -602,3 +604,4 @@ class CoupleSocialUiE2ETests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

@@ -75,17 +75,19 @@ function pickCommentEntry(comment){
  if(comment.deletedAt!=null){entry.deletedAt=comment.deletedAt;}
  return entry;
 }
+function applyOptionalComments(base,comments){
+ if(comments==null){return;}
+ if(!Array.isArray(comments)){base.comments=comments;return;}
+ if(comments.length>0){base.comments=comments.map(pickCommentEntry);}
+}
 export function pickRecordMetadata(r){
  const base=Object.fromEntries(fields.map(k=>[k,r?.[k]]));
  if(r!==null&&typeof r==="object"){
   if(r.deletedAt!==undefined){base.deletedAt=r.deletedAt;}
-  if(r.purgedAt!=null){base.purgedAt=r.purgedAt;}
-  if(r.authorRole!=null){base.authorRole=r.authorRole;}
-  if(r.authorUserId!=null){base.authorUserId=r.authorUserId;}
-  if(r.comments!=null){
-   if(!Array.isArray(r.comments)){base.comments=r.comments;}
-   else if(r.comments.length>0){base.comments=r.comments.map(pickCommentEntry);}
+  for(const key of ["purgedAt","authorRole","authorUserId"]){
+   if(r[key]!=null){base[key]=r[key];}
   }
+  applyOptionalComments(base,r.comments);
  }
  return validateRecordMetadata(base);
 }
