@@ -1266,4 +1266,66 @@ test("CLOUD-07 (PR 2): sincronización bidireccional de autoría cifrada y asign
   storeB.close();
 });
 
+test("CLOUD-07 (PR 3): comentarios cifrados sin re-subir fotos, auto-merge sin conflicto en comentarios concurrentes y conflicto preservado si cambia el recuerdo", async () => {
+  const code = await generateRecoveryCode();
+  const key = await unlockRecoveryCode(code);
+  const ownerUid = crypto.randomUUID();
+  const editorUid = crypto.randomUUID();
+  const scope = { userId: ownerUid, archiveId: crypto.randomUUID(), keyId: key.keyId };
+  const remote = makeFakeRemoteHub(scope);
+
+  const rec = makeRecord(1, { authorRole: "owner", authorUserId: ownerUid });
+  const libA = makeFakeLibrary([rec]);
+  const libB = makeFakeLibrary([]);
+  const storeA = await openSyncStateStore(scope, { idb: makeFakeIdb() });
+  const storeB = await openSyncStateStore({ ...scope, userId: editorUid }, { idb: makeFakeIdb() });
+  const session = makeFakeSession(key, scope);
+  const orchA = createLibrarySyncOrchestrator({ store: storeA, remote, library: libA, session, validateImage: libA.validateImage, makeThumb: libA.makeThumb });
+  const orchB = createLibrarySyncOrchestrator({ store: storeB, remote, library: libB, session, validateImage: libB.validateImage, makeThumb: libB.makeThumb });
+
+  await orchA.syncNow();
+  await orchB.syncNow();
+
+  // Comentarios simultáneos offline: A agrega cA y publica rev 2; B agrega cB sobre rev 1 antes de sincronizar.
+  const cA = { id: crypto.randomUUID(), authorRole: "owner", authorUserId: ownerUid, text: "Comentario A", createdAt: "2026-12-14T11:00:00.000Z" };
+  const cB = { id: crypto.randomUUID(), authorRole: "editor", authorUserId: editorUid, text: "Comentario B", createdAt: "2026-12-14T11:01:00.000Z" };
+  await libA.saveLocalUserEdit({ ...libA.rows.get(rec.id), comments: [cA] });
+  await orchA.syncNow();
+  assert.equal((await storeA.getRecord(rec.id)).headWire.uploads.length, 0);
+
+  await libB.saveLocalUserEdit({ ...libB.rows.get(rec.id), comments: [cB] });
+  const snapB = await orchB.syncNow();
+  assert.equal(snapB.counts.conflict, 0);
+  assert.equal(snapB.counts.synced, 1);
+  const rev3B = await storeB.getRecord(rec.id);
+  assert.equal(rev3B.headWire.header.revision, 3);
+  assert.equal(rev3B.headWire.uploads.length, 0);
+  assert.deepEqual(libB.rows.get(rec.id).comments.map(c => c.text), ["Comentario A", "Comentario B"]);
+
+  // A sincroniza y recibe ambos comentarios fusionados.
+  await orchA.syncNow();
+  assert.deepEqual(libA.rows.get(rec.id).comments.map(c => c.text), ["Comentario A", "Comentario B"]);
+
+  // Si ambos hacen el mismo cambio exacto en comentarios (matchesRemote=true), acepta head sin conflicto ni push redundante.
+  const cEditA = { ...cA, text: "Comentario A editado", updatedAt: "2026-12-14T11:05:00.000Z" };
+  await libA.saveLocalUserEdit({ ...libA.rows.get(rec.id), comments: [cEditA, cB] });
+  await orchA.syncNow();
+  await libB.saveLocalUserEdit({ ...libB.rows.get(rec.id), comments: [cEditA, cB] });
+  const snapSame = await orchB.syncNow();
+  assert.equal(snapSame.counts.conflict, 0);
+  assert.equal((await storeB.getRecord(rec.id)).headWire.header.revision, 4);
+
+  // Si además cambia el título en B, sigue marcando conflicto seguro sin sobrescribir.
+  const cExtra = { id: crypto.randomUUID(), authorRole: "owner", text: "Otro en A", createdAt: "2026-12-14T11:10:00.000Z" };
+  await libA.saveLocalUserEdit({ ...libA.rows.get(rec.id), comments: [cEditA, cB, cExtra] });
+  await orchA.syncNow();
+  await libB.saveLocalUserEdit({ ...libB.rows.get(rec.id), title: "Título distinto en B" });
+  const snapConflict = await orchB.syncNow();
+  assert.equal(snapConflict.counts.conflict, 1);
+
+  storeA.close();
+  storeB.close();
+});
+
+
 

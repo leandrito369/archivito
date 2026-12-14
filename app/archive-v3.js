@@ -21,6 +21,40 @@
   function authorUserIdOrNull(value) {
     return typeof value === "string" && UUID.test(value) ? value : null;
   }
+  function commentRoleOrNull(value) {
+    return value === "owner" || value === "editor" || value === "local" ? value : null;
+  }
+  function sanitizeComment(raw) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    const id = authorUserIdOrNull(raw.id);
+    const authorRole = commentRoleOrNull(raw.authorRole);
+    const createdAt = deletedAtOrNull(raw.createdAt);
+    if (!id || !authorRole || !createdAt) return null;
+    const deletedAt = deletedAtOrNull(raw.deletedAt);
+    const updatedAt = deletedAtOrNull(raw.updatedAt);
+    const authorUserId = authorUserIdOrNull(raw.authorUserId);
+    const text = typeof raw.text === "string" ? raw.text.slice(0, 600) : "";
+    if (!deletedAt && !text.trim()) return null;
+    const clean = { id, authorRole, text: deletedAt ? "" : text, createdAt };
+    if (authorUserId) clean.authorUserId = authorUserId;
+    if (updatedAt) clean.updatedAt = updatedAt;
+    if (deletedAt) clean.deletedAt = deletedAt;
+    return clean;
+  }
+  function sanitizeComments(list) {
+    if (!Array.isArray(list) || !list.length) return [];
+    const seen = new Set();
+    const out = [];
+    for (const raw of list) {
+      if (out.length >= 100) break;
+      const item = sanitizeComment(raw);
+      if (item && !seen.has(item.id)) {
+        seen.add(item.id);
+        out.push(item);
+      }
+    }
+    return out;
+  }
   function copyMeta(record) {
     const result = {};
     for (const key of COPY_FIELDS) if (record[key] !== undefined) result[key] = record[key];
@@ -30,6 +64,8 @@
     if (authorRole) result.authorRole = authorRole;
     const authorUserId = authorUserIdOrNull(record.authorUserId);
     if (authorUserId) result.authorUserId = authorUserId;
+    const comments = sanitizeComments(record.comments);
+    if (comments.length) result.comments = comments;
     return result;
   }
   function asPage(page, i) {
@@ -59,6 +95,7 @@
       deletedAt:deletedAtOrNull(record.deletedAt),
       authorRole:authorRoleOrNull(record.authorRole),
       authorUserId:authorUserIdOrNull(record.authorUserId),
+      comments:sanitizeComments(record.comments),
       pages
     };
   }
@@ -140,6 +177,7 @@
       deletedAt: format === FORMAT ? deletedAtOrNull(item.deletedAt) : null,
       authorRole: format === FORMAT ? authorRoleOrNull(item.authorRole) : null,
       authorUserId: format === FORMAT ? authorUserIdOrNull(item.authorUserId) : null,
+      comments: format === FORMAT ? sanitizeComments(item.comments) : [],
       createdAt: item.createdAt || now,
       updatedAt: now,
       pages,

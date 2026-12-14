@@ -316,11 +316,27 @@ function assertValidThumb(thumb){
  if(!(thumb instanceof Blob)||!types.has(thumb.type)||thumb.size<1){fail();}
  return thumb;
 }
-// CLOUD-05: lectura autenticada solo de metadatos (sin descargar imágenes), usada para
-// detectar lápidas de borrado definitivo antes de traer activos cifrados.
-export async function readIncrementalRecord(key,expected,input){
+function normalizeDecodedRecordMeta(record){
+ return {
+  ...record,
+  deletedAt:record.deletedAt??null,
+  authorRole:record.authorRole??null,
+  authorUserId:record.authorUserId??null,
+  comments:record.comments??[],
+ };
+}
+// CLOUD-05 / CLOUD-07: lectura autenticada de metadatos y descriptores de páginas sin descargar
+// imágenes; usada para detectar lápidas de purga y fusión automática de comentarios.
+export async function readIncrementalManifestSummary(key,expected,input){
  const {manifest:m}=await authenticatedManifest(key,expected,input);
- return {...m.record,deletedAt:m.record.deletedAt??null,purgedAt:m.record.purgedAt??null,authorRole:m.record.authorRole??null,authorUserId:m.record.authorUserId??null};
+ return {
+  record:{...normalizeDecodedRecordMeta(m.record),purgedAt:m.record.purgedAt??null},
+  pages:m.pages,
+ };
+}
+export async function readIncrementalRecord(key,expected,input){
+ const {record}=await readIncrementalManifestSummary(key,expected,input);
+ return record;
 }
 export async function decodeIncremental(key,expected,input,{readAsset,validateImage,makeThumb}={}){
  if(typeof readAsset!=="function"||typeof validateImage!=="function"||typeof makeThumb!=="function"){fail();}
@@ -335,5 +351,5 @@ export async function decodeIncremental(key,expected,input,{readAsset,validateIm
  for(const p of pages){
   p.thumb=assertValidThumb(await makeThumb(p.frontDerived||p.front));
  }
- return {...m.record,deletedAt:m.record.deletedAt??null,authorRole:m.record.authorRole??null,authorUserId:m.record.authorUserId??null,schemaVersion:3,pages,front:pages[0].front,back:pages[0].back,thumb:pages[0].thumb};
+ return {...normalizeDecodedRecordMeta(m.record),schemaVersion:3,pages,front:pages[0].front,back:pages[0].back,thumb:pages[0].thumb};
 }

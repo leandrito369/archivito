@@ -4,7 +4,7 @@ import {webcrypto,randomUUID} from "node:crypto";
 if(!globalThis.crypto?.subtle)Object.defineProperty(globalThis,"crypto",{value:webcrypto,configurable:true});
 import {createRequire} from "node:module";
 import {generateRecoveryCode,unlockRecoveryCode} from "../app/shared-crypto.mjs";
-import {encodeV3Record,decodeV3Record,isValidDeletedAt,isValidPurgedAt,isValidAuthorRole,isValidAuthorUserId,pickRecordMetadata,validateRecordMetadata} from "../app/sync-v3-contract.mjs";
+import {encodeV3Record,decodeV3Record,isValidDeletedAt,isValidPurgedAt,isValidAuthorRole,isValidAuthorUserId,isValidComment,isValidCommentsList,pickRecordMetadata,validateRecordMetadata} from "../app/sync-v3-contract.mjs";
 const require=createRequire(import.meta.url);
 const ArchiveV3=require("../app/archive-v3.js");
 const blob=(n,type="image/png")=>new Blob([new Uint8Array([n,n+1])],{type});
@@ -161,4 +161,52 @@ test("CLOUD-07 (PR 2): autoría cifrada opcional authorRole/authorUserId y prese
  );
  assert.equal(legacyV2.authorRole,null);
  assert.equal(legacyV2.authorUserId,null);
+});
+test("CLOUD-07 (PR 3): comentarios cifrados opcionales, validación fail-closed y preservación en archive-v3",async()=>{
+ const uid=randomUUID();
+ const c1={id:randomUUID(),authorRole:"owner",authorUserId:uid,text:"Primer comentario sintético",createdAt:"2026-12-14T10:00:00.000Z"};
+ const c2={id:randomUUID(),authorRole:"editor",text:"Respuesta editada",createdAt:"2026-12-14T10:05:00.000Z",updatedAt:"2026-12-14T10:06:00.000Z"};
+ const c3={id:randomUUID(),authorRole:"local",text:"",createdAt:"2026-12-14T10:07:00.000Z",updatedAt:"2026-12-14T10:08:00.000Z",deletedAt:"2026-12-14T10:08:00.000Z"};
+
+ assert.equal(isValidComment(c1),true);
+ assert.equal(isValidComment(c2),true);
+ assert.equal(isValidComment(c3),true);
+ for(const bad of [
+  null,
+  [],
+  {...c1,extra:"no-permitido"},
+  {...c1,id:"no-uuid"},
+  {...c1,authorRole:"guest"},
+  {...c1,authorUserId:"bad-uid"},
+  {...c1,createdAt:"invalida"},
+  {...c1,updatedAt:"invalida"},
+  {...c1,deletedAt:"invalida"},
+  {...c1,text:"   "},
+  {...c1,text:"x".repeat(601)},
+ ]){assert.equal(isValidComment(bad),false);}
+ assert.equal(isValidCommentsList([c1,c2,c3]),true);
+ assert.equal(isValidCommentsList([c1,c1]),false);
+ assert.equal(isValidCommentsList("no-array"),false);
+
+ // Sin comentarios: no agrega clave extra y decodifica a [].
+ assert.equal(Object.hasOwn(pickRecordMetadata(record()),"comments"),false);
+ assert.equal(Object.hasOwn(pickRecordMetadata({...record(),comments:[]}),"comments"),false);
+ assert.throws(()=>pickRecordMetadata({...record(),comments:"invalido"}));
+
+ const k=await key(),c=context();
+ const commented={...record(),comments:[c1,c2,c3]};
+ const pkg=await encodeV3Record(k,c,commented);
+ assert.ok(!JSON.stringify(pkg).includes("Primer comentario sintético"));
+ const decoded=await decodeV3Record(k,c,pkg,tools);
+ assert.deepEqual(decoded.comments,[c1,c2,c3]);
+
+ // ArchiveV3 preserva comentarios válidos en normalize/encode/decode v3 y limpia en v2.
+ const norm=ArchiveV3.normalize({...commented,comments:[c1,c2,c3,{id:"malo"}]});
+ assert.deepEqual(norm.comments,[c1,c2,c3]);
+ const encoded=await ArchiveV3.encode(commented,async()=>"data:image/png;base64,iVBORw0KGgo=");
+ assert.deepEqual(encoded.comments,[c1,c2,c3]);
+ const restored=await ArchiveV3.decode(encoded,ArchiveV3.FORMAT,()=>blob(1),()=>{},async b=>b);
+ assert.deepEqual(restored.comments,[c1,c2,c3]);
+ const legacyV2=await ArchiveV3.decode(encoded,"nuestro-archivo-v2",()=>blob(1),()=>{},async b=>b);
+ assert.deepEqual(legacyV2.comments,[]);
 });

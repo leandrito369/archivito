@@ -126,7 +126,7 @@ class PwaOfflineShellTests(unittest.TestCase):
               }
               return { names, urls };
             }""")
-            self.assertIn("archivito-shell-v6", cached_urls["names"])
+            self.assertIn("archivito-shell-v7", cached_urls["names"])
             joined = "\n".join(cached_urls["urls"])
             for forbidden in ("/auth/", "/rest/", "/storage/", "/functions/", "/api/", "code=pkce"):
                 self.assertNotIn(forbidden, joined)

@@ -13,6 +13,10 @@ const DESCRIPTOR_KEYS=["id","mime","size","sha256"];
 const types=new Set(["image/jpeg","image/png","image/webp","image/gif"]);
 const kinds=new Set(["letter","postcard","envelope","photo","other"]);
 const authorRoles=new Set(["owner","editor"]);
+const commentRoles=new Set(["owner","editor","local"]);
+const MAX_COMMENTS=100, MAX_COMMENT_TEXT=600;
+const COMMENT_REQUIRED=["id","authorRole","text","createdAt"];
+const COMMENT_ALLOWED=new Set([...COMMENT_REQUIRED,"authorUserId","updatedAt","deletedAt"]);
 const encoder=new TextEncoder();
 const fail=()=>{throw new Error("Recuerdo v3 no compatible con el contrato cifrado; no se modificó el original.");};
 const uuid=x=>typeof x==="string"&&UUID.test(x);
@@ -23,13 +27,16 @@ function context(c){
  if(!c||!uuid(c.archiveId)||!uuid(c.memoryId)||!uuid(c.operationId)||!Number.isSafeInteger(c.revision)||c.revision<1)fail();
  return {archiveId:c.archiveId,memoryId:c.memoryId,operationId:c.operationId,revision:c.revision};
 }
+export function isValidIsoTimestamp(value){
+ return typeof value==="string"&&value.length>=10&&value.length<=40&&Number.isFinite(Date.parse(value));
+}
 export function isValidDeletedAt(value){
- return value===null||(typeof value==="string"&&value.length>=10&&value.length<=40&&Number.isFinite(Date.parse(value)));
+ return value===null||isValidIsoTimestamp(value);
 }
 // CLOUD-05: lápida de borrado definitivo. Solo se serializa cuando existe (los recuerdos
 // sin borrado conservan exactamente el mismo contrato que antes).
 export function isValidPurgedAt(value){
- return typeof value==="string"&&isValidDeletedAt(value);
+ return isValidIsoTimestamp(value);
 }
 export function isValidAuthorRole(value){
  return authorRoles.has(value);
@@ -37,13 +44,50 @@ export function isValidAuthorRole(value){
 export function isValidAuthorUserId(value){
  return uuid(value);
 }
+function hasOnlyAllowedCommentKeys(comment){
+ if(!comment||typeof comment!=="object"||Array.isArray(comment)){return false;}
+ const keys=Object.keys(comment);
+ return COMMENT_REQUIRED.every(k=>Object.hasOwn(comment,k))&&keys.every(k=>COMMENT_ALLOWED.has(k));
+}
+export function isValidComment(comment){
+ if(!hasOnlyAllowedCommentKeys(comment)){return false;}
+ if(!uuid(comment.id)||!commentRoles.has(comment.authorRole)||!isValidIsoTimestamp(comment.createdAt)){return false;}
+ if(comment.authorUserId!=null&&!uuid(comment.authorUserId)){return false;}
+ if(comment.updatedAt!=null&&!isValidIsoTimestamp(comment.updatedAt)){return false;}
+ if(comment.deletedAt!=null&&!isValidIsoTimestamp(comment.deletedAt)){return false;}
+ if(typeof comment.text!=="string"||comment.text.length>MAX_COMMENT_TEXT){return false;}
+ return comment.deletedAt!=null?true:comment.text.trim().length>=1;
+}
+export function isValidCommentsList(comments){
+ if(!Array.isArray(comments)||comments.length>MAX_COMMENTS){return false;}
+ const seen=new Set();
+ for(const item of comments){
+  if(!isValidComment(item)||seen.has(item.id)){return false;}
+  seen.add(item.id);
+ }
+ return true;
+}
+function pickCommentEntry(comment){
+ if(!comment||typeof comment!=="object"||Array.isArray(comment)){return comment;}
+ const entry={id:comment.id,authorRole:comment.authorRole,text:comment.text,createdAt:comment.createdAt};
+ if(comment.authorUserId!=null){entry.authorUserId=comment.authorUserId;}
+ if(comment.updatedAt!=null){entry.updatedAt=comment.updatedAt;}
+ if(comment.deletedAt!=null){entry.deletedAt=comment.deletedAt;}
+ return entry;
+}
+function applyOptionalComments(base,comments){
+ if(comments==null){return;}
+ if(!Array.isArray(comments)){base.comments=comments;return;}
+ if(comments.length>0){base.comments=comments.map(pickCommentEntry);}
+}
 export function pickRecordMetadata(r){
  const base=Object.fromEntries(fields.map(k=>[k,r?.[k]]));
  if(r!==null&&typeof r==="object"){
   if(r.deletedAt!==undefined){base.deletedAt=r.deletedAt;}
-  if(r.purgedAt!=null){base.purgedAt=r.purgedAt;}
-  if(r.authorRole!=null){base.authorRole=r.authorRole;}
-  if(r.authorUserId!=null){base.authorUserId=r.authorUserId;}
+  for(const key of ["purgedAt","authorRole","authorUserId"]){
+   if(r[key]!=null){base[key]=r[key];}
+  }
+  applyOptionalComments(base,r.comments);
  }
  return validateRecordMetadata(base);
 }
@@ -51,7 +95,7 @@ function allowedMetadataKeys(m){
  const isObject=Boolean(m)&&typeof m==="object"&&!Array.isArray(m);
  const keys=isObject&&Object.hasOwn(m,"deletedAt")?[...fieldsWithDeletedAt]:[...fields];
  if(isObject){
-  for(const optionalKey of ["purgedAt","authorRole","authorUserId"]){
+  for(const optionalKey of ["purgedAt","authorRole","authorUserId","comments"]){
    if(Object.hasOwn(m,optionalKey)){keys.push(optionalKey);}
   }
  }
@@ -61,7 +105,8 @@ function hasInvalidOptionalMetadata(m,allowedKeys){
  if(allowedKeys.includes("deletedAt")&&!isValidDeletedAt(m.deletedAt)){return true;}
  if(allowedKeys.includes("purgedAt")&&!isValidPurgedAt(m.purgedAt)){return true;}
  if(allowedKeys.includes("authorRole")&&!isValidAuthorRole(m.authorRole)){return true;}
- return allowedKeys.includes("authorUserId")&&!isValidAuthorUserId(m.authorUserId);
+ if(allowedKeys.includes("authorUserId")&&!isValidAuthorUserId(m.authorUserId)){return true;}
+ return allowedKeys.includes("comments")&&!isValidCommentsList(m.comments);
 }
 export function validateRecordMetadata(m){
  const allowedKeys=allowedMetadataKeys(m);
@@ -216,5 +261,5 @@ export async function decodeV3Record(key,expected,p,{makeThumb,validateImage}={}
  const allBlobs=pages.flatMap(page=>sides.map(side=>page[side]).filter(Boolean));
  for(const blob of allBlobs)await validateImage(blob);
  for(const page of pages){page.thumb=await makeThumb(page.frontDerived||page.front);assertValidThumb(page.thumb);}
- return {...record,deletedAt:record.deletedAt??null,authorRole:record.authorRole??null,authorUserId:record.authorUserId??null,schemaVersion:3,pages,front:pages[0].front,back:pages[0].back,thumb:pages[0].thumb};
+ return {...record,deletedAt:record.deletedAt??null,authorRole:record.authorRole??null,authorUserId:record.authorUserId??null,comments:record.comments??[],schemaVersion:3,pages,front:pages[0].front,back:pages[0].back,thumb:pages[0].thumb};
 }

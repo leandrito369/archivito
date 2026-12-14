@@ -1,7 +1,8 @@
 // CLOUD-03 / Fase 2 · PR 2: orquestador bidireccional entre la biblioteca local IndexedDB
 // (nuestro-archivo-cartas-v1) y el motor incremental cifrado E.5.6.
 // Sin DOM directo; 100 % verificable en pruebas unitarias Node y ejecutable en navegador.
-import { prepareIncremental, decodeIncremental, readIncrementalRecord } from "./sync-incremental.mjs";
+import { prepareIncremental, decodeIncremental, readIncrementalManifestSummary } from "./sync-incremental.mjs";
+import { tryAutoMergeCommentsOnly } from "./sync-comments-merge.mjs";
 import { makeIncrementalWire, validateIncrementalWire } from "./sync-incremental-wire.mjs";
 import { sha256Hex } from "./shared-crypto.mjs";
 import {
@@ -61,6 +62,7 @@ function normalizeRecordForIncremental(record) {
     ...(record.purgedAt ? { purgedAt: record.purgedAt } : {}),
     ...(record.authorRole === "owner" || record.authorRole === "editor" ? { authorRole: record.authorRole } : {}),
     ...(uuid(record.authorUserId) ? { authorUserId: record.authorUserId } : {}),
+    ...(Array.isArray(record.comments) && record.comments.length > 0 ? { comments: record.comments } : {}),
     createdAt: record.createdAt || new Date().toISOString(),
     updatedAt: record.updatedAt || new Date().toISOString(),
     pages: pages.map((page, index) => ({
@@ -324,6 +326,48 @@ async function applyRemoteTombstone(ctx, head, manifest, existing, record) {
   return true;
 }
 
+async function resolveUnsyncedPull(ctx, existing, localRecord, head, signal) {
+  const conflictDetails = { actualRevision: head.revision, actualOperationId: head.operationId };
+  const manifest = await ctx.remote.manifest(head.memoryId, head.operationId, { signal });
+  if (!manifest) {
+    await ctx.store.markConflict(existing.localId, conflictDetails);
+    return;
+  }
+  const summary = await ctx.session.withUnlocked(async key =>
+    readIncrementalManifestSummary(key, manifest.expected, manifest.header),
+  );
+  const autoMerge = await tryAutoMergeCommentsOnly({
+    localRecord,
+    remoteRecord: summary.record,
+    remoteManifestPages: summary.pages,
+    now: ctx.now(),
+  });
+  if (!autoMerge.merged) {
+    await ctx.store.markConflict(existing.localId, conflictDetails);
+    return;
+  }
+  const mergedRecord = {
+    ...localRecord,
+    comments: autoMerge.comments,
+    updatedAt: autoMerge.updatedAt,
+  };
+  const saved = await ctx.library.putRecord(mergedRecord);
+  const finalGen = generationOf(saved || mergedRecord);
+  if (autoMerge.matchesRemote) {
+    await ctx.store.acceptRemoteHead(existing.localId, head.memoryId, manifest.wire, finalGen);
+  } else {
+    await ctx.store.upsertRecord({
+      ...existing,
+      state: "pending",
+      headWire: manifest.wire,
+      localGeneration: finalGen,
+      pendingJob: null,
+      conflict: null,
+      lastError: null,
+    });
+  }
+}
+
 async function pullSingleHead(ctx, head, localById, signal) {
   if (signal?.aborted) {
     return false;
@@ -337,10 +381,7 @@ async function pullSingleHead(ctx, head, localById, signal) {
 
   const localRecord = existing ? localById.get(existing.localId) : localById.get(head.memoryId);
   if (existing && recordHasUnsyncedLocalChanges(existing, localRecord)) {
-    await ctx.store.markConflict(existing.localId, {
-      actualRevision: head.revision,
-      actualOperationId: head.operationId,
-    });
+    await resolveUnsyncedPull(ctx, existing, localRecord, head, signal);
     return true;
   }
 
@@ -348,8 +389,8 @@ async function pullSingleHead(ctx, head, localById, signal) {
   if (!manifest) {
     return true;
   }
-  const remoteRecord = await ctx.session.withUnlocked(async key =>
-    readIncrementalRecord(key, manifest.expected, manifest.header),
+  const { record: remoteRecord } = await ctx.session.withUnlocked(async key =>
+    readIncrementalManifestSummary(key, manifest.expected, manifest.header),
   );
   if (remoteRecord.purgedAt) {
     return applyRemoteTombstone(ctx, head, manifest, existing, remoteRecord);
