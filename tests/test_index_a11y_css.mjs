@@ -87,6 +87,9 @@ test("QA-01.4C: etiquetas semánticas <output>/<dialog>, contraste AA y transici
   assert.match(indexHtml, /<dialog\b[^>]*\bid="conflict-wrap"[^>]*\bclass="dialogback hidden"[^>]*>|<dialog\b[^>]*\bclass="dialogback hidden"[^>]*\bid="conflict-wrap"[^>]*>/);
   assert.match(indexHtml, /<dialog\b[^>]*\bid="profiles-wrap"[^>]*\bclass="dialogback hidden"[^>]*>|<dialog\b[^>]*\bclass="dialogback hidden"[^>]*\bid="profiles-wrap"[^>]*>/);
   assert.match(indexHtml, /<label\s+for="profiles-partner-input">/);
+  assert.match(indexHtml, /<select\b[^>]*\bid="author-filter"[^>]*\baria-label="[^"]+"/);
+  assert.match(indexHtml, /<label\s+for="rec-author">/);
+  assert.match(indexHtml, /<label\s+for="viewer-author-select"/);
   assert.match(indexHtml, /<dialog\b[^>]*\bid="editor-wrap"[^>]*\bclass="dialogback hidden"[^>]*>|<dialog\b[^>]*\bclass="dialogback hidden"[^>]*\bid="editor-wrap"[^>]*>/);
   assert.match(indexHtml, /<dialog\b[^>]*\bid="viewer-wrap"[^>]*\bclass="viewer-back hidden"[^>]*>|<dialog\b[^>]*\bclass="viewer-back hidden"[^>]*\bid="viewer-wrap"[^>]*>/);
   assert.match(indexHtml, /<dialog\b[^>]*\bid="cloud-wrap"[^>]*\bclass="dialogback hidden"[^>]*>|<dialog\b[^>]*\bclass="dialogback hidden"[^>]*\bid="cloud-wrap"[^>]*>/);
