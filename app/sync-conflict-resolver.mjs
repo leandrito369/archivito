@@ -65,6 +65,22 @@ function countActiveComments(comments) {
   return Array.isArray(comments) ? comments.filter(c => c && !c.deletedAt).length : 0;
 }
 
+function formatDigitalizedLabel(count) {
+  if (count <= 0) {
+    return " · Sin digitalizar";
+  }
+  const unit = count === 1 ? "cara" : "caras";
+  return ` · Digitalizada (${count} ${unit})`;
+}
+
+function formatCommentsLabel(count) {
+  if (count <= 0) {
+    return "";
+  }
+  const unit = count === 1 ? "comentario" : "comentarios";
+  return ` · ${count} ${unit}`;
+}
+
 export function formatRecordComparisonSummary(record, { revision = null, label = "" } = {}) {
   if (!record) {
     return `${label || "Versión"}: sin datos locales disponibles.`;
@@ -74,14 +90,8 @@ export function formatRecordComparisonSummary(record, { revision = null, label =
   const pageCount = Array.isArray(record.pages) ? record.pages.length : 0;
   const pageLabel = `${pageCount} ${pageCount === 1 ? "hoja" : "hojas"}`;
   const status = record.deletedAt ? "En papelera" : "Activo";
-  const digCount = countDigitalizedSides(record.pages);
-  const digLabel = digCount > 0
-    ? ` · Digitalizada (${digCount} ${digCount === 1 ? "cara" : "caras"})`
-    : " · Sin digitalizar";
-  const commentsCount = countActiveComments(record.comments);
-  const commentsLabel = commentsCount > 0
-    ? ` · ${commentsCount} ${commentsCount === 1 ? "comentario" : "comentarios"}`
-    : "";
+  const digLabel = formatDigitalizedLabel(countDigitalizedSides(record.pages));
+  const commentsLabel = formatCommentsLabel(countActiveComments(record.comments));
   let notePreview = "";
   if (record.note) {
     const ellipsis = record.note.length > 70 ? "…" : "";
