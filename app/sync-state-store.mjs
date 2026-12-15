@@ -14,7 +14,7 @@ export const SYNC_STATUS_LABELS = Object.freeze({
   error: "Error",
 });
 export const DEFAULT_CACHE_LIMIT = 64 * 1024 * 1024;
-export const DEFAULT_LEASE_MS = 30000;
+export const DEFAULT_LEASE_MS = 120000;
 export const MAX_BACKOFF_MS = 60000;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

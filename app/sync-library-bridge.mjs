@@ -250,6 +250,17 @@ async function checkQuotaOrMarkError(ctx, entry, meta, bytesNeeded) {
   return false;
 }
 
+async function prepareAndClaimJob(ctx, entry, localRecord, meta) {
+  let readyEntry = entry;
+  if (!readyEntry.pendingJob) {
+    readyEntry = await prepareDurableJob(ctx, readyEntry, localRecord);
+    if (!(await checkQuotaOrMarkError(ctx, readyEntry, meta, readyEntry.pendingJob.size))) {
+      return null;
+    }
+  }
+  return ctx.store.claimPendingJob(readyEntry.localId, ctx.now());
+}
+
 async function pushSingleRecord(ctx, entry, localRecord, signal) {
   if (signal?.aborted) {
     return false;
@@ -260,14 +271,18 @@ async function pushSingleRecord(ctx, entry, localRecord, signal) {
     return true;
   }
 
-  let readyEntry = entry;
-  if (!readyEntry.pendingJob) {
-    readyEntry = await prepareDurableJob(ctx, readyEntry, localRecord);
-    if (!(await checkQuotaOrMarkError(ctx, readyEntry, meta, readyEntry.pendingJob.size))) {
-      return true;
-    }
+  let claimed;
+  try {
+    claimed = await prepareAndClaimJob(ctx, entry, localRecord, meta);
+  } catch (error) {
+    await ctx.store.upsertRecord({
+      ...entry,
+      state: "error",
+      pendingJob: null,
+      lastError: error?.message || "No se pudo preparar el recuerdo para sincronizar.",
+    });
+    return true;
   }
-  const claimed = await ctx.store.claimPendingJob(readyEntry.localId, ctx.now());
   if (!claimed) {
     return true;
   }
@@ -485,6 +500,18 @@ async function reconcileLibraryRecords(ctx) {
   return localRecords;
 }
 
+async function safePullSingleHead(ctx, head, localById, signal, pullErrors) {
+  try {
+    return await pullSingleHead(ctx, head, localById, signal);
+  } catch (error) {
+    if (signal?.aborted) {
+      return false;
+    }
+    pullErrors.push(error?.message || "No se pudo descargar un recuerdo remoto.");
+    return true;
+  }
+}
+
 async function pullRemoteHeads(ctx, signal) {
   const listed = await ctx.remote.heads({ signal });
   await ctx.store.updateMeta({
@@ -493,8 +520,9 @@ async function pullRemoteHeads(ctx, signal) {
   });
   const localRecords = (await ctx.library.listRecords()).filter(record => record && !record.demo);
   const localById = new Map(localRecords.map(record => [record.id, record]));
-  await runSequentially(listed.heads, head => pullSingleHead(ctx, head, localById, signal));
-  return listed;
+  const pullErrors = [];
+  await runSequentially(listed.heads, head => safePullSingleHead(ctx, head, localById, signal, pullErrors));
+  return { ...listed, pullErrors };
 }
 
 async function pushPendingRecords(ctx, signal, forceRetry) {
@@ -568,9 +596,10 @@ export function createLibrarySyncOrchestrator({
     await refreshSnapshot();
     try {
       await reconcileLocal();
-      await pullRemote({ signal });
+      const pulled = await pullRemote({ signal });
       await pushPending({ signal, forceRetry });
-      await store.updateMeta({ lastSyncAt: new Date(now()).toISOString(), lastError: null });
+      const pullError = pulled?.pullErrors?.[0] || null;
+      await store.updateMeta({ lastSyncAt: new Date(now()).toISOString(), lastError: pullError });
     } catch (error) {
       await store.updateMeta({ lastError: error?.message || "No se pudo completar la sincronización." });
     } finally {

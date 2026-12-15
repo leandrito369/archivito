@@ -225,6 +225,19 @@
     function canvasBlob(canvas,{mime="image/png",quality}={}) {
       return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("No se pudo generar una imagen.")),mime,quality));
     }
+    async function derivedBlob(canvas) {
+      for (const [mime, quality] of [["image/webp", .9], ["image/jpeg", .9], ["image/png", undefined]]) {
+        try {
+          const blob = await canvasBlob(canvas, { mime, quality });
+          if (blob && blob.size > 0 && blob.type === mime) {
+            return blob;
+          }
+        } catch {
+          // Probar siguiente formato compatible.
+        }
+      }
+      return canvasBlob(canvas);
+    }
     function thumbBlob() {
       const canvas=document.createElement("canvas");
       const scale=Math.min(1,540/Math.max(result.width,result.height));
@@ -255,7 +268,7 @@
       if(button.disabled||!original||!processedPoints)return;
       button.disabled=true;setStatus("Guardando carta y fotografía original en este navegador…");
       try{
-        const derived=await canvasBlob(result);
+        const derived=await derivedBlob(result);
         if(existingTarget){
           const crop=ArchivitoCaptureExisting.cropMeta(processedPoints,photo,result);
           const thumb=existingTarget.target.side==="front"?await thumbBlob():null;

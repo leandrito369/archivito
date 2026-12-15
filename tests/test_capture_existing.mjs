@@ -199,20 +199,21 @@ test("QA-01.5B (capture-existing): load y save protegen originales, papelera, bl
       thumb
     }), /hoja ya no existe/);
 
-    // Save exitoso en frente: conserva original intacto, guarda derivado + SHA-256 + thumb + espejos legacy.
+    // Save exitoso en frente con derivado WebP comprimido (10x más liviano que PNG sin pérdida).
     const origSha = await Preservation.sha256Blob(frontOrig);
+    const webpDerived = new Blob([new Uint8Array([82, 73, 70, 70, 12, 0, 0, 0, 87, 69, 66, 80])], { type: "image/webp" });
     await CaptureExisting.save({
       target: loaded.target,
       expectedUpdatedAt: loaded.expectedUpdatedAt,
       expectedGeneration: loaded.expectedGeneration,
-      derived,
+      derived: webpDerived,
       crop,
       thumb,
       originalSha256: origSha
     });
     const afterFront = rows.get("rec-1");
     assert.equal(afterFront.pages[0].front, frontOrig);
-    assert.equal(afterFront.pages[0].frontDerived, derived);
+    assert.equal(afterFront.pages[0].frontDerived, webpDerived);
     assert.equal(afterFront.pages[0].frontSha256, origSha);
     assert.match(afterFront.pages[0].frontDerivedSha256, /^[0-9a-f]{64}$/);
     assert.equal(afterFront.thumb, thumb);

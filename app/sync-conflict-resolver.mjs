@@ -45,6 +45,42 @@ export function cloneRecordAsLocalCopy(
   };
 }
 
+function countDigitalizedSides(pages) {
+  if (!Array.isArray(pages)) {
+    return 0;
+  }
+  let count = 0;
+  for (const page of pages) {
+    if (page?.frontDerived) {
+      count += 1;
+    }
+    if (page?.backDerived) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+function countActiveComments(comments) {
+  return Array.isArray(comments) ? comments.filter(c => c && !c.deletedAt).length : 0;
+}
+
+function formatDigitalizedLabel(count) {
+  if (count <= 0) {
+    return " · Sin digitalizar";
+  }
+  const unit = count === 1 ? "cara" : "caras";
+  return ` · Digitalizada (${count} ${unit})`;
+}
+
+function formatCommentsLabel(count) {
+  if (count <= 0) {
+    return "";
+  }
+  const unit = count === 1 ? "comentario" : "comentarios";
+  return ` · ${count} ${unit}`;
+}
+
 export function formatRecordComparisonSummary(record, { revision = null, label = "" } = {}) {
   if (!record) {
     return `${label || "Versión"}: sin datos locales disponibles.`;
@@ -54,13 +90,15 @@ export function formatRecordComparisonSummary(record, { revision = null, label =
   const pageCount = Array.isArray(record.pages) ? record.pages.length : 0;
   const pageLabel = `${pageCount} ${pageCount === 1 ? "hoja" : "hojas"}`;
   const status = record.deletedAt ? "En papelera" : "Activo";
+  const digLabel = formatDigitalizedLabel(countDigitalizedSides(record.pages));
+  const commentsLabel = formatCommentsLabel(countActiveComments(record.comments));
   let notePreview = "";
   if (record.note) {
     const ellipsis = record.note.length > 70 ? "…" : "";
     notePreview = ` · Nota: «${record.note.slice(0, 70)}${ellipsis}»`;
   }
   const revPrefix = Number.isSafeInteger(revision) && revision > 0 ? ` (rev. ${revision})` : "";
-  return `${title}${revPrefix} · ${date} · ${pageLabel} · ${status}${notePreview}`;
+  return `${title}${revPrefix} · ${date} · ${pageLabel}${digLabel}${commentsLabel} · ${status}${notePreview}`;
 }
 
 async function fetchRemoteManifestForConflict(remote, entry, signal) {
