@@ -62,7 +62,7 @@ async function readBoundedJsonBody(res){
  }
  return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
 }
-async function executeIncrementalHttp({fetcher,endpoint,headers,body,block,binarySize,signal}){
+async function executeIncrementalHttp({fetcher,endpoint,headers,body,block,binarySize,signal,action}){
  const res=await fetcher(endpoint.href,{
   method:"POST",
   headers,
@@ -71,7 +71,9 @@ async function executeIncrementalHttp({fetcher,endpoint,headers,body,block,binar
   redirect:"error",
   signal,
  });
- if(!res.ok){fail();}
+ if(!res.ok){
+  throw new Error(`Transporte incremental rechazado (${action}, HTTP ${res.status}); conservar operación pendiente.`);
+ }
  return binarySize===undefined?readBoundedJsonBody(res):readExactBinaryBody(res,binarySize);
 }
 function validateStagingStart(start,uploads){
@@ -151,7 +153,7 @@ export function createIncrementalRemote({client,url,publishableKey,scope,authori
    const headers=buildRequestHeaders(session.access_token,publishableKey,block,fence);
    const value=await measure(
     action,
-    ()=>executeIncrementalHttp({fetcher,endpoint,headers,body,block,binarySize,signal:controller.signal}),
+    ()=>executeIncrementalHttp({fetcher,endpoint,headers,body,block,binarySize,signal:controller.signal,action}),
     block?.bytes.length??binarySize??0,
    );
    await ioGuard();

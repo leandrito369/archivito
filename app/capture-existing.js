@@ -91,11 +91,12 @@
       });
     } finally {db.close();}
   }
+  const DERIVED_MIMES = ["image/webp", "image/jpeg", "image/png"];
   function validateSaveParams({target,derived,crop,thumb,newBackOriginal}) {
     if(!target||!["front","back"].includes(target.side))
       throw new Error("Destino de captura inválido.");
-    if(!(derived instanceof Blob)||derived.type!=="image/png"||derived.size===0)
-      throw new Error("El derivado PNG no es válido.");
+    if(!(derived instanceof Blob)||!DERIVED_MIMES.includes(derived.type)||derived.size===0||derived.size>35*1024*1024)
+      throw new Error("El derivado PNG/WebP/JPEG no es válido.");
     if(crop?.algorithm!=="homography-js-v1"||
        !root.ArchivitoPerspective?.valid(crop.points))
       throw new Error("No se puede guardar un recorte inválido.");

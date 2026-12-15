@@ -21,6 +21,7 @@ import {
   formatHeaderSyncBadge,
   hasRemoteSignalDelta,
   signalFingerprint,
+  syncUiFingerprint,
   createSyncStatusPresenter,
   createCloudSyncRuntime,
 } from "../app/cloud-sync-runtime.mjs";
@@ -1324,6 +1325,107 @@ test("CLOUD-07 (PR 3): comentarios cifrados sin re-subir fotos, auto-merge sin c
   assert.equal(snapConflict.counts.conflict, 1);
 
   storeA.close();
+  storeB.close();
+});
+
+test("CLOUD-07 fix: error al preparar o descargar un recuerdo queda aislado sin bloquear el resto de la cola ni forzar re-render ocioso", async () => {
+  const code = await generateRecoveryCode();
+  const key = await unlockRecoveryCode(code);
+  const scope = { userId: crypto.randomUUID(), archiveId: crypto.randomUUID(), keyId: key.keyId };
+  const remote = makeFakeRemoteHub(scope);
+  const session = makeFakeSession(key, scope);
+
+  // Recuerdo 1 roto (sin foto de frente) delante de recuerdo 2 válido -> 1 queda en error y 2 sincroniza igual!
+  const brokenRec = makeRecord(1, { pages: [{ id: "p-bad", caption: "", front: null, back: null }] });
+  const goodRec = makeRecord(2);
+  const libA = makeFakeLibrary([brokenRec, goodRec]);
+  const storeA = await openSyncStateStore(scope, { idb: makeFakeIdb() });
+  const orchA = createLibrarySyncOrchestrator({
+    store: storeA,
+    remote,
+    library: libA,
+    session,
+    validateImage: libA.validateImage,
+    makeThumb: libA.makeThumb,
+  });
+
+  const snapA = await orchA.syncNow();
+  assert.equal(snapA.counts.error, 1);
+  assert.equal(snapA.counts.synced, 1);
+  assert.equal(snapA.byRecordId.get(brokenRec.id).state, "error");
+  assert.match(formatSyncStatus(snapA), /1 recuerdo\(s\) con error:/);
+  assert.equal(syncUiFingerprint(null), "");
+  assert.equal(syncUiFingerprint(snapA), syncUiFingerprint(snapA));
+
+  // Un fallo puntual en pullRemoteHeads de una cabeza no impide bajar otras ni subir cambios locales.
+  const recRemoteBad = makeRecord(3);
+  const libSeed = makeFakeLibrary([recRemoteBad]);
+  const storeSeed = await openSyncStateStore({ ...scope, userId: crypto.randomUUID() }, { idb: makeFakeIdb() });
+  const orchSeed = createLibrarySyncOrchestrator({
+    store: storeSeed,
+    remote,
+    library: libSeed,
+    session,
+    validateImage: libSeed.validateImage,
+    makeThumb: libSeed.makeThumb,
+  });
+  await orchSeed.syncNow();
+
+  const flakyRemote = {
+    ...remote,
+    async manifest(memoryId, opId, opts) {
+      if (memoryId === recRemoteBad.id) {
+        throw new Error("Fallo remoto puntual en manifest");
+      }
+      return remote.manifest(memoryId, opId, opts);
+    },
+  };
+  const localRecB = makeRecord(4);
+  const libB = makeFakeLibrary([localRecB]);
+  const storeB = await openSyncStateStore({ ...scope, userId: crypto.randomUUID() }, { idb: makeFakeIdb() });
+  const orchB = createLibrarySyncOrchestrator({
+    store: storeB,
+    remote: flakyRemote,
+    library: libB,
+    session,
+    validateImage: libB.validateImage,
+    makeThumb: libB.makeThumb,
+  });
+  const snapB = await orchB.syncNow();
+  assert.equal(libB.rows.has(goodRec.id), true);
+  assert.equal(snapB.byRecordId.get(localRecB.id).state, "synced");
+  assert.match(snapB.lastError, /Fallo remoto puntual/);
+
+  // Ciclo ocioso en cloud-sync-runtime no dispara library.rerender() innecesario.
+  const idleLib = makeFakeLibrary([]);
+  const idleStore = await openSyncStateStore({ ...scope, userId: crypto.randomUUID() }, { idb: makeFakeIdb() });
+  const rtSession = {
+    listeners: new Set(),
+    getState: () => ({ unlocked: true, role: "owner", archiveId: scope.archiveId }),
+    getClient: () => ({}),
+    subscribe(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); },
+    withUnlocked: session.withUnlocked,
+  };
+  const rt = createCloudSyncRuntime({
+    session: rtSession,
+    getLibrary: () => idleLib,
+    url: "https://demo.supabase.co",
+    key: "sb_publishable_demo_key",
+    openStore: async () => idleStore,
+    createRemote: () => remote,
+    autoSyncIntervalMs: 0,
+    signalPollIntervalMs: 0,
+    errorRetryDelayMs: 0,
+  });
+  await new Promise(resolve => setTimeout(resolve, 100));
+  const rendersAfterInitial = idleLib.getRerenders();
+  await rt.syncNow();
+  await rt.syncNow();
+  assert.equal(idleLib.getRerenders(), rendersAfterInitial);
+  await rt.dispose();
+
+  storeA.close();
+  storeSeed.close();
   storeB.close();
 });
 

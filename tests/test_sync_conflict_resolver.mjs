@@ -224,7 +224,26 @@ test("CLOUD-03 (Fase 2 · PR 3): utilidades de título, clonado seguro y resumen
   assert.equal(trashedCopy.deletedAt, "2026-12-10T20:00:00.000Z");
 
   assert.match(formatRecordComparisonSummary(null, { label: "Local" }), /sin datos locales/);
-  assert.match(formatRecordComparisonSummary({ ...src, note: "N".repeat(90), deletedAt: "2026-12-10" }, { revision: 4 }), /rev\. 4.*En papelera.*…/);
+  assert.match(formatRecordComparisonSummary({ ...src, note: "N".repeat(90), deletedAt: "2026-12-10" }, { revision: 4 }), /rev\. 4.*Sin digitalizar.*En papelera.*…/);
+  assert.match(
+    formatRecordComparisonSummary({
+      ...src,
+      pages: [{ ...src.pages[0], frontDerived: makePngBlob(9), backDerived: makePngBlob(10) }],
+      comments: [{ id: crypto.randomUUID(), authorRole: "owner", text: "Hola", createdAt: "2026-12-10T10:00:00.000Z" }],
+    }),
+    /Digitalizada \(2 caras\).*1 comentario/,
+  );
+  assert.match(
+    formatRecordComparisonSummary({
+      ...src,
+      pages: [{ ...src.pages[0], frontDerived: makePngBlob(11) }],
+      comments: [
+        { id: crypto.randomUUID(), authorRole: "owner", text: "Uno", createdAt: "2026-12-10T10:00:00.000Z" },
+        { id: crypto.randomUUID(), authorRole: "editor", text: "Dos", createdAt: "2026-12-10T10:01:00.000Z" },
+      ],
+    }),
+    /Digitalizada \(1 cara\).*2 comentarios/,
+  );
 });
 
 test("CLOUD-03 (Fase 2 · PR 3): resolveConflict ejecuta las 3 estrategias seguras sin pérdida silenciosa y valida precondiciones", async () => {

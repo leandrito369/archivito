@@ -6,9 +6,9 @@ import { createRealtimeSignalSubscriber } from "./sync-realtime-signal.mjs";
 import { createLibrarySyncOrchestrator } from "./sync-library-bridge.mjs";
 import { inspectConflict, resolveConflict } from "./sync-conflict-resolver.mjs";
 
-const DEFAULT_AUTO_SYNC_INTERVAL_MS = 30000;
-const DEFAULT_SIGNAL_POLL_INTERVAL_MS = 4000;
-const DEFAULT_ERROR_RETRY_DELAY_MS = 5000;
+const DEFAULT_AUTO_SYNC_INTERVAL_MS = 180000;
+const DEFAULT_SIGNAL_POLL_INTERVAL_MS = 15000;
+const DEFAULT_ERROR_RETRY_DELAY_MS = 15000;
 const VISIBILITY_THROTTLE_MS = 5000;
 const DEFAULT_RUNNING_INDICATOR_DELAY_MS = 1500;
 const MAX_ERROR_RETRY_DELAY_MS = 300000;
@@ -18,6 +18,32 @@ function setText(el, text) {
   if (el) {
     el.textContent = text;
   }
+}
+
+function firstRecordErrorDetail(snapshot) {
+  if (!snapshot?.byRecordId) {
+    return null;
+  }
+  for (const badge of snapshot.byRecordId.values()) {
+    if (badge?.state === "error" && typeof badge.lastError === "string" && badge.lastError) {
+      return badge.lastError;
+    }
+  }
+  return null;
+}
+
+export function syncUiFingerprint(snapshot) {
+  if (!snapshot) {
+    return "";
+  }
+  const c = snapshot.counts || {};
+  const entries = snapshot.byRecordId
+    ? [...snapshot.byRecordId.entries()]
+      .map(([id, badge]) => `${id}:${badge?.state || ""}:${badge?.revision || 0}:${badge?.purged ? 1 : 0}`)
+      .toSorted((a, b) => a.localeCompare(b))
+      .join(",")
+    : "";
+  return `${c.synced || 0}|${c.pending || 0}|${c.syncing || 0}|${c.conflict || 0}|${c.error || 0}|${entries}`;
 }
 
 export function formatSyncStatus(snapshot) {
@@ -34,7 +60,10 @@ export function formatSyncStatus(snapshot) {
     return `${snapshot.counts.conflict} conflicto(s) pendiente(s) de revisión.`;
   }
   if (snapshot.counts?.error > 0) {
-    return `${snapshot.counts.error} recuerdo(s) esperando reconexión automática.`;
+    const detail = firstRecordErrorDetail(snapshot);
+    return detail
+      ? `${snapshot.counts.error} recuerdo(s) con error: ${detail}`
+      : `${snapshot.counts.error} recuerdo(s) esperando reconexión automática.`;
   }
   const pendingTotal = Number(snapshot.counts?.pending || 0) + Number(snapshot.counts?.syncing || 0);
   if (pendingTotal > 0) {
@@ -639,6 +668,7 @@ async function activateForUnlockedSession(ctx, runEpoch) {
     clearTimeoutFn: ctx.clearTimeoutFn,
   });
   let lastSyncedCount = 0;
+  let lastUiFingerprint = "";
   orchestrator = ctx.createOrchestrator({
     store,
     remote,
@@ -661,7 +691,11 @@ async function activateForUnlockedSession(ctx, runEpoch) {
         tabs.notify();
       }
       lastSyncedCount = snap.counts?.synced || 0;
-      library.rerender?.();
+      const nextUiFingerprint = syncUiFingerprint(snap);
+      if (nextUiFingerprint !== lastUiFingerprint) {
+        lastUiFingerprint = nextUiFingerprint;
+        library.rerender?.();
+      }
     },
   });
   ctx.state.active = {
