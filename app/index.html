@@ -81,7 +81,7 @@
   <div class="fg" id="envelope-link-group"><label for="rec-envelope">Guardar dentro de un sobre</label><select id="rec-envelope" class="field"><option value="">Ninguno (suelto en biblioteca)</option></select></div>
   <div class="fg hidden" id="envelope-order-group"><label for="rec-envelope-order">Orden dentro del sobre (1–99)</label><input class="field" id="rec-envelope-order" type="number" min="1" max="99" placeholder="Ej.: 1"></div>
  </div>
- <div class="fg hidden" id="envelope-children-group"><span id="rec-envelope-children-label" style="display:block;font-size:12px;color:var(--gold);margin-bottom:6px">Recuerdos guardados dentro de este sobre</span><div id="rec-envelope-children" class="envelope-children-list" role="group" aria-labelledby="rec-envelope-children-label"></div><p class="note" style="margin-top:6px">Los recuerdos elegidos aparecerán al abrir este sobre (y quedarán agrupados en la biblioteca general).</p></div>
+ <fieldset class="fg hidden" id="envelope-children-group" style="border:0;padding:0;margin:0 0 16px"><legend style="font-size:12px;color:var(--gold);margin-bottom:6px;padding:0">Recuerdos guardados dentro de este sobre</legend><div id="rec-envelope-children" class="envelope-children-list"></div><p class="note" style="margin-top:6px">Los recuerdos elegidos aparecerán al abrir este sobre (y quedarán agrupados en la biblioteca general).</p></fieldset>
  </fieldset>
  <div class="fg"><label for="rec-note">Lo que querés recordar</label><textarea class="field" id="rec-note" maxlength="4000" placeholder="La historia detrás de esta carta..."></textarea></div>
  <div class="pageshead"><h3>Fotografías de las páginas</h3><button class="btn small" type="button" id="add-page">+ Otra página</button></div><p class="note">Subí el frente y, si existe, el reverso de cada hoja. Acepta JPEG, PNG, WebP y GIF (hasta 35 MB por imagen).</p>
@@ -945,6 +945,18 @@ async function preparePageForSave(page){
   const prepared={...page,front:frontBlob,back:backBlob,thumb};
   return ArchivitoPreservation.stampPageHashes(prepared,prior);
 }
+function resolveChildEnvelopeTarget(norm,envelopeId,checked,orderValue){
+  if(checked){
+    return {
+      envelopeId,
+      envelopeOrder:ArchivitoOrganization.sanitizeEnvelopeOrder(orderValue,envelopeId),
+    };
+  }
+  if(norm.envelopeId===envelopeId){
+    return {envelopeId:null,envelopeOrder:null};
+  }
+  return {envelopeId:norm.envelopeId,envelopeOrder:norm.envelopeOrder};
+}
 function collectEnvelopeChildUpdates(envelopeId,time){
   const updates=[];
   const checkboxes=$$('#rec-envelope-children input[type="checkbox"][data-child-id]');
@@ -954,12 +966,9 @@ function collectEnvelopeChildUpdates(envelopeId,time){
     if(!existing||existing.kind==='envelope'){continue;}
     const norm=normalized(existing);
     const orderEl=$(`#rec-envelope-children input[data-child-order="${CSS.escape(childId)}"]`);
-    const nextEnvId=cb.checked?envelopeId:(norm.envelopeId===envelopeId?null:norm.envelopeId);
-    const nextOrder=cb.checked
-      ?ArchivitoOrganization.sanitizeEnvelopeOrder(orderEl?.value,envelopeId)
-      :(norm.envelopeId===envelopeId?null:norm.envelopeOrder);
-    if(nextEnvId!==norm.envelopeId||nextOrder!==norm.envelopeOrder){
-      updates.push({...norm,envelopeId:nextEnvId,envelopeOrder:nextOrder,updatedAt:time});
+    const next=resolveChildEnvelopeTarget(norm,envelopeId,cb.checked,orderEl?.value);
+    if(next.envelopeId!==norm.envelopeId||next.envelopeOrder!==norm.envelopeOrder){
+      updates.push({...norm,envelopeId:next.envelopeId,envelopeOrder:next.envelopeOrder,updatedAt:time});
     }
   }
   return updates;
