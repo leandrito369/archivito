@@ -9,6 +9,7 @@ const fields=["id","kind","title","date","from","to","note","tags","favorite","c
 const fieldsWithDeletedAt=[...fields,"deletedAt"];
 const sides=["front","back","frontDerived","backDerived"];
 const PAGE_KEYS=["id","caption","frontCrop","backCrop",...sides];
+const OPTIONAL_PAGE_KEYS=["frontTranscript","backTranscript"];
 const DESCRIPTOR_KEYS=["id","mime","size","sha256"];
 const types=new Set(["image/jpeg","image/png","image/webp","image/gif"]);
 const kinds=new Set(["letter","postcard","envelope","photo","other"]);
@@ -16,7 +17,7 @@ const authorRoles=new Set(["owner","editor"]);
 const commentRoles=new Set(["owner","editor","local"]);
 const physicalConditions=new Set(["excellent","good","worn","fragile"]);
 const datePrecisions=new Set(["exact","month","year","approx"]);
-const MAX_COMMENTS=100, MAX_COMMENT_TEXT=600;
+const MAX_COMMENTS=100, MAX_COMMENT_TEXT=600, MAX_TRANSCRIPT_LEN=12000;
 const MAX_COLLECTIONS=10, MAX_COLLECTION_LEN=60, MAX_PLACE_LEN=120, MAX_DATE_APPROX_LEN=60, MAX_ENVELOPE_ORDER=99;
 const OPTIONAL_META_KEYS=[
  "purgedAt","authorRole","authorUserId","comments",
@@ -74,6 +75,9 @@ export function isValidEnvelopeId(value,record){
 }
 export function isValidEnvelopeOrder(value,hasEnvelopeId){
  return Boolean(hasEnvelopeId)&&Number.isSafeInteger(value)&&value>=1&&value<=MAX_ENVELOPE_ORDER;
+}
+export function isValidTranscript(value){
+ return typeof value==="string"&&value.length<=MAX_TRANSCRIPT_LEN&&value.trim().length>=1;
 }
 function hasOnlyAllowedCommentKeys(comment){
  if(!comment||typeof comment!=="object"||Array.isArray(comment)){return false;}
@@ -203,17 +207,36 @@ export function validateV3Package(p){
  }
  return p;
 }
+function allowedPageKeys(page){
+ const keys=[...PAGE_KEYS];
+ if(page&&typeof page==="object"&&!Array.isArray(page)){
+  for(const key of OPTIONAL_PAGE_KEYS){
+   if(Object.hasOwn(page,key)){keys.push(key);}
+  }
+ }
+ return keys;
+}
+function applyEncodePageTranscripts(source,target){
+ for(const key of OPTIONAL_PAGE_KEYS){
+  const raw=source[key];
+  if(raw===undefined||raw===null||raw===""){continue;}
+  if(!isValidTranscript(raw)){fail();}
+  target[key]=raw;
+ }
+}
 function validateEncodePage(p,pageIds){
  const invalid=!p||!str(p.id,120)||!p.id||pageIds.has(p.id)||!str(p.caption??"",200)||!p.front;
  if(invalid)fail();
  pageIds.add(p.id);
  const badRelation=(p.frontCrop!=null&&!p.frontDerived)||(p.backCrop!=null&&!p.backDerived)||(p.backDerived&&!p.back);
  if(badRelation)fail();
- return {
+ const encoded={
   id:p.id,caption:p.caption??"",
   frontCrop:validateRecordCrop(p.frontCrop??null),backCrop:validateRecordCrop(p.backCrop??null),
   front:null,back:null,frontDerived:null,backDerived:null
  };
+ applyEncodePageTranscripts(p,encoded);
+ return encoded;
 }
 function collectPageSides(p,page,state){
  for(const side of sides){
@@ -264,8 +287,15 @@ function validateDecodeManifest(m,c){
   !Array.isArray(m.pages)||m.pages.length<1||m.pages.length>25;
  if(invalid)fail();
 }
+function hasInvalidPageTranscripts(page){
+ for(const key of OPTIONAL_PAGE_KEYS){
+  if(Object.hasOwn(page,key)&&!isValidTranscript(page[key])){return true;}
+ }
+ return false;
+}
 function validateDecodedPage(page,pageIds){
- const invalid=!exact(page,PAGE_KEYS)||!str(page.id,120)||!page.id||pageIds.has(page.id)||
+ const invalid=!exact(page,allowedPageKeys(page))||hasInvalidPageTranscripts(page)||
+  !str(page.id,120)||!page.id||pageIds.has(page.id)||
   !str(page.caption,200)||!page.front||
   (page.frontCrop!==null&&!page.frontDerived)||
   (page.backCrop!==null&&!page.backDerived)||
@@ -275,7 +305,9 @@ function validateDecodedPage(page,pageIds){
  return {
   id:page.id,caption:page.caption,
   frontCrop:validateRecordCrop(page.frontCrop),
-  backCrop:validateRecordCrop(page.backCrop)
+  backCrop:validateRecordCrop(page.backCrop),
+  frontTranscript:page.frontTranscript??"",
+  backTranscript:page.backTranscript??""
  };
 }
 function validateAssetDescriptor(d,used,byId){

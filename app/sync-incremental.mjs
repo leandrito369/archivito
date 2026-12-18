@@ -1,9 +1,10 @@
 // CLOUD-03.5C1 — candidate immutable-asset contract. Pure, offline, not wire v1.
 import {sealMetadata,openMetadata,sha256Hex,toBase64Url,fromBase64Url} from "./shared-crypto.mjs";
-import {validateRecordMetadata,pickRecordMetadata,validateRecordCrop} from "./sync-v3-contract.mjs";
+import {validateRecordMetadata,pickRecordMetadata,validateRecordCrop,isValidTranscript} from "./sync-v3-contract.mjs";
 const FORMAT="archivito-sync-incremental-v1",MANIFEST="archivito-incremental-manifest-v1";
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/,HEX=/^[a-f0-9]{64}$/;
 const sides=["front","back","frontDerived","backDerived"],types=new Set(["image/png","image/jpeg","image/webp","image/gif"]);
+const OPTIONAL_PAGE_KEYS=["frontTranscript","backTranscript"];
 const MAX_ASSET=35*1024*1024,MAX_TOTAL=128*1024*1024,MAX_META=256*1024;
 const encoder=new TextEncoder();
 const fail=()=>{throw new Error("Contrato incremental inválido; no se modificó el original.");};
@@ -54,13 +55,37 @@ function validateManifestSide(d,refs,used){
  }
  used.add(d.ref.id);
 }
+function allowedIncrementalPageKeys(p){
+ const keys=["id","caption","frontCrop","backCrop",...sides];
+ if(p&&typeof p==="object"&&!Array.isArray(p)){
+  for(const key of OPTIONAL_PAGE_KEYS){
+   if(Object.hasOwn(p,key)){keys.push(key);}
+  }
+ }
+ return keys;
+}
+function hasInvalidPageTranscripts(p){
+ for(const key of OPTIONAL_PAGE_KEYS){
+  if(Object.hasOwn(p,key)&&!isValidTranscript(p[key])){return true;}
+ }
+ return false;
+}
+function applyPreparePageTranscripts(source,target){
+ for(const key of OPTIONAL_PAGE_KEYS){
+  const raw=source[key];
+  if(raw===undefined||raw===null||raw===""){continue;}
+  if(!isValidTranscript(raw)){fail();}
+  target[key]=raw;
+ }
+}
 function validateManifestPage(p,pages,refs,used){
  const invalidCrop=
   (p.frontCrop!==null&&!p.frontDerived)||
   (p.backCrop!==null&&!p.backDerived)||
   (p.backDerived&&!p.back);
  if(
-  !exact(p,["id","caption","frontCrop","backCrop",...sides])||
+  !exact(p,allowedIncrementalPageKeys(p))||
+  hasInvalidPageTranscripts(p)||
   !str(p.id,120)||
   !p.id||
   pages.has(p.id)||
@@ -138,7 +163,7 @@ function validatePreparePage(p,pageIds){
   fail();
  }
  pageIds.add(p.id);
- return {
+ const prepared={
   id:p.id,
   caption:p.caption??"",
   frontCrop:validateRecordCrop(p.frontCrop??null),
@@ -148,6 +173,8 @@ function validatePreparePage(p,pageIds){
   frontDerived:null,
   backDerived:null,
  };
+ applyPreparePageTranscripts(p,prepared);
+ return prepared;
 }
 function collectPagePendingSides(p,page,prev,pending,total){
  let nextTotal=total;
@@ -299,7 +326,14 @@ async function decryptIncrementalSide(key,h,d,readAsset){
  return new Blob([bytes],{type:d.mime});
 }
 async function decodeIncrementalPage(key,h,p,readAsset){
- const page={id:p.id,caption:p.caption,frontCrop:p.frontCrop,backCrop:p.backCrop};
+ const page={
+  id:p.id,
+  caption:p.caption,
+  frontCrop:p.frontCrop,
+  backCrop:p.backCrop,
+  frontTranscript:p.frontTranscript??"",
+  backTranscript:p.backTranscript??"",
+ };
  for(const side of sides){
   page[side]=await decryptIncrementalSide(key,h,p[side],readAsset);
  }

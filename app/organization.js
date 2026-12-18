@@ -404,6 +404,38 @@
     return parts;
   }
 
+  const MAX_TRANSCRIPT_LENGTH = 12000;
+
+  function sanitizeTranscript(value) {
+    if (typeof value !== "string") {
+      return "";
+    }
+    const bounded = value.slice(0, MAX_TRANSCRIPT_LENGTH);
+    return bounded.trim() ? bounded : "";
+  }
+
+  function collectRecordTranscripts(record) {
+    if (!Array.isArray(record?.pages)) {
+      return [];
+    }
+    const texts = [];
+    for (const page of record.pages) {
+      const front = sanitizeTranscript(page?.frontTranscript);
+      const back = sanitizeTranscript(page?.backTranscript);
+      if (front) {
+        texts.push(front);
+      }
+      if (back) {
+        texts.push(back);
+      }
+    }
+    return texts;
+  }
+
+  function countRecordTranscripts(record) {
+    return collectRecordTranscripts(record).length;
+  }
+
   function buildSearchHaystack(record, extra = {}) {
     if (!record) {
       return "";
@@ -418,6 +450,7 @@
       conditionLabel(record.condition),
       ...(Array.isArray(record.tags) ? record.tags : []),
       ...sanitizeCollections(record.collections),
+      ...collectRecordTranscripts(record),
       extra.envelopeTitle,
       extra.authorLabel,
     ];
@@ -431,6 +464,7 @@
     MAX_DATE_APPROX_LENGTH,
     MAX_ENVELOPE_ID_LENGTH,
     MAX_ENVELOPE_ORDER,
+    MAX_TRANSCRIPT_LENGTH,
     CONDITIONS,
     CONDITION_LABELS,
     DATE_PRECISIONS,
@@ -444,6 +478,9 @@
     sanitizeEnvelopeId,
     sanitizeEnvelopeOrder,
     sanitizeOrganizationFields,
+    sanitizeTranscript,
+    collectRecordTranscripts,
+    countRecordTranscripts,
     isActiveRecord,
     isEnvelope,
     canBePlacedInEnvelope,
