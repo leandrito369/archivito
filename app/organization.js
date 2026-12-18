@@ -129,7 +129,7 @@
   }
 
   function isEnvelope(record) {
-    return Boolean(record && record.kind === "envelope");
+    return record?.kind === "envelope";
   }
 
   function canBePlacedInEnvelope(record) {
@@ -289,7 +289,7 @@
     if (!record || !canBePlacedInEnvelope(record) || !record.envelopeId) {
       return false;
     }
-    return Boolean(activeEnvelopeIds && activeEnvelopeIds.has(record.envelopeId));
+    return Boolean(activeEnvelopeIds?.has(record.envelopeId));
   }
 
   function sortKeyForCover(record) {
