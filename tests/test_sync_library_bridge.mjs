@@ -1429,5 +1429,52 @@ test("CLOUD-07 fix: error al preparar o descargar un recuerdo queda aislado sin 
   storeB.close();
 });
 
+test("0.5A: sincronización bidireccional preserva colecciones, procedencia y vínculo sobre->carta", async () => {
+  const key = await unlockRecoveryCode(await generateRecoveryCode());
+  const scope = { origin: "https://archivito.example", archiveId: crypto.randomUUID(), userId: crypto.randomUUID(), keyId: key.keyId };
+  const session = makeFakeSession(key, scope);
+  const remote = makeFakeRemoteHub(scope);
+  const envelope = makeRecord(90, { kind: "envelope", title: "Sobre aniversario" });
+  const letter = makeRecord(91, {
+    kind: "letter",
+    title: "Carta dentro del sobre",
+    collections: ["Aniversarios", "Viajes", "VIAJES", " ", 123],
+    place: "  Bariloche  ",
+    condition: "excellent",
+    datePrecision: "month",
+    dateApprox: "  Mediados de marzo  ",
+    envelopeId: envelope.id,
+    envelopeOrder: 1,
+  });
+
+  const libA = makeFakeLibrary([envelope, letter]);
+  const libB = makeFakeLibrary([]);
+  const storeA = await openSyncStateStore(scope, { idb: makeFakeIdb() });
+  const storeB = await openSyncStateStore({ ...scope, userId: crypto.randomUUID() }, { idb: makeFakeIdb() });
+  const orchA = createLibrarySyncOrchestrator({
+    store: storeA, remote, library: libA, session, validateImage: libA.validateImage, makeThumb: libA.makeThumb,
+  });
+  const orchB = createLibrarySyncOrchestrator({
+    store: storeB, remote, library: libB, session, validateImage: libB.validateImage, makeThumb: libB.makeThumb,
+  });
+
+  const snapA = await orchA.syncNow();
+  assert.equal(snapA.counts.synced, 2);
+  const snapB = await orchB.syncNow();
+  assert.equal(snapB.counts.synced, 2);
+
+  const received = libB.rows.get(letter.id);
+  assert.deepEqual(received.collections, ["Aniversarios", "Viajes"]);
+  assert.equal(received.place, "Bariloche");
+  assert.equal(received.condition, "excellent");
+  assert.equal(received.datePrecision, "month");
+  assert.equal(received.dateApprox, "Mediados de marzo");
+  assert.equal(received.envelopeId, envelope.id);
+  assert.equal(received.envelopeOrder, 1);
+
+  storeA.close();
+  storeB.close();
+});
+
 
 
