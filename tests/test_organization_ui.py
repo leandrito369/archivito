@@ -142,9 +142,14 @@ class OrganizationUiTests(unittest.TestCase):
 
         # Disparar animación 3D desde el sello de lacre sobre el sobre y desvelar la carta 1.
         page.locator("#envelope-seal-btn").click()
-        expect(page.locator(SEL_REVEAL_OVERLAY)).to_be_visible()
-        expect(page.locator(SEL_VIEWER_TITLE)).to_have_text(LETTER_TITLE, timeout=5000)
-        expect(page.locator(SEL_REVEAL_OVERLAY)).to_be_hidden()
+        overlay = page.locator(SEL_REVEAL_OVERLAY)
+        expect(overlay).to_be_visible()
+        expect(overlay).to_have_attribute("data-phase", "flipping", timeout=2500)
+        sampled_base = overlay.evaluate("el => el.style.getPropertyValue('--env-base').trim()")
+        self.assertEqual(sampled_base, "#bc986c")
+        expect(overlay).to_have_attribute("data-phase", "opening", timeout=3000)
+        expect(page.locator(SEL_VIEWER_TITLE)).to_have_text(LETTER_TITLE, timeout=7000)
+        expect(overlay).to_be_hidden()
         expect(page.locator("#viewer-meta")).to_contain_text("Verano 2025")
         expect(page.locator("#viewer-meta")).to_contain_text("Bariloche")
         expect(page.locator("#viewer-meta")).to_contain_text("Con desgaste / dobleces")
