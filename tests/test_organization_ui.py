@@ -35,6 +35,9 @@ SEL_VIEWER_CLOSE = "#viewer-close"
 SEL_VIEW_ALL = '[data-view="all"]'
 SEL_VIEW_COLLECTIONS = '[data-view="collections"]'
 SEL_SEARCH = "#search"
+SEL_REVEAL_OVERLAY = "#envelope-reveal-overlay"
+SEL_OPEN_ENV = "#viewer-open-envelope"
+SEL_BACK_ENV = "#viewer-back-to-envelope"
 
 
 class QuietServer(SimpleHTTPRequestHandler):
@@ -130,14 +133,18 @@ class OrganizationUiTests(unittest.TestCase):
         expect(page.locator("#viewer-meta")).to_contain_text("Marzo 2025")
         expect(page.locator("#viewer-meta")).to_contain_text("Córdoba")
         expect(page.locator("#viewer-meta")).to_contain_text("Impecable")
+        expect(page.locator(SEL_OPEN_ENV)).to_be_visible()
+        expect(page.locator("#envelope-seal-btn")).to_be_visible()
         items = page.locator("#viewer-envelope-list .envelope-content-btn")
         expect(items).to_have_count(2)
         expect(items.nth(0)).to_contain_text(f"1. {LETTER_TITLE}")
         expect(items.nth(1)).to_contain_text(f"2. {PHOTO_TITLE}")
 
-        # Abrir la carta 1 desde el sobre y verificar barra de retorno + procedencia.
-        items.nth(0).click()
-        expect(page.locator(SEL_VIEWER_TITLE)).to_have_text(LETTER_TITLE)
+        # Disparar animación 3D desde el sello de lacre sobre el sobre y desvelar la carta 1.
+        page.locator("#envelope-seal-btn").click()
+        expect(page.locator(SEL_REVEAL_OVERLAY)).to_be_visible()
+        expect(page.locator(SEL_VIEWER_TITLE)).to_have_text(LETTER_TITLE, timeout=5000)
+        expect(page.locator(SEL_REVEAL_OVERLAY)).to_be_hidden()
         expect(page.locator("#viewer-meta")).to_contain_text("Verano 2025")
         expect(page.locator("#viewer-meta")).to_contain_text("Bariloche")
         expect(page.locator("#viewer-meta")).to_contain_text("Con desgaste / dobleces")
@@ -148,9 +155,23 @@ class OrganizationUiTests(unittest.TestCase):
         page.locator("#viewer-env-next").click()
         expect(page.locator(SEL_VIEWER_TITLE)).to_have_text(PHOTO_TITLE)
         expect(page.locator("#viewer-env-pos")).to_have_text("2 / 2")
-        page.locator("#viewer-back-to-envelope").click()
+        page.locator(SEL_BACK_ENV).click()
         expect(page.locator(SEL_VIEWER_TITLE)).to_have_text(ENV_TITLE)
-        page.locator(SEL_VIEWER_CLOSE).click()
+
+        # Disparar apertura desde el botón lateral "Abrir sobre" y usar "Saltar".
+        page.locator(SEL_OPEN_ENV).click()
+        expect(page.locator(SEL_REVEAL_OVERLAY)).to_be_visible()
+        page.locator("#envelope-reveal-skip").click()
+        expect(page.locator(SEL_VIEWER_TITLE)).to_have_text(LETTER_TITLE)
+
+        # Volver al sobre, iniciar animación y cancelar limpiamente con Escape.
+        page.locator(SEL_BACK_ENV).click()
+        expect(page.locator(SEL_VIEWER_TITLE)).to_have_text(ENV_TITLE)
+        page.locator(SEL_OPEN_ENV).click()
+        expect(page.locator(SEL_REVEAL_OVERLAY)).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(page.locator("#viewer-wrap")).to_have_class("viewer-back hidden")
+        expect(page.locator(SEL_REVEAL_OVERLAY)).to_be_hidden()
 
     def verify_trash_unhides_children(self, page):
         page.on("dialog", lambda d: d.accept())

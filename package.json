@@ -9,6 +9,7 @@
     "test:image-mobile": "node --test tests/test_image_mobile.mjs",
     "test:preservation": "node --test tests/test_preservation.mjs",
     "test:organization": "node --test tests/test_organization.mjs",
+    "test:envelope-reveal": "node --test tests/test_envelope_reveal.mjs",
     "test:migration-guide": "node --test tests/test_migration_guide.mjs",
     "build:pages": "node scripts/build-pages.mjs",
     "test:pages": "node --test tests/test_pages_build.mjs",
