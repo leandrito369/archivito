@@ -15,19 +15,19 @@
   ]);
 
   const NORMAL_TIMINGS = Object.freeze({
-    flipDelayMs: 260,
-    openDelayMs: 1040,
-    emergeDelayMs: 1860,
-    presentDelayMs: 2640,
-    settleDelayMs: 3160,
+    flipDelayMs: 420,
+    openDelayMs: 1560,
+    emergeDelayMs: 2760,
+    presentDelayMs: 3900,
+    settleDelayMs: 4650,
   });
 
   const REDUCED_TIMINGS = Object.freeze({
     flipDelayMs: 0,
-    openDelayMs: 180,
-    emergeDelayMs: 680,
-    presentDelayMs: 1140,
-    settleDelayMs: 1460,
+    openDelayMs: 260,
+    emergeDelayMs: 1020,
+    presentDelayMs: 1760,
+    settleDelayMs: 2220,
   });
 
   function clampByte(value) {

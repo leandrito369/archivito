@@ -3,7 +3,7 @@
 /* global importScripts, caches, clients */
 "use strict";
 
-const SW_SHELL_VERSION = "archivito-shell-v11";
+const SW_SHELL_VERSION = "archivito-shell-v12";
 
 if (typeof importScripts === "function" && !globalThis.ArchivitoSwPolicy) {
   importScripts("./sw-policy.js");

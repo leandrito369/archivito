@@ -1,15 +1,16 @@
 # Hoja de ruta y plan de ejecución — Archivito
 
-**Línea base:** 2026-11-22 · **Última actualización de estado:** 2026-12-18 (`main` `c42e35c` · cierre formal Cloud 1.0 `CLOUD-01..07`).  
+**Línea base:** 2026-11-22 · **Última actualización de estado:** 2026-12-18 (`main` `3d6d79a` · cierre formal `0.5A` — organización avanzada).  
 Los estados expresan sólo avances comprobados en este repositorio, pruebas automatizadas en CI o validaciones manuales explícitamente confirmadas.
 
 > **Actualización de estado (18/12/2026):**
-> - **En `main` y producción HTTPS:** Iteración 0 (`0.2`, PR #5–#6), Iteración 1 (`0.3A`, PR #7–#9, Issue #2 cerrado), Iteración 2 (`0.3B.1` visor Three.js, PR #11, Issue #3 cerrado), **Iteración 3 — preservación completa** (`0.4A.1` PR #18, `0.4A.2` PR #63 Issue #4 cerrado, `0.4B` completo PR #64 y #66), **Plan Rector `QA-01` cerrado al 100 %** (PR #67–#87 + acta `QA-01.6`), y **Cloud 1.0 (`CLOUD-01..07`, PR #88–#105) completado y validado en producción** sobre Cloudflare Workers Static Assets (`archivito-shell-v8`) + Supabase Free (`E.5.6` MD5 `d010b597b7cc21cae66b9fa09d01e3d0` intacto, cuota 900 MB, lease 120 s, clave custodiada sólo Google [`ADR-0004`](decisiones/ADR-0004-acceso-solo-google-clave-custodiada.md), perfiles cifrados de pareja y Realtime RLS).
-> - **Validación física completa en producción:** cuenta 1 (`owner`, Safari iPhone + PC) y cuenta 2 (`editor`, Android Chrome + PC) sincronizando bidireccionalmente recuerdos, borrados definitivos (`purgedAt`), comentarios cifrados y apodos cruzados; tercera cuenta Google rechazada en incógnito; migración real `localhost → HTTPS` completada vía respaldo v4; archivos históricos cerrados (`other_archives_closed_ok = true`).
-> - **Calidad certificada en `main` (`c42e35c`, SonarCloud CI):** **`0` vulnerabilidades (`A`)**, **`0` bugs (`A`)**, **`0` hotspots**, **`12` code smells (`A`)**, **cobertura global `92,4 %`**, **`2,1 %` duplicación global**, Quality Gate **`OK`**, suites funcionales Node + Playwright Chromium/Firefox + Pages + PostgreSQL 17 (`sql-lab`) aprobadas.
-> - **Próximo foco habilitado — Línea de producto `0.5A` / `0.5B`:**
->   1. **`0.5A`:** colecciones temáticas (`RF-22`), relación sobre → carta → hojas (`RF-21`) y metadatos ampliados de procedencia (`RF-23`, autoría ya cubierta en `CLOUD-07` PR #103).
->   2. **`0.5B`:** transcripción manual por cara buscable (`RF-27`), captura por cámara/lote (`RF-26`) y detección asistida de bordes corregible (`RF-25`).
+> - **En `main` y producción HTTPS:** Iteración 0 (`0.2`, PR #5–#6), Iteración 1 (`0.3A`, PR #7–#9, Issue #2 cerrado), Iteración 2 (`0.3B.1` visor Three.js, PR #11, Issue #3 cerrado), **Iteración 3 — preservación completa** (`0.4A.1` PR #18, `0.4A.2` PR #63 Issue #4 cerrado, `0.4B` completo PR #64 y #66), **Plan Rector `QA-01` cerrado al 100 %** (PR #67–#87 + acta `QA-01.6`), **Cloud 1.0 (`CLOUD-01..07`, PR #88–#106, Issues #13–#16 cerrados)** sobre Cloudflare Workers Static Assets + Supabase Free (`E.5.6` MD5 `d010b597b7cc21cae66b9fa09d01e3d0` intacto, cuota 900 MB, lease 120 s, clave custodiada sólo Google [`ADR-0004`](decisiones/ADR-0004-acceso-solo-google-clave-custodiada.md), perfiles cifrados de pareja y Realtime RLS), y **Línea `0.5A` — Organización avanzada (`RF-21`, `RF-22`, `RF-23`, PR #107–#111, `archivito-shell-v12`)** completada y validada en producción.
+> - **Entregables verificados de `0.5A`:** colecciones temáticas con vista dedicada y filtros clicables (`RF-22`), metadatos ampliados de procedencia (`RF-23`: lugar, estado físico y precisión de fecha), relación bidireccional **sobre → carta/recuerdos → hojas** con reordenamiento (`RF-21`), cifrado E2E sin cambios SQL sobre `E.5.6`, y animación universal de apertura de sobre (giro 3D 180° conservando el color real del sobre, apertura pausada de solapa SVG y carta emergiendo).
+> - **Calidad certificada en `main` (`3d6d79a`, SonarCloud CI):** **`0` vulnerabilidades (`A`)**, **`0` bugs (`A`)**, **`0` hotspots**, **`12` code smells (`A`)**, **cobertura global `92,8 %`**, **`1,9 %` duplicación global**, Quality Gate **`OK`**, suites funcionales Node + Playwright Chromium/Firefox + Pages + PostgreSQL 17 (`sql-lab`) aprobadas.
+> - **Próximo foco habilitado — Línea de producto `0.5B` (Lectura y captura avanzada):**
+>   1. Transcripción manual editable por cara y buscable en biblioteca (`RF-27`).
+>   2. Detección asistida automática de bordes corregible (`RF-25`).
+>   3. Captura por cámara/lote móvil (`RF-26`).
 >
 > El detalle completo está en [Mapa funcional y prioridades](MAPA_FUNCIONAL_Y_PRIORIDADES.md), [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMPARTIDO.md), [Activación Hosted Fase 4](CLOUD_04_FASE4_ACTIVACION_HOSTED.md), [Migración HTTPS y pausa de Supabase](CLOUD_04_MIGRACION_Y_PAUSA_SUPABASE.md), [ADR-0004](decisiones/ADR-0004-acceso-solo-google-clave-custodiada.md), [Plan Rector QA-01](qa/PLAN_RECTOR_QA_01.md) y [Acta de cierre QA-01](qa/ACTA_CIERRE_QA_01.md).
 
@@ -89,18 +90,24 @@ Ver detalle de criterios en [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMP
 
 ---
 
+## Iteración 4 — 0.5A: organización avanzada (**Completada en `main` y producción — PR #107–#111**)
+
+**Entregables verificados**
+- **Contrato de dominio y sincronización E2E (PR #107):** módulo puro `app/organization.js` y extensión retrocompatible del manifiesto cifrado v3 (`collections`, `place`, `condition`, `datePrecision`, `dateApprox`, `envelopeId`, `envelopeOrder`) en `archive-v3.js`, `sync-v3-contract.mjs`, `sync-incremental.mjs`, `sync-library-bridge.mjs` y `sync-comments-merge.mjs` sin alterar SQL ni Edge Functions (`tests/test_organization.mjs`, `tests/test_sync_library_bridge.mjs`).
+- **Interfaz de colecciones, procedencia y sobres (PR #108):** vista dedicada de **Colecciones** (`RF-22`), campos de procedencia ampliada (`RF-23`), vínculo bidireccional **sobre → carta/recuerdos → hojas** con reordenamiento de hojas y agrupamiento en Biblioteca/Línea del tiempo (`RF-21`), probado en Chromium y Firefox reales (`tests/test_organization_ui.py`).
+- **Animación universal de apertura de sobre (PR #109–#111):** controlador puro cancelable `app/envelope-reveal.js` (`tests/test_envelope_reveal.mjs`), muestreo automático del color real del sobre, giro 3D 180° hacia reverso vectorial SVG sin conflictos de profundidad, apertura pausada de solapa, carta emergiendo con pausa de presentación, respeto de `prefers-reduced-motion`, botón `Saltar` y caché PWA `archivito-shell-v12`.
+
+---
+
 ## Próxima secuencia sugerida
 
-1. **Línea de producto `0.5A` (Organización avanzada):**
-   - Colecciones temáticas y vínculos entre recuerdos (`RF-22`).
-   - Relación **sobre → carta → hojas** y orden de apertura (`RF-21`).
-   - Metadatos ampliados de procedencia (`RF-23`: lugar, estado físico, fecha estimada; autoría ya integrada en `CLOUD-07` PR #103).
-2. **Línea de producto `0.5B` (Lectura y captura avanzada):**
+1. **Línea de producto `0.5B` (Lectura y captura avanzada):**
    - Transcripción manual editable por cara y buscable en biblioteca (`RF-27`).
-   - Captura por cámara/lote (`RF-26`) y detección asistida de bordes corregible (`RF-25`).
-3. **Evolución opcional (`0.3B.2` / `0.6` / Storage):**
+   - Detección asistida de bordes corregible (`RF-25`).
+   - Captura por cámara/lote móvil (`RF-26`).
+2. **Evolución opcional (`0.3B.2` / `0.6` / Storage):**
    - Pliegues 3D aproximados y ajuste fino táctil (`RF-18`), OCR manuscrito local opcional (`RF-28`), limpieza física (GC) de bloques purgados o backend Cloudflare R2 (10 GB gratis) cuando el uso real lo justifique.
-4. **Disciplina continua post-`QA-01`:** mantener en todo nuevo PR el estándar certificado (`A/A/A`, `0` vulnerabilidades/bugs/hotspots, `>= 80 %` cobertura real en New Code y Overall, `0` `NOSONAR` y sin romper los hashes MD5 `E.5.6`).
+3. **Disciplina continua post-`QA-01`:** mantener en todo nuevo PR el estándar certificado (`A/A/A`, `0` vulnerabilidades/bugs/hotspots, `>= 80 %` cobertura real en New Code y Overall, `0` `NOSONAR` y sin romper los hashes MD5 `E.5.6`).
 
 ## Regla de avance
 
