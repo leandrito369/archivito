@@ -18,7 +18,7 @@
       return [];
     }
     const indexed = Array.from(files)
-      .filter((file) => Boolean(file))
+      .filter(Boolean)
       .map((file, index) => ({
         file,
         index,
@@ -187,7 +187,7 @@
   function summarizeDigitizerQueue(items) {
     const list = Array.isArray(items) ? items : [];
     const total = list.length;
-    const ready = list.filter((it) => it && it.status === "ready" && Boolean(it.derived)).length;
+    const ready = list.filter((it) => it?.status === "ready" && Boolean(it.derived)).length;
     const pending = total - ready;
     return Object.freeze({
       total,
