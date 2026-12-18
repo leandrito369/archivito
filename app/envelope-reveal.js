@@ -130,12 +130,13 @@
 
       if (reducedMotion) {
         timers.push(schedule(() => finish(token), timings.settleDelayMs));
-        return token;
+      } else {
+        timers.push(
+          schedule(() => setPhase(token, "opening"), timings.openDelayMs),
+          schedule(() => setPhase(token, "emerging"), timings.emergeDelayMs),
+          schedule(() => finish(token), timings.settleDelayMs),
+        );
       }
-
-      timers.push(schedule(() => setPhase(token, "opening"), timings.openDelayMs));
-      timers.push(schedule(() => setPhase(token, "emerging"), timings.emergeDelayMs));
-      timers.push(schedule(() => finish(token), timings.settleDelayMs));
       return token;
     }
 
