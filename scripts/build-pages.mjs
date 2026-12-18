@@ -16,7 +16,7 @@ const allowedPngIcons = new Set([
 ]);
 const publicFiles = new Set([
   "index.html", "digitalizar.html", "visor-3d.html",
-  "archive-v3.js", "organization.js", "envelope-reveal.js", "edge-detect.js", "local-generation.js", "backup-plan.js", "image-mobile.js", "preservation.js", "capture-existing.js", "paper-math.js",
+  "archive-v3.js", "organization.js", "envelope-reveal.js", "edge-detect.js", "batch-capture.js", "local-generation.js", "backup-plan.js", "image-mobile.js", "preservation.js", "capture-existing.js", "paper-math.js",
   "perspective.js", "visor-3d-data.js", "acceso.html", "auth-return.js",
   "respaldo-v4.html", "crypto-v4.js", "backup-v4.js", "migration-guide.js",
   "manifest.webmanifest", "sw-policy.js", "sw.js", "pwa-register.js",
@@ -24,7 +24,7 @@ const publicFiles = new Set([
 ]);
 const mandatory = new Set([
   "index.html", "digitalizar.html", "visor-3d.html", "acceso.html", "auth-return.js",
-  "organization.js", "envelope-reveal.js", "edge-detect.js", "local-generation.js", "backup-plan.js", "image-mobile.js", "preservation.js", "respaldo-v4.html", "crypto-v4.js", "backup-v4.js", "migration-guide.js",
+  "organization.js", "envelope-reveal.js", "edge-detect.js", "batch-capture.js", "local-generation.js", "backup-plan.js", "image-mobile.js", "preservation.js", "respaldo-v4.html", "crypto-v4.js", "backup-v4.js", "migration-guide.js",
   "manifest.webmanifest", "sw-policy.js", "sw.js", "pwa-register.js",
   "icon.svg", ...allowedPngIcons
 ]);
