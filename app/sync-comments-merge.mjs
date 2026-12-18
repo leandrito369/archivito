@@ -89,10 +89,22 @@ export function areCommentListsEqual(left, right) {
   return a.every((item, idx) => JSON.stringify(item) === JSON.stringify(b[idx]));
 }
 
-function sameTags(leftTags, rightTags) {
-  const a = Array.isArray(leftTags) ? leftTags : [];
-  const b = Array.isArray(rightTags) ? rightTags : [];
-  return a.length === b.length && a.every((tag, idx) => tag === b[idx]);
+function sameStringArray(leftList, rightList) {
+  const a = Array.isArray(leftList) ? leftList : [];
+  const b = Array.isArray(rightList) ? rightList : [];
+  return a.length === b.length && a.every((item, idx) => item === b[idx]);
+}
+
+function haveSameOrganizationMetadata(localRecord, remoteRecord) {
+  return (
+    sameStringArray(localRecord.collections, remoteRecord.collections) &&
+    (localRecord.place || "") === (remoteRecord.place || "") &&
+    (localRecord.condition ?? null) === (remoteRecord.condition ?? null) &&
+    (localRecord.datePrecision || "exact") === (remoteRecord.datePrecision || "exact") &&
+    (localRecord.dateApprox || "") === (remoteRecord.dateApprox || "") &&
+    (localRecord.envelopeId ?? null) === (remoteRecord.envelopeId ?? null) &&
+    (localRecord.envelopeOrder ?? null) === (remoteRecord.envelopeOrder ?? null)
+  );
 }
 
 export function haveSameNonCommentMetadata(localRecord, remoteRecord) {
@@ -112,7 +124,8 @@ export function haveSameNonCommentMetadata(localRecord, remoteRecord) {
     (localRecord.deletedAt ?? null) === (remoteRecord.deletedAt ?? null) &&
     (localRecord.authorRole ?? null) === (remoteRecord.authorRole ?? null) &&
     (localRecord.authorUserId ?? null) === (remoteRecord.authorUserId ?? null) &&
-    sameTags(localRecord.tags, remoteRecord.tags)
+    sameStringArray(localRecord.tags, remoteRecord.tags) &&
+    haveSameOrganizationMetadata(localRecord, remoteRecord)
   );
 }
 

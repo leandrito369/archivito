@@ -323,6 +323,13 @@ function normalizeDecodedRecordMeta(record){
   authorRole:record.authorRole??null,
   authorUserId:record.authorUserId??null,
   comments:record.comments??[],
+  collections:record.collections??[],
+  place:record.place??"",
+  condition:record.condition??null,
+  datePrecision:record.datePrecision??"exact",
+  dateApprox:record.dateApprox??"",
+  envelopeId:record.envelopeId??null,
+  envelopeOrder:record.envelopeOrder??null,
  };
 }
 // CLOUD-05 / CLOUD-07: lectura autenticada de metadatos y descriptores de páginas sin descargar

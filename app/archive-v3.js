@@ -8,6 +8,8 @@
     "favorite","createdAt","updatedAt"];
   const HEX64 = /^[0-9a-f]{64}$/;
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  const CONDITIONS = new Set(["excellent", "good", "worn", "fragile"]);
+  const DATE_PRECISIONS = new Set(["exact", "month", "year", "approx"]);
   function shaOrNull(value) {
     return typeof value === "string" && HEX64.test(value) ? value : null;
   }
@@ -23,6 +25,43 @@
   }
   function commentRoleOrNull(value) {
     return value === "owner" || value === "editor" || value === "local" ? value : null;
+  }
+  function sanitizeCollections(list) {
+    if (!Array.isArray(list) || !list.length) return [];
+    const seen = new Set();
+    const out = [];
+    for (const raw of list) {
+      if (out.length >= 10) break;
+      if (typeof raw !== "string") continue;
+      const clean = raw.trim().slice(0, 60).trim();
+      if (!clean) continue;
+      const key = clean.toLocaleLowerCase("es");
+      if (!seen.has(key)) {
+        seen.add(key);
+        out.push(clean);
+      }
+    }
+    return out;
+  }
+  function sanitizeTrimmedText(value, max) {
+    return typeof value === "string" ? value.trim().slice(0, max).trim() : "";
+  }
+  function conditionOrNull(value) {
+    return typeof value === "string" && CONDITIONS.has(value) ? value : null;
+  }
+  function datePrecisionOrExact(value) {
+    return typeof value === "string" && DATE_PRECISIONS.has(value) ? value : "exact";
+  }
+  function envelopeIdOrNull(value, recordId, recordKind) {
+    if (recordKind === "envelope" || typeof value !== "string") return null;
+    const clean = value.trim();
+    if (!clean || clean.length > 200 || (recordId && clean === recordId)) return null;
+    return clean;
+  }
+  function envelopeOrderOrNull(value, envelopeId) {
+    if (!envelopeId || value === null || value === undefined || value === "") return null;
+    const n = typeof value === "number" ? value : Number(value);
+    return Number.isSafeInteger(n) && n >= 1 && n <= 99 ? n : null;
   }
   function sanitizeComment(raw) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
@@ -55,6 +94,22 @@
     }
     return out;
   }
+  function applyOrganizationMeta(result, record) {
+    const collections = sanitizeCollections(record.collections);
+    if (collections.length) result.collections = collections;
+    const place = sanitizeTrimmedText(record.place, 120);
+    if (place) result.place = place;
+    const condition = conditionOrNull(record.condition);
+    if (condition) result.condition = condition;
+    const datePrecision = datePrecisionOrExact(record.datePrecision);
+    if (datePrecision !== "exact") result.datePrecision = datePrecision;
+    const dateApprox = sanitizeTrimmedText(record.dateApprox, 60);
+    if (dateApprox) result.dateApprox = dateApprox;
+    const envelopeId = envelopeIdOrNull(record.envelopeId, record.id, record.kind);
+    if (envelopeId) result.envelopeId = envelopeId;
+    const envelopeOrder = envelopeOrderOrNull(record.envelopeOrder, envelopeId);
+    if (envelopeOrder !== null) result.envelopeOrder = envelopeOrder;
+  }
   function copyMeta(record) {
     const result = {};
     for (const key of COPY_FIELDS) if (record[key] !== undefined) result[key] = record[key];
@@ -66,6 +121,7 @@
     if (authorUserId) result.authorUserId = authorUserId;
     const comments = sanitizeComments(record.comments);
     if (comments.length) result.comments = comments;
+    applyOrganizationMeta(result, record);
     return result;
   }
   function asPage(page, i) {
@@ -89,6 +145,7 @@
     const pages = Array.isArray(record.pages) && record.pages.length
       ? record.pages.map(asPage)
       : [asPage({id:"legacy",front:record.front,back:record.back,thumb:record.thumb},0)];
+    const envelopeId = envelopeIdOrNull(record.envelopeId, record.id, record.kind);
     return {
       ...record,
       schemaVersion:record.schemaVersion>=3?3:2,
@@ -96,6 +153,13 @@
       authorRole:authorRoleOrNull(record.authorRole),
       authorUserId:authorUserIdOrNull(record.authorUserId),
       comments:sanitizeComments(record.comments),
+      collections:sanitizeCollections(record.collections),
+      place:sanitizeTrimmedText(record.place, 120),
+      condition:conditionOrNull(record.condition),
+      datePrecision:datePrecisionOrExact(record.datePrecision),
+      dateApprox:sanitizeTrimmedText(record.dateApprox, 60),
+      envelopeId,
+      envelopeOrder:envelopeOrderOrNull(record.envelopeOrder, envelopeId),
       pages
     };
   }
@@ -163,10 +227,14 @@
   function buildDecodedRecord(item, format, pages) {
     const kinds = ["letter", "postcard", "envelope", "photo", "other"];
     const now = new Date().toISOString();
+    const isV3 = format === FORMAT;
+    const id = boundedText(item.id, 200);
+    const kind = kinds.includes(item.kind) ? item.kind : "letter";
+    const envelopeId = isV3 ? envelopeIdOrNull(item.envelopeId, id, kind) : null;
     return {
-      id: boundedText(item.id, 200),
+      id,
       schemaVersion: 3,
-      kind: kinds.includes(item.kind) ? item.kind : "letter",
+      kind,
       title: boundedText(item.title, 120),
       date: boundedText(item.date, 10),
       from: boundedText(item.from),
@@ -174,10 +242,17 @@
       note: boundedText(item.note, 4000),
       tags: Array.isArray(item.tags) ? item.tags.slice(0, 15).map(x => boundedText(x, 60)) : [],
       favorite: !!item.favorite,
-      deletedAt: format === FORMAT ? deletedAtOrNull(item.deletedAt) : null,
-      authorRole: format === FORMAT ? authorRoleOrNull(item.authorRole) : null,
-      authorUserId: format === FORMAT ? authorUserIdOrNull(item.authorUserId) : null,
-      comments: format === FORMAT ? sanitizeComments(item.comments) : [],
+      deletedAt: isV3 ? deletedAtOrNull(item.deletedAt) : null,
+      authorRole: isV3 ? authorRoleOrNull(item.authorRole) : null,
+      authorUserId: isV3 ? authorUserIdOrNull(item.authorUserId) : null,
+      comments: isV3 ? sanitizeComments(item.comments) : [],
+      collections: isV3 ? sanitizeCollections(item.collections) : [],
+      place: isV3 ? sanitizeTrimmedText(item.place, 120) : "",
+      condition: isV3 ? conditionOrNull(item.condition) : null,
+      datePrecision: isV3 ? datePrecisionOrExact(item.datePrecision) : "exact",
+      dateApprox: isV3 ? sanitizeTrimmedText(item.dateApprox, 60) : "",
+      envelopeId,
+      envelopeOrder: isV3 ? envelopeOrderOrNull(item.envelopeOrder, envelopeId) : null,
       createdAt: item.createdAt || now,
       updatedAt: now,
       pages,

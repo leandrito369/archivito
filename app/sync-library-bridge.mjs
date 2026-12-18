@@ -34,6 +34,64 @@ function resolveMemoryId(record, existingEntry) {
   return uuid(record.id) ? record.id : crypto.randomUUID();
 }
 
+const ORG_CONDITIONS = new Set(["excellent", "good", "worn", "fragile"]);
+const ORG_NON_EXACT_PRECISIONS = new Set(["month", "year", "approx"]);
+
+function sanitizeSyncCollections(raw) {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return [];
+  }
+  const seen = new Set();
+  const out = [];
+  for (const item of raw) {
+    if (out.length >= 10) {
+      break;
+    }
+    if (typeof item !== "string") {
+      continue;
+    }
+    const clean = item.trim().slice(0, 60).trim();
+    const key = clean.toLocaleLowerCase("es");
+    if (clean && !seen.has(key)) {
+      seen.add(key);
+      out.push(clean);
+    }
+  }
+  return out;
+}
+
+function extractOptionalOrganizationFields(record, kind) {
+  const out = {};
+  const collections = sanitizeSyncCollections(record.collections);
+  if (collections.length > 0) {
+    out.collections = collections;
+  }
+  const place = typeof record.place === "string" ? record.place.trim().slice(0, 120).trim() : "";
+  if (place) {
+    out.place = place;
+  }
+  if (ORG_CONDITIONS.has(record.condition)) {
+    out.condition = record.condition;
+  }
+  if (ORG_NON_EXACT_PRECISIONS.has(record.datePrecision)) {
+    out.datePrecision = record.datePrecision;
+  }
+  const dateApprox = typeof record.dateApprox === "string" ? record.dateApprox.trim().slice(0, 60).trim() : "";
+  if (dateApprox) {
+    out.dateApprox = dateApprox;
+  }
+  const rawEnvelopeId = kind !== "envelope" && typeof record.envelopeId === "string"
+    ? record.envelopeId.trim().slice(0, 200)
+    : "";
+  if (rawEnvelopeId && rawEnvelopeId !== record.id) {
+    out.envelopeId = rawEnvelopeId;
+    if (Number.isSafeInteger(record.envelopeOrder) && record.envelopeOrder >= 1 && record.envelopeOrder <= 99) {
+      out.envelopeOrder = record.envelopeOrder;
+    }
+  }
+  return out;
+}
+
 function normalizeRecordForIncremental(record) {
   const pages = Array.isArray(record.pages) && record.pages.length
     ? record.pages
@@ -47,10 +105,11 @@ function normalizeRecordForIncremental(record) {
       frontCrop: null,
       backCrop: null,
     }];
+  const kind = record.kind || "letter";
   return {
     id: record.id,
     schemaVersion: 3,
-    kind: record.kind || "letter",
+    kind,
     title: record.title || "Sin título",
     date: record.date || "",
     from: record.from || "",
@@ -63,6 +122,7 @@ function normalizeRecordForIncremental(record) {
     ...(record.authorRole === "owner" || record.authorRole === "editor" ? { authorRole: record.authorRole } : {}),
     ...(uuid(record.authorUserId) ? { authorUserId: record.authorUserId } : {}),
     ...(Array.isArray(record.comments) && record.comments.length > 0 ? { comments: record.comments } : {}),
+    ...extractOptionalOrganizationFields(record, kind),
     createdAt: record.createdAt || new Date().toISOString(),
     updatedAt: record.updatedAt || new Date().toISOString(),
     pages: pages.map((page, index) => ({

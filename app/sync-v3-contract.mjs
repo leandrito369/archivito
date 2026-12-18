@@ -14,13 +14,21 @@ const types=new Set(["image/jpeg","image/png","image/webp","image/gif"]);
 const kinds=new Set(["letter","postcard","envelope","photo","other"]);
 const authorRoles=new Set(["owner","editor"]);
 const commentRoles=new Set(["owner","editor","local"]);
+const physicalConditions=new Set(["excellent","good","worn","fragile"]);
+const datePrecisions=new Set(["exact","month","year","approx"]);
 const MAX_COMMENTS=100, MAX_COMMENT_TEXT=600;
+const MAX_COLLECTIONS=10, MAX_COLLECTION_LEN=60, MAX_PLACE_LEN=120, MAX_DATE_APPROX_LEN=60, MAX_ENVELOPE_ORDER=99;
+const OPTIONAL_META_KEYS=[
+ "purgedAt","authorRole","authorUserId","comments",
+ "collections","place","condition","datePrecision","dateApprox","envelopeId","envelopeOrder"
+];
 const COMMENT_REQUIRED=["id","authorRole","text","createdAt"];
 const COMMENT_ALLOWED=new Set([...COMMENT_REQUIRED,"authorUserId","updatedAt","deletedAt"]);
 const encoder=new TextEncoder();
 const fail=()=>{throw new Error("Recuerdo v3 no compatible con el contrato cifrado; no se modificó el original.");};
 const uuid=x=>typeof x==="string"&&UUID.test(x);
 const str=(x,n)=>typeof x==="string"&&x.length<=n;
+const nonEmptyStr=(x,n)=>str(x,n)&&x.trim().length>=1;
 const exact=(x,k)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===k.length&&k.every(a=>Object.hasOwn(x,a));
 const ctx=(c,objectId,kind)=>({archiveId:c.archiveId,objectId,kind,revision:c.revision});
 function context(c){
@@ -43,6 +51,29 @@ export function isValidAuthorRole(value){
 }
 export function isValidAuthorUserId(value){
  return uuid(value);
+}
+export function isValidCollectionsList(list){
+ if(!Array.isArray(list)||list.length<1||list.length>MAX_COLLECTIONS){return false;}
+ const seen=new Set();
+ for(const item of list){
+  if(!nonEmptyStr(item,MAX_COLLECTION_LEN)){return false;}
+  const key=item.trim().toLocaleLowerCase("es");
+  if(seen.has(key)){return false;}
+  seen.add(key);
+ }
+ return true;
+}
+export function isValidCondition(value){
+ return physicalConditions.has(value);
+}
+export function isValidDatePrecision(value){
+ return datePrecisions.has(value);
+}
+export function isValidEnvelopeId(value,record){
+ return nonEmptyStr(value,200)&&record?.kind!=="envelope"&&value!==record?.id;
+}
+export function isValidEnvelopeOrder(value,hasEnvelopeId){
+ return Boolean(hasEnvelopeId)&&Number.isSafeInteger(value)&&value>=1&&value<=MAX_ENVELOPE_ORDER;
 }
 function hasOnlyAllowedCommentKeys(comment){
  if(!comment||typeof comment!=="object"||Array.isArray(comment)){return false;}
@@ -80,6 +111,17 @@ function applyOptionalComments(base,comments){
  if(!Array.isArray(comments)){base.comments=comments;return;}
  if(comments.length>0){base.comments=comments.map(pickCommentEntry);}
 }
+function applyOptionalOrganization(base,r){
+ if(r.collections!=null){
+  if(!Array.isArray(r.collections)||r.collections.length>0){base.collections=r.collections;}
+ }
+ if(r.place!=null&&r.place!==""){base.place=r.place;}
+ if(r.condition!=null&&r.condition!==""){base.condition=r.condition;}
+ if(r.datePrecision!=null&&r.datePrecision!==""&&r.datePrecision!=="exact"){base.datePrecision=r.datePrecision;}
+ if(r.dateApprox!=null&&r.dateApprox!==""){base.dateApprox=r.dateApprox;}
+ if(r.envelopeId!=null&&r.envelopeId!==""){base.envelopeId=r.envelopeId;}
+ if(r.envelopeOrder!=null){base.envelopeOrder=r.envelopeOrder;}
+}
 export function pickRecordMetadata(r){
  const base=Object.fromEntries(fields.map(k=>[k,r?.[k]]));
  if(r!==null&&typeof r==="object"){
@@ -88,6 +130,7 @@ export function pickRecordMetadata(r){
    if(r[key]!=null){base[key]=r[key];}
   }
   applyOptionalComments(base,r.comments);
+  applyOptionalOrganization(base,r);
  }
  return validateRecordMetadata(base);
 }
@@ -95,18 +138,29 @@ function allowedMetadataKeys(m){
  const isObject=Boolean(m)&&typeof m==="object"&&!Array.isArray(m);
  const keys=isObject&&Object.hasOwn(m,"deletedAt")?[...fieldsWithDeletedAt]:[...fields];
  if(isObject){
-  for(const optionalKey of ["purgedAt","authorRole","authorUserId","comments"]){
+  for(const optionalKey of OPTIONAL_META_KEYS){
    if(Object.hasOwn(m,optionalKey)){keys.push(optionalKey);}
   }
  }
  return keys;
 }
+function hasInvalidOrganizationMetadata(m,keySet){
+ if(keySet.has("collections")&&!isValidCollectionsList(m.collections)){return true;}
+ if(keySet.has("place")&&!nonEmptyStr(m.place,MAX_PLACE_LEN)){return true;}
+ if(keySet.has("condition")&&!isValidCondition(m.condition)){return true;}
+ if(keySet.has("datePrecision")&&!isValidDatePrecision(m.datePrecision)){return true;}
+ if(keySet.has("dateApprox")&&!nonEmptyStr(m.dateApprox,MAX_DATE_APPROX_LEN)){return true;}
+ if(keySet.has("envelopeId")&&!isValidEnvelopeId(m.envelopeId,m)){return true;}
+ return keySet.has("envelopeOrder")&&!isValidEnvelopeOrder(m.envelopeOrder,keySet.has("envelopeId"));
+}
 function hasInvalidOptionalMetadata(m,allowedKeys){
- if(allowedKeys.includes("deletedAt")&&!isValidDeletedAt(m.deletedAt)){return true;}
- if(allowedKeys.includes("purgedAt")&&!isValidPurgedAt(m.purgedAt)){return true;}
- if(allowedKeys.includes("authorRole")&&!isValidAuthorRole(m.authorRole)){return true;}
- if(allowedKeys.includes("authorUserId")&&!isValidAuthorUserId(m.authorUserId)){return true;}
- return allowedKeys.includes("comments")&&!isValidCommentsList(m.comments);
+ const keySet=new Set(allowedKeys);
+ if(keySet.has("deletedAt")&&!isValidDeletedAt(m.deletedAt)){return true;}
+ if(keySet.has("purgedAt")&&!isValidPurgedAt(m.purgedAt)){return true;}
+ if(keySet.has("authorRole")&&!isValidAuthorRole(m.authorRole)){return true;}
+ if(keySet.has("authorUserId")&&!isValidAuthorUserId(m.authorUserId)){return true;}
+ if(keySet.has("comments")&&!isValidCommentsList(m.comments)){return true;}
+ return hasInvalidOrganizationMetadata(m,keySet);
 }
 export function validateRecordMetadata(m){
  const allowedKeys=allowedMetadataKeys(m);
@@ -261,5 +315,23 @@ export async function decodeV3Record(key,expected,p,{makeThumb,validateImage}={}
  const allBlobs=pages.flatMap(page=>sides.map(side=>page[side]).filter(Boolean));
  for(const blob of allBlobs)await validateImage(blob);
  for(const page of pages){page.thumb=await makeThumb(page.frontDerived||page.front);assertValidThumb(page.thumb);}
- return {...record,deletedAt:record.deletedAt??null,authorRole:record.authorRole??null,authorUserId:record.authorUserId??null,comments:record.comments??[],schemaVersion:3,pages,front:pages[0].front,back:pages[0].back,thumb:pages[0].thumb};
+ return {
+  ...record,
+  deletedAt:record.deletedAt??null,
+  authorRole:record.authorRole??null,
+  authorUserId:record.authorUserId??null,
+  comments:record.comments??[],
+  collections:record.collections??[],
+  place:record.place??"",
+  condition:record.condition??null,
+  datePrecision:record.datePrecision??"exact",
+  dateApprox:record.dateApprox??"",
+  envelopeId:record.envelopeId??null,
+  envelopeOrder:record.envelopeOrder??null,
+  schemaVersion:3,
+  pages,
+  front:pages[0].front,
+  back:pages[0].back,
+  thumb:pages[0].thumb
+ };
 }
