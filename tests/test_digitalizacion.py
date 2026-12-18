@@ -13,10 +13,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def sample_png():
-    w, h, rgb = 240, 320, (108, 143, 172)
-    pixels = b"".join(b"\0" + bytes(rgb) * w for _ in range(h))
-
+def _encode_rgb_png(w, h, pixels):
     def chunk(kind, data):
         return len(data).to_bytes(4, "big") + kind + data + zlib.crc32(kind + data).to_bytes(4, "big")
 
@@ -24,6 +21,38 @@ def sample_png():
             + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
             + chunk(b"IDAT", zlib.compress(pixels))
             + chunk(b"IEND", b""))
+
+
+def sample_png():
+    w, h, rgb = 240, 320, (108, 143, 172)
+    pixels = b"".join(b"\0" + bytes(rgb) * w for _ in range(h))
+    return _encode_rgb_png(w, h, pixels)
+
+
+def tilted_letter_png():
+    """Genera una foto sintética: carta crema inclinada sobre escritorio oscuro."""
+    w, h = 260, 340
+    quad = [(56, 52), (216, 68), (204, 294), (40, 276)]
+    desk = bytes((44, 34, 28))
+    paper = bytes((238, 229, 212))
+    ink = bytes((72, 62, 54))
+    edges = [(quad[i], quad[(i + 1) % 4]) for i in range(4)]
+
+    def inside(x, y):
+        return all((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) >= 0 for a, b in edges)
+
+    rows = []
+    for y in range(h):
+        row = bytearray([0])
+        is_ink_row = y in (120, 121, 165, 166, 210, 211)
+        for x in range(w):
+            if inside(x, y):
+                row.extend(ink if (is_ink_row and 85 <= x <= 175) else paper)
+            else:
+                row.extend(desk)
+        rows.append(bytes(row))
+    return _encode_rgb_png(w, h, b"".join(rows)), quad, (w, h)
+
 
 
 class NoLogHandler(SimpleHTTPRequestHandler):
@@ -178,6 +207,79 @@ class DigitizerSmokeTest(unittest.TestCase):
             self.assertFalse(dbs, "Un fallo sin Web Crypto no debe crear ni escribir en IndexedDB")
         finally:
             no_crypto_ctx.close()
+
+    def test_deteccion_asistida_de_bordes_y_ajuste_manual(self):
+        image, quad, (w, h) = tilted_letter_png()
+        expected = [(x / w, y / h) for x, y in quad]
+        context = self.browser.new_context()
+        try:
+            page = context.new_page()
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(self.url)
+            page.locator("#file").set_input_files({
+                "name": "carta-sobre-mesa.png", "mimeType": "image/png", "buffer": image
+            })
+            expect(page.locator("#detect-edges")).to_be_enabled(timeout=20000)
+            expect(page.locator("#process")).to_be_enabled(timeout=20000)
+            expect(page.locator("#status")).to_contain_text("Bordes detectados automáticamente", timeout=20000)
+
+            def read_handle_positions():
+                return page.evaluate("""() => [...document.querySelectorAll('.point')].map(el => ({
+                    x: parseFloat(el.style.left) / 100,
+                    y: parseFloat(el.style.top) / 100,
+                }))""")
+
+            auto_pts = read_handle_positions()
+            self.assertEqual(len(auto_pts), 4)
+            for got, (ex, ey) in zip(auto_pts, expected):
+                self.assertAlmostEqual(got["x"], ex, delta=0.06)
+                self.assertAlmostEqual(got["y"], ey, delta=0.06)
+
+            # Reiniciar a las esquinas por defecto (7 % / 93 %) y volver a detectar manualmente con el botón.
+            page.locator("#reset").click()
+            reset_pts = read_handle_positions()
+            self.assertAlmostEqual(reset_pts[0]["x"], 0.07, delta=0.005)
+            self.assertAlmostEqual(reset_pts[0]["y"], 0.07, delta=0.005)
+
+            page.locator("#detect-edges").click()
+            expect(page.locator("#status")).to_contain_text("Bordes detectados automáticamente", timeout=20000)
+            redetected = read_handle_positions()
+            for got, (ex, ey) in zip(redetected, expected):
+                self.assertAlmostEqual(got["x"], ex, delta=0.06)
+                self.assertAlmostEqual(got["y"], ey, delta=0.06)
+
+            # Ajuste fino manual corregible por teclado sobre una esquina detectada.
+            before_nudge = redetected[0]["x"]
+            page.locator(".point").first.focus()
+            page.keyboard.press("ArrowRight")
+            after_nudge = read_handle_positions()[0]["x"]
+            self.assertGreater(after_nudge, before_nudge)
+
+            # Enderezar y comprobar que el resultado contiene el papel crema y preserva el original intacto.
+            page.locator("#process").click()
+            expect(page.locator("#export")).to_be_enabled(timeout=20000)
+            sample = page.evaluate("""() => {
+                const canvas = document.querySelector('#result');
+                const ctx = canvas.getContext('2d');
+                const p = ctx.getImageData(Math.floor(canvas.width * 0.5), Math.floor(canvas.height * 0.25), 1, 1).data;
+                return { width: canvas.width, height: canvas.height, rgb: [p[0], p[1], p[2]] };
+            }""")
+            self.assertGreater(sample["width"], 80)
+            self.assertGreater(sample["height"], 100)
+            self.assertGreater(sample["rgb"][0], 200, f"Centro esperado color papel crema, obtenido {sample['rgb']}")
+            self.assertGreater(sample["rgb"][1], 195)
+            self.assertGreater(sample["rgb"][2], 180)
+
+            digest = page.evaluate("""async () => {
+                const f = document.querySelector('#file').files[0];
+                const sha = new Uint8Array(await crypto.subtle.digest('SHA-256', await f.arrayBuffer()));
+                return [...sha].map(x => x.toString(16).padStart(2, '0')).join('');
+            }""")
+            self.assertEqual(digest, hashlib.sha256(image).hexdigest())
+            self.assertEqual(errors, [])
+        finally:
+            context.close()
 
 
 if __name__ == "__main__":
