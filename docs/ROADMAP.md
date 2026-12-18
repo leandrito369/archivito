@@ -1,16 +1,17 @@
 # Hoja de ruta y plan de ejecución — Archivito
 
-**Línea base:** 2026-11-22 · **Última actualización de estado:** 2026-12-12 (`main` `a167c6e` + cierre Fase 4).  
+**Línea base:** 2026-11-22 · **Última actualización de estado:** 2026-12-18 (`main` `c42e35c` · cierre formal Cloud 1.0 `CLOUD-01..07`).  
 Los estados expresan sólo avances comprobados en este repositorio, pruebas automatizadas en CI o validaciones manuales explícitamente confirmadas.
 
-> **Actualización de estado (12/12/2026):**
-> - **En `main` y producción HTTPS:** Iteración 0 (`0.2`, PR #5–#6), Iteración 1 (`0.3A`, PR #7–#9, Issue #2 cerrado), Iteración 2 (`0.3B.1` visor Three.js, PR #11, Issue #3 cerrado), **Iteración 3 — preservación completa**: `0.4A.1` (PR #18), `0.4A.2` (PR #63, Issue #4 cerrado) y **`0.4B` completo** (`RF-19` EXIF móvil + HEIC/HEIF en PR #64; `RF-14` SHA-256 persistido en IndexedDB, `RF-29` detector de duplicados y `RF-24` papelera recuperable en PR #66), **Plan Rector `QA-01` completo al 100 %** (PR #67–#87 + acta de cierre `QA-01.6`), **Cloud Fases 1–3 completas** (PR #88–#94) y **Fase 4 activada en producción** (PR #95–#96): frontend HTTPS en Cloudflare Workers Static Assets + backend Supabase Free (`E.5.6` + Realtime RLS + Fase 4A + Edge Function con CORS exacto), validados en vivo el 12/12/2026 (Google OAuth + clave 256 bits en RAM `owner`, rechazo de 3ª cuenta en incógnito, sincronización real y PWA en Safari iPhone, y migración real `localhost → HTTPS` vía respaldo v4).
-> - **Calidad certificada en `main` (`a167c6e`, SonarCloud CI):** **`0` vulnerabilidades (`A`)**, **`0` bugs (`A`)**, **`0` hotspots**, **`40` smells gobernados (`0` `Pendiente`, `A`, `sqale_index = 188 min`)**, **cobertura global `92,1 %`** (`94,8 %` líneas / `86,0 %` ramas, `1,3 %` duplicación global), Quality Gate **`OK`**, suites funcionales Node + Playwright Chromium/Firefox + Pages + PostgreSQL 17 (`sql-lab`) aprobadas.
-> - **Próximos focos habilitados:**
->   1. **Cierre final de Issues `#13`–`#16`:** confirmar ingreso y edición bidireccional desde la **cuenta 2 (`editor`)** con la misma clave compartida *(y Chrome Android si aplica)*.
->   2. **Línea de producto `0.5A` / `0.5B`:** colecciones temáticas (`RF-22`), relación sobre → carta → hojas (`RF-21`), metadatos de procedencia (`RF-23`), transcripción por cara (`RF-27`), cámara/lote y detección asistida de bordes (`RF-25`/`RF-26`).
+> **Actualización de estado (18/12/2026):**
+> - **En `main` y producción HTTPS:** Iteración 0 (`0.2`, PR #5–#6), Iteración 1 (`0.3A`, PR #7–#9, Issue #2 cerrado), Iteración 2 (`0.3B.1` visor Three.js, PR #11, Issue #3 cerrado), **Iteración 3 — preservación completa** (`0.4A.1` PR #18, `0.4A.2` PR #63 Issue #4 cerrado, `0.4B` completo PR #64 y #66), **Plan Rector `QA-01` cerrado al 100 %** (PR #67–#87 + acta `QA-01.6`), y **Cloud 1.0 (`CLOUD-01..07`, PR #88–#105) completado y validado en producción** sobre Cloudflare Workers Static Assets (`archivito-shell-v8`) + Supabase Free (`E.5.6` MD5 `d010b597b7cc21cae66b9fa09d01e3d0` intacto, cuota 900 MB, lease 120 s, clave custodiada sólo Google [`ADR-0004`](decisiones/ADR-0004-acceso-solo-google-clave-custodiada.md), perfiles cifrados de pareja y Realtime RLS).
+> - **Validación física completa en producción:** cuenta 1 (`owner`, Safari iPhone + PC) y cuenta 2 (`editor`, Android Chrome + PC) sincronizando bidireccionalmente recuerdos, borrados definitivos (`purgedAt`), comentarios cifrados y apodos cruzados; tercera cuenta Google rechazada en incógnito; migración real `localhost → HTTPS` completada vía respaldo v4; archivos históricos cerrados (`other_archives_closed_ok = true`).
+> - **Calidad certificada en `main` (`c42e35c`, SonarCloud CI):** **`0` vulnerabilidades (`A`)**, **`0` bugs (`A`)**, **`0` hotspots**, **`12` code smells (`A`)**, **cobertura global `92,4 %`**, **`2,1 %` duplicación global**, Quality Gate **`OK`**, suites funcionales Node + Playwright Chromium/Firefox + Pages + PostgreSQL 17 (`sql-lab`) aprobadas.
+> - **Próximo foco habilitado — Línea de producto `0.5A` / `0.5B`:**
+>   1. **`0.5A`:** colecciones temáticas (`RF-22`), relación sobre → carta → hojas (`RF-21`) y metadatos ampliados de procedencia (`RF-23`, autoría ya cubierta en `CLOUD-07` PR #103).
+>   2. **`0.5B`:** transcripción manual por cara buscable (`RF-27`), captura por cámara/lote (`RF-26`) y detección asistida de bordes corregible (`RF-25`).
 >
-> El detalle completo está en [Mapa funcional y prioridades](MAPA_FUNCIONAL_Y_PRIORIDADES.md), [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMPARTIDO.md), [Activación Hosted Fase 4](CLOUD_04_FASE4_ACTIVACION_HOSTED.md), [Migración HTTPS y pausa de Supabase](CLOUD_04_MIGRACION_Y_PAUSA_SUPABASE.md), [Plan Rector QA-01](qa/PLAN_RECTOR_QA_01.md) y [Acta de cierre QA-01](qa/ACTA_CIERRE_QA_01.md).
+> El detalle completo está en [Mapa funcional y prioridades](MAPA_FUNCIONAL_Y_PRIORIDADES.md), [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMPARTIDO.md), [Activación Hosted Fase 4](CLOUD_04_FASE4_ACTIVACION_HOSTED.md), [Migración HTTPS y pausa de Supabase](CLOUD_04_MIGRACION_Y_PAUSA_SUPABASE.md), [ADR-0004](decisiones/ADR-0004-acceso-solo-google-clave-custodiada.md), [Plan Rector QA-01](qa/PLAN_RECTOR_QA_01.md) y [Acta de cierre QA-01](qa/ACTA_CIERRE_QA_01.md).
 
 ---
 
@@ -69,18 +70,20 @@ Los estados expresan sólo avances comprobados en este repositorio, pruebas auto
 
 ---
 
-## Arquitectura web compartida — Cloudflare Workers Static Assets + Supabase Free (**Fases 1–4 activadas en producción — PR #17, #19, #62, #88–#96**)
+## Arquitectura web compartida — Cloud 1.0 (**Completada y cerrada en producción — `CLOUD-01..07` · PR #17, #19, #62, #88–#105**)
 
-La arquitectura adoptada en [ADR-0003](decisiones/ADR-0003-cloudflare-supabase.md) es **Cloudflare Free (frontend HTTPS estático desde `dist/`) + Supabase Free (Google Auth, PostgreSQL, Storage privado, Realtime)**.
+La arquitectura adoptada en [ADR-0003](decisiones/ADR-0003-cloudflare-supabase.md) y [ADR-0004](decisiones/ADR-0004-acceso-solo-google-clave-custodiada.md) es **Cloudflare Free (frontend HTTPS estático desde `dist/`) + Supabase Free (Google Auth, PostgreSQL, Storage privado, Realtime)**.
 
-- **Certificado en `main` y validado en producción (12/12/2026):**
+- **Certificado en `main` (`c42e35c`) y validado bidireccionalmente en producción (18/12/2026):**
   - **Compilación estática (`dist/`):** páginas de producto, `visor-three.js`, `auth-entry.js`, `cloud-entry.js`, `migration-guide.js`, manifiesto PWA e íconos propios sin CDN ni laboratorios ([manifiesto de retiro](MANIFIESTO_RETIRO_LABORATORIOS.md)), publicados en Cloudflare Workers Static Assets con cabeceras de seguridad (`dist/_headers`).
   - **Fase 1 — Contratos y seguridad (PR #62, #88, #89):** SQL ACL gestionado `E.5.6` (`docs/sql/cloud_03_5c3b3d3_http_acl_candidate.sql`), allowlist CORS exacta, descubrimiento `heads`, papelera `deletedAt` cifrada, señal opaca Realtime RLS y ciclo de vida de clave.
-  - **Fase 2 — UI productiva de sincronización (PR #90–#92):** sesión Google OAuth (`localStorage`) + clave de 256 bits en RAM en `app/index.html`, orquestador productivo con cola durable, badges (`Sólo local`/`Pendiente`/`Sincronizando`/`Sincronizado`/`Conflicto`), diálogo seguro de resolución de conflictos con copia previa y prueba E2E multi-perfil.
+  - **Fase 2 — UI productiva de sincronización (PR #90–#92):** sesión Google OAuth (`localStorage`) + clave de 256 bits en RAM en `app/index.html`, orquestador productivo con cola durable, badges, diálogo seguro de resolución de conflictos con copia previa y prueba E2E multi-perfil.
   - **Fase 3 — `CLOUD-04` PWA y migración (PR #93–#94):** PWA instalable con Service Worker estrictamente de shell público (`RF-30`), guía explícita de migración `localhost -> HTTPS` vía backup v4 (`app/migration-guide.js`) y runbook de pausa de Supabase Free ([CLOUD_04_MIGRACION_Y_PAUSA_SUPABASE.md](CLOUD_04_MIGRACION_Y_PAUSA_SUPABASE.md)).
-  - **Fase 4 — Activación Hosted controlada (PR #95–#96):** migración aditiva [`cloud_04_production_enable_candidate.sql`](sql/cloud_04_production_enable_candidate.sql) aplicada sobre Supabase Free, Edge Function con CORS estricto desplegada, gate abierto únicamente en el archivo productivo, rechazo comprobado de 3ª cuenta Google en incógnito, sincronización real + PWA en Safari iPhone y migración real `localhost → HTTPS` completada exitosamente.
-- **Único pendiente manual para cerrar formalmente Issues `#13`–`#16`:**
-  - Confirmar ingreso, desbloqueo de clave y edición bidireccional desde la **cuenta 2 (`editor`)** *(y prueba en Chrome Android si aplica)*.
+  - **Fase 4 — Activación Hosted controlada (PR #95–#97):** migración aditiva [`cloud_04_production_enable_candidate.sql`](sql/cloud_04_production_enable_candidate.sql) aplicada sobre Supabase Free, Edge Function con CORS estricto desplegada, gate abierto únicamente en el archivo productivo, rechazo comprobado de 3ª cuenta Google en incógnito, sincronización real + PWA en Safari iPhone y migración real `localhost → HTTPS` completada.
+  - **`CLOUD-05` — Acceso sólo Google, auto-sync y lápidas cifradas (PR #98–#100):** custodia opcional de clave por RPC guardada ([`cloud_05_managed_key_custody.sql`](sql/cloud_05_managed_key_custody.sql), [ADR-0004](decisiones/ADR-0004-acceso-solo-google-clave-custodiada.md)), sincronización automática al mutar/reconectar/Realtime/polling liviano, corrección de desbordamiento móvil, propagación cifrada de borrados definitivos (`purgedAt`) y estado visual estable.
+  - **`CLOUD-06` — Resiliencia móvil, optimización de fotos y cuota 900 MB (PR #101):** recuperación automática de subidas móviles interrumpidas (`syncing` con lease vencido), optimización opcional de fotos grandes (`optimizeImageForStorage`) y migración SQL aditiva [`cloud_06_quota_900mb_and_lease.sql`](sql/cloud_06_quota_900mb_and_lease.sql) (900 MB + lease 120 s preservando `E.5.6`).
+  - **`CLOUD-07` — Perfiles cifrados de pareja, autoría y comentarios en hilo (PR #102–#105):** tabla RLS `public.archive_member_profiles` con nombrado cruzado cifrado ([`cloud_07_member_profiles.sql`](sql/cloud_07_member_profiles.sql), `app/member-profiles.mjs`), autoría cifrada por recuerdo + filtro por autor, comentarios en hilo con auto-merge sin conflicto (`app/sync-comments-merge.mjs`), aislamiento de errores por recuerdo, aceleración de digitalización y `archivito-shell-v8`.
+  - **Validación cruzada real completada (18/12/2026):** operación bidireccional verificada en vivo entre cuenta 1 (`owner`, Safari iPhone + PC) y cuenta 2 (`editor`, Android Chrome + PC), subiendo y visualizando recuerdos, comentarios y apodos en ambos sentidos; Issues `#13`–`#16` listos para cierre formal.
 
 Ver detalle de criterios en [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMPARTIDO.md).
 
@@ -88,11 +91,16 @@ Ver detalle de criterios en [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMP
 
 ## Próxima secuencia sugerida
 
-1. **Cierre formal de Issues `#13`–`#16`:** completar la verificación cruzada desde cuenta 2 (`editor`) y cerrar los issues de la línea Cloud 1.0.
-2. **Línea de producto (`0.5A` → `0.5B`):**
-   - **0.5A:** colecciones temáticas (`RF-22`), relación sobre → carta → hojas (`RF-21`) y metadatos de procedencia (`RF-23`) (`RF-30` PWA ya activa en producción).
-   - **0.5B:** transcripción manual por cara buscable (`RF-27`), captura por cámara/lote (`RF-26`) y detección asistida de bordes corregible (`RF-25`).
-3. **Disciplina continua post-`QA-01`:** mantener en todo nuevo PR el estándar certificado (`A/A/A`, `0` vulnerabilidades/bugs/hotspots, `>= 80 %` cobertura real en New Code y Overall, `0` `NOSONAR` y sin romper los hashes MD5 `E.5.6`).
+1. **Línea de producto `0.5A` (Organización avanzada):**
+   - Colecciones temáticas y vínculos entre recuerdos (`RF-22`).
+   - Relación **sobre → carta → hojas** y orden de apertura (`RF-21`).
+   - Metadatos ampliados de procedencia (`RF-23`: lugar, estado físico, fecha estimada; autoría ya integrada en `CLOUD-07` PR #103).
+2. **Línea de producto `0.5B` (Lectura y captura avanzada):**
+   - Transcripción manual editable por cara y buscable en biblioteca (`RF-27`).
+   - Captura por cámara/lote (`RF-26`) y detección asistida de bordes corregible (`RF-25`).
+3. **Evolución opcional (`0.3B.2` / `0.6` / Storage):**
+   - Pliegues 3D aproximados y ajuste fino táctil (`RF-18`), OCR manuscrito local opcional (`RF-28`), limpieza física (GC) de bloques purgados o backend Cloudflare R2 (10 GB gratis) cuando el uso real lo justifique.
+4. **Disciplina continua post-`QA-01`:** mantener en todo nuevo PR el estándar certificado (`A/A/A`, `0` vulnerabilidades/bugs/hotspots, `>= 80 %` cobertura real en New Code y Overall, `0` `NOSONAR` y sin romper los hashes MD5 `E.5.6`).
 
 ## Regla de avance
 
