@@ -1476,5 +1476,50 @@ test("0.5A: sincronización bidireccional preserva colecciones, procedencia y v�
   storeB.close();
 });
 
+test("0.5B (RF-27): transcripciones por cara sincronizan E2E con 0 imágenes re-subidas", async () => {
+  const key = await unlockRecoveryCode(await generateRecoveryCode());
+  const scope = { origin: "https://archivito.example", archiveId: crypto.randomUUID(), userId: crypto.randomUUID(), keyId: key.keyId };
+  const session = makeFakeSession(key, scope);
+  const remote = makeFakeRemoteHub(scope);
+  const letter = makeRecord(92, { kind: "letter", title: "Carta a transcribir" });
+
+  const libA = makeFakeLibrary([letter]);
+  const libB = makeFakeLibrary([]);
+  const storeA = await openSyncStateStore(scope, { idb: makeFakeIdb() });
+  const storeB = await openSyncStateStore({ ...scope, userId: crypto.randomUUID() }, { idb: makeFakeIdb() });
+  const orchA = createLibrarySyncOrchestrator({
+    store: storeA, remote, library: libA, session, validateImage: libA.validateImage, makeThumb: libA.makeThumb,
+  });
+  const orchB = createLibrarySyncOrchestrator({
+    store: storeB, remote, library: libB, session, validateImage: libB.validateImage, makeThumb: libB.makeThumb,
+  });
+
+  await orchA.syncNow();
+  await orchB.syncNow();
+  assert.equal(libB.rows.get(letter.id).pages[0].frontTranscript, "");
+
+  // Dispositivo A agrega transcripciones de frente y reverso -> rev 2 sube 0 imágenes nuevas.
+  const currentA = libA.rows.get(letter.id);
+  const nextPages = currentA.pages.map((p, idx) => idx === 0
+    ? { ...p, frontTranscript: "Querida,\nTe escribo desde el sur.", backTranscript: "PD: no olvides la foto." }
+    : p);
+  await libA.saveLocalUserEdit({ ...currentA, pages: nextPages, updatedAt: "2026-12-18T14:00:00.000Z" });
+  const readsBefore = remote.getReadAssetCalls();
+  await orchA.syncNow();
+  const entryRev2 = await storeA.getRecord(letter.id);
+  assert.equal(entryRev2.headWire.header.revision, 2);
+  assert.equal(entryRev2.headWire.uploads.length, 0);
+
+  await orchB.syncNow();
+  const syncedB = libB.rows.get(letter.id);
+  assert.equal(syncedB.pages[0].frontTranscript, "Querida,\nTe escribo desde el sur.");
+  assert.equal(syncedB.pages[0].backTranscript, "PD: no olvides la foto.");
+  assert.equal(remote.getReadAssetCalls(), readsBefore);
+
+  storeA.close();
+  storeB.close();
+});
+
+
 
 

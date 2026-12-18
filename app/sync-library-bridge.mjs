@@ -134,6 +134,8 @@ function normalizeRecordForIncremental(record) {
       backDerived: page.backDerived || null,
       frontCrop: page.frontCrop ?? null,
       backCrop: page.backCrop ?? null,
+      ...(typeof page.frontTranscript === "string" && page.frontTranscript.trim() ? { frontTranscript: page.frontTranscript } : {}),
+      ...(typeof page.backTranscript === "string" && page.backTranscript.trim() ? { backTranscript: page.backTranscript } : {}),
     })),
   };
 }

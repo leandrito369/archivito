@@ -161,7 +161,12 @@ function normalizeLocalPages(localRecord) {
 
 async function matchesRemotePage(localPage, remotePage, index) {
   const localId = localPage.id || `page-${index}`;
-  if (localId !== remotePage.id || (localPage.caption || "") !== (remotePage.caption || "")) {
+  if (
+    localId !== remotePage.id ||
+    (localPage.caption || "") !== (remotePage.caption || "") ||
+    (localPage.frontTranscript || "") !== (remotePage.frontTranscript || "") ||
+    (localPage.backTranscript || "") !== (remotePage.backTranscript || "")
+  ) {
     return false;
   }
   if (

@@ -124,6 +124,12 @@
     applyOrganizationMeta(result, record);
     return result;
   }
+  const MAX_TRANSCRIPT = 12000;
+  function sanitizeTranscript(value) {
+    if (typeof value !== "string") return "";
+    const bounded = value.slice(0, MAX_TRANSCRIPT);
+    return bounded.trim() ? bounded : "";
+  }
   function asPage(page, i) {
     return {
       id: page.id || "p-"+i,
@@ -138,7 +144,9 @@
       frontSha256: shaOrNull(page.frontSha256),
       backSha256: shaOrNull(page.backSha256),
       frontDerivedSha256: shaOrNull(page.frontDerivedSha256),
-      backDerivedSha256: shaOrNull(page.backDerivedSha256)
+      backDerivedSha256: shaOrNull(page.backDerivedSha256),
+      frontTranscript: sanitizeTranscript(page.frontTranscript),
+      backTranscript: sanitizeTranscript(page.backTranscript)
     };
   }
   function normalize(record) {
@@ -170,7 +178,7 @@
       page.frontDerived ? blobToDataURL(page.frontDerived) : null,
       page.backDerived ? blobToDataURL(page.backDerived) : null
     ]);
-    return {
+    const encoded = {
       id: page.id,
       caption: page.caption,
       front,
@@ -180,6 +188,9 @@
       frontCrop: page.frontCrop,
       backCrop: page.backCrop
     };
+    if (page.frontTranscript) encoded.frontTranscript = page.frontTranscript;
+    if (page.backTranscript) encoded.backTranscript = page.backTranscript;
+    return encoded;
   }
   async function encode(record, blobToDataURL) {
     const normalized = normalize(record);
@@ -221,6 +232,8 @@
       backSha256: null,
       frontDerivedSha256: null,
       backDerivedSha256: null,
+      frontTranscript: isV3 ? sanitizeTranscript(p.frontTranscript) : "",
+      backTranscript: isV3 ? sanitizeTranscript(p.backTranscript) : "",
       thumb
     };
   }
