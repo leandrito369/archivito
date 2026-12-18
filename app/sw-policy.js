@@ -4,7 +4,7 @@
   "use strict";
 
   const CACHE_PREFIX = "archivito-shell-";
-  const CACHE_NAME = "archivito-shell-v13";
+  const CACHE_NAME = "archivito-shell-v14";
 
   const PUBLIC_SHELL_ASSETS = Object.freeze([
     "./index.html",
@@ -21,6 +21,7 @@
     "./archive-v3.js",
     "./organization.js",
     "./envelope-reveal.js",
+    "./edge-detect.js",
     "./local-generation.js",
     "./backup-plan.js",
     "./image-mobile.js",
