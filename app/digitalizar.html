@@ -47,6 +47,8 @@
     #result{max-width:100%;max-height:650px;display:none;margin:auto;box-shadow:0 12px 35px #0008;background:#e9d7b9}
     .readme{font-size:13px;color:#af9a86;margin-top:22px;padding:16px;border:1px solid #55412e;border-radius:12px}
     .readme strong{color:#f2d5ac}
+    .batch-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#261f18;border:1px solid #67513e;border-radius:14px;padding:11px 14px;margin:10px 0}
+    .batch-summary{font-size:13px;color:#f2d5ac;font-weight:600;margin-right:auto}
     @media (max-width:780px){.work{grid-template-columns:1fr}.shell{padding:18px 0}header{align-items:flex-start}}
   </style>
 </head>
@@ -59,11 +61,13 @@
       </div>
       <a class="button" href="./">← Volver a la biblioteca</a>
     </header>
-    <p class="lede">Cargá una fotografía del papel: detectamos las <strong>cuatro esquinas</strong> de forma asistida y podés ajustarlas libremente antes de crear la versión enderezada. Todo se procesa <strong>en tu navegador</strong>, sin enviar fotos a ningún servidor.</p>
+    <p class="lede">Cargá una fotografía o un lote de hojas (desde archivos o la cámara del móvil): detectamos las <strong>cuatro esquinas</strong> de forma asistida y podés ajustarlas libremente antes de crear la versión enderezada. Todo se procesa <strong>en tu navegador</strong>, sin enviar fotos a ningún servidor.</p>
     <div class="readme" id="capture-target" hidden style="margin:14px 0" aria-live="polite"><strong>Destino seleccionado:</strong> <span id="capture-target-info"></span></div>
     <div class="toolbar">
       <label id="file-label" for="file">Fotografía original</label>
-      <input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+      <input id="file" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif">
+      <button id="camera-btn" type="button">📷 Tomar foto</button>
+      <input id="camera-file" type="file" accept="image/*" capture="environment" hidden aria-label="Tomar fotografía con la cámara">
       <span id="existing-image-hint" hidden style="color:#f0d3ab;font-size:14px">Se usa la foto original ya guardada; no se reemplazará.</span>
       <button id="detect-edges" type="button" disabled>Detectar bordes</button>
       <button id="reset" type="button" disabled>Reiniciar esquinas</button>
@@ -72,7 +76,14 @@
       <label for="rec-title">Título</label><input id="rec-title" type="text" maxlength="120" placeholder="Nueva carta" aria-label="Título del recuerdo" style="min-width:170px;border-radius:9px;padding:10px;background:#18130f;color:#f5e8d8;border:1px solid #78604b">
       <button id="save-archive" type="button" class="primary" disabled>Guardar nueva carta</button>
     </div>
-    <output class="status" id="status" aria-live="polite">Primero elegí una imagen JPEG, PNG, WebP o GIF (máx. 35 MB).</output>
+    <div class="batch-bar" id="batch-bar" hidden aria-label="Lote de hojas por digitalizar">
+      <span class="batch-summary" id="batch-summary">Lote: 0 hojas</span>
+      <button id="batch-prev" type="button">← Anterior</button>
+      <button id="batch-next" type="button">Siguiente →</button>
+      <button id="batch-auto-all" type="button" class="primary">Enderezar pendientes</button>
+      <button id="batch-remove" type="button">Quitar esta hoja</button>
+    </div>
+    <output class="status" id="status" aria-live="polite">Primero elegí una o varias imágenes JPEG, PNG, WebP o GIF (máx. 35 MB), o usá la cámara.</output>
     <div class="work">
       <section class="panel" aria-label="Fotografía original">
         <h2>1. Fotografía original</h2>
@@ -95,11 +106,12 @@
       </section>
     </div>
     <div class="readme">
-      <strong>Importante:</strong> podés guardar la fotografía original y su copia enderezada vinculadas en <strong>una carta nueva</strong> dentro de la biblioteca, o descargar el PNG. Si accedés desde el visor de una carta existente, se actualizará <strong>únicamente el derivado de la cara seleccionada</strong>. Si todavía no fotografiaste el reverso, podés agregar su foto original una sola vez. La detección asistida de bordes y la rectificación por homografía corren íntegramente en JavaScript local; siempre podés ajustar manualmente las cuatro esquinas antes de procesar.
+      <strong>Importante:</strong> podés guardar la fotografía original y su copia enderezada vinculadas en <strong>una carta nueva</strong> (de una o varias hojas en lote) dentro de la biblioteca, o descargar el PNG. Si accedés desde el visor de una carta existente, se actualizará <strong>únicamente el derivado de la cara seleccionada</strong>. Si todavía no fotografiaste el reverso, podés agregar su foto original una sola vez. La detección asistida de bordes y la rectificación por homografía corren íntegramente en JavaScript local; siempre podés ajustar manualmente las cuatro esquinas antes de procesar.
     </div>
   </main>
   <script src="./perspective.js"></script>
   <script src="./edge-detect.js"></script>
+  <script src="./batch-capture.js"></script>
   <script src="./archive-v3.js"></script>
   <script src="./local-generation.js"></script>
   <script src="./image-mobile.js"></script>
@@ -114,6 +126,7 @@
       {x: .07, y: .07}, {x: .93, y: .07}, {x: .93, y: .93}, {x: .07, y: .93}
     ];
     let points = defaults(), original = null, active = null, processedPoints = null, existingTarget = null, invalidTarget = false, savedExisting = false;
+    let batchItems = [], batchIndex = 0, batchBusy = false;
 
     function setStatus(text, error = false) {
       $("#status").textContent = text;
@@ -127,6 +140,12 @@
       $("#polygon").setAttribute("points", points.map(p => (100 * p.x) + "," + (100 * p.y)).join(" "));
       const valid = ArchivitoPerspective.valid(points);
       processedPoints=null;
+      if (batchItems.length > 1 && batchItems[batchIndex]) {
+        batchItems[batchIndex].points = points.map(p => ({x: p.x, y: p.y}));
+        batchItems[batchIndex].derived = null;
+        batchItems[batchIndex].status = "pending";
+        updateBatchBar();
+      }
       $("#save-archive").disabled = true; $("#export").disabled = true;
       $("#process").disabled = !original || !valid;
       if (!valid && original) setStatus("Las esquinas se cruzan o forman un área demasiado pequeña. Ajustalas.", true);
@@ -188,10 +207,39 @@
       processedPoints=null;points = defaults(); setPoints(); setStatus("Esquinas reiniciadas. Ubicalas en los bordes reales del papel.");
     });
 
-    async function loadPhoto(file) {
-      if (!file || invalidTarget || savedExisting) return;
-      original = null;processedPoints=null;
-      $("#save-archive").textContent = existingTarget ? "Guardar esta cara" : "Guardar nueva carta";
+    function isBatchMode() {
+      return !existingTarget && batchItems.length > 1;
+    }
+    function updateBatchBar() {
+      const bar = $("#batch-bar");
+      if (!isBatchMode()) {
+        bar.hidden = true;
+        return;
+      }
+      const summary = ArchivitoBatchCapture.summarizeDigitizerQueue(batchItems);
+      const current = batchItems[batchIndex];
+      const itemLabel = current?.status === "ready" ? "enderezada ✓" : "pendiente";
+      bar.hidden = false;
+      $("#batch-summary").textContent = `Lote: Hoja ${batchIndex + 1} de ${summary.total} (${itemLabel}) · ${summary.ready}/${summary.total} listas`;
+      $("#batch-prev").disabled = batchBusy || batchIndex <= 0;
+      $("#batch-next").disabled = batchBusy || batchIndex >= summary.total - 1;
+      $("#batch-auto-all").disabled = batchBusy || summary.pending === 0;
+      $("#batch-remove").disabled = batchBusy || summary.total <= 1;
+      $("#save-archive").textContent = `Guardar carta (${summary.total} hojas)`;
+      $("#save-archive").disabled = batchBusy || !summary.canSave;
+    }
+    async function renderBlobToResult(blob) {
+      await ArchivitoImageMobile.drawOrientedCanvas(blob, 1600, result, { willReadFrequently: false });
+      $("#empty-result").hidden = true;
+      result.style.display = "block";
+      $("#export").disabled = false;
+    }
+    async function loadPhoto(file, options = {}) {
+      if (!file || invalidTarget || savedExisting) return false;
+      original = null; processedPoints = null;
+      if (!isBatchMode()) {
+        $("#save-archive").textContent = existingTarget ? "Guardar esta cara" : "Guardar nueva carta";
+      }
       $("#rec-title").disabled = !!existingTarget;
       $("#detect-edges").disabled = $("#process").disabled = $("#reset").disabled = $("#export").disabled = $("#save-archive").disabled = true;
       result.style.display = "none"; $("#empty-result").hidden = false;
@@ -207,44 +255,189 @@
         $("#initial").hidden = true; area.hidden = false; area.classList.add("active");
         $("#detect-edges").disabled = false;
         $("#reset").disabled = false;
-        points = defaults(); setPoints();
-        const autoDetected = runAssistedEdgeDetection({silentIfNotFound: true, orientation: drawn.orientation});
-        if (!autoDetected) {
-          setStatus(
-            drawn.orientation > 1
-              ? "Fotografía cargada (orientación EXIF aplicada en vista previa; el original permanece intacto). Ajustá los cuatro puntos y pulsá «Enderezar carta»."
-              : "Fotografía cargada. Ajustá los cuatro puntos y pulsá «Enderezar carta»."
-          );
+        if (options.savedPoints && ArchivitoPerspective.valid(options.savedPoints)) {
+          points = options.savedPoints.map(p => ({x: p.x, y: p.y}));
+          buttons.forEach((btn, i) => { btn.style.left = (100 * points[i].x) + "%"; btn.style.top = (100 * points[i].y) + "%"; });
+          $("#polygon").setAttribute("points", points.map(p => (100 * p.x) + "," + (100 * p.y)).join(" "));
+          $("#process").disabled = false;
+        } else {
+          points = defaults(); setPoints();
+          const autoDetected = runAssistedEdgeDetection({silentIfNotFound: true, orientation: drawn.orientation});
+          if (!autoDetected && !options.quietStatus) {
+            setStatus(
+              drawn.orientation > 1
+                ? "Fotografía cargada (orientación EXIF aplicada en vista previa; el original permanece intacto). Ajustá los cuatro puntos y pulsá «Enderezar carta»."
+                : "Fotografía cargada. Ajustá los cuatro puntos y pulsá «Enderezar carta»."
+            );
+          }
         }
+        return true;
       } catch (error) {
         setStatus("No se pudo abrir la fotografía: " + error.message, true);
+        return false;
       }
     }
-    $("#file").addEventListener("change", async event=>{
-      const file=event.target.files?.[0];
-      if(file)await loadPhoto(file);
+    async function showBatchItem(index) {
+      if (!batchItems.length) { updateBatchBar(); return; }
+      batchIndex = Math.max(0, Math.min(batchItems.length - 1, index));
+      const item = batchItems[batchIndex];
+      const loaded = await loadPhoto(item.file, { savedPoints: item.points, quietStatus: true });
+      if (!loaded) { updateBatchBar(); return; }
+      item.original = original;
+      if (item.status === "ready" && item.derived) {
+        processedPoints = item.points ? item.points.map(p => ({x: p.x, y: p.y})) : null;
+        await renderBlobToResult(item.derived);
+        setStatus(`Hoja ${batchIndex + 1} de ${batchItems.length} lista (${item.name}). Podés revisar las demás o guardar el lote.`);
+      } else {
+        setStatus(`Hoja ${batchIndex + 1} de ${batchItems.length} (${item.name}). Ajustá esquinas si hace falta y pulsá «Enderezar carta» o «Enderezar pendientes».`);
+      }
+      updateBatchBar();
+    }
+    async function captureArtifactsFromResult(origBlob, pts) {
+      const derived = await derivedBlob(result);
+      const thumb = await thumbBlob();
+      const frontSha256 = await ArchivitoPreservation.sha256Blob(origBlob);
+      const frontDerivedSha256 = await ArchivitoPreservation.sha256Blob(derived);
+      const crop = {
+        algorithm: "homography-js-v1",
+        points: pts.map(p => ({...p})),
+        input: { width: photo.width, height: photo.height },
+        output: { width: result.width, height: result.height },
+        createdAt: new Date().toISOString(),
+      };
+      return { original: origBlob, derived, thumb, frontSha256, frontDerivedSha256, crop };
+    }
+    function rectifyCurrentToCanvas(pts) {
+      const context = photo.getContext("2d", {willReadFrequently: true});
+      const pixels = context.getImageData(0, 0, photo.width, photo.height);
+      const transformed = ArchivitoPerspective.rectify(pixels, pts, 1600);
+      result.width = transformed.width;
+      result.height = transformed.height;
+      result.getContext("2d").putImageData(
+        new ImageData(transformed.data, transformed.width, transformed.height), 0, 0
+      );
+      $("#empty-result").hidden = true;
+      result.style.display = "block";
+    }
+    async function autoRectifyBatchIndex(idx) {
+      const item = batchItems[idx];
+      if (!item || item.status === "ready") return;
+      setStatus(`Enderezando hoja ${idx + 1} de ${batchItems.length} (${item.name})…`);
+      const inspected = await ArchivitoImageMobile.inspectImageBlob(item.file);
+      await ArchivitoImageMobile.drawOrientedCanvas(inspected.blob, 2400, photo, { willReadFrequently: true });
+      const detected = globalThis.ArchivitoEdgeDetect ? ArchivitoEdgeDetect.detectFromCanvas(photo) : { ok: false };
+      const chosenPts = (detected.ok && ArchivitoPerspective.valid(detected.points))
+        ? detected.points.map(p => ({x: p.x, y: p.y}))
+        : defaults();
+      rectifyCurrentToCanvas(chosenPts);
+      const artifacts = await captureArtifactsFromResult(inspected.blob, chosenPts);
+      Object.assign(item, artifacts, { points: chosenPts, status: "ready" });
+    }
+    async function seedCurrentPhotoAsBatch() {
+      if (batchItems.length > 0 || !original) return batchItems;
+      const seeded = ArchivitoBatchCapture.appendDigitizerQueue([], [original], { sort: false });
+      const seed = seeded.items;
+      seed[0].original = original;
+      seed[0].points = points.map(p => ({x: p.x, y: p.y}));
+      if (processedPoints && result.width > 0) {
+        const artifacts = await captureArtifactsFromResult(original, processedPoints);
+        Object.assign(seed[0], artifacts, { status: "ready" });
+      }
+      return seed;
+    }
+    async function ingestDigitizerFiles(fileList, { camera = false } = {}) {
+      const files = Array.from(fileList || []).filter(Boolean);
+      if (!files.length || invalidTarget || savedExisting) return;
+      if (existingTarget) {
+        batchItems = [];
+        await loadPhoto(files[0]);
+        return;
+      }
+      if (!camera && files.length === 1 && batchItems.length === 0) {
+        await loadPhoto(files[0]);
+        updateBatchBar();
+        return;
+      }
+      const seed = await seedCurrentPhotoAsBatch();
+      const nextQueue = ArchivitoBatchCapture.appendDigitizerQueue(seed, files, { sort: !camera });
+      batchItems = nextQueue.items;
+      if (batchItems.length === 1) {
+        await loadPhoto(batchItems[0].file);
+        updateBatchBar();
+        return;
+      }
+      const targetIdx = camera ? batchItems.length - 1 : 0;
+      await showBatchItem(targetIdx);
+      if (nextQueue.skippedOverflow > 0) {
+        setStatus(`Lote de ${batchItems.length} hojas listo. Se omitieron ${nextQueue.skippedOverflow} por el máximo de 25 hojas.`);
+      }
+    }
+    $("#file").addEventListener("change", async event => {
+      await ingestDigitizerFiles(event.target.files, { camera: false });
+    });
+    $("#camera-btn").addEventListener("click", () => {
+      if (!invalidTarget && !savedExisting && !batchBusy) $("#camera-file").click();
+    });
+    $("#camera-file").addEventListener("change", async event => {
+      const inp = event.currentTarget;
+      await ingestDigitizerFiles(inp.files, { camera: true });
+      inp.value = "";
+    });
+    $("#batch-prev").addEventListener("click", () => { if (!batchBusy && batchIndex > 0) void showBatchItem(batchIndex - 1); });
+    $("#batch-next").addEventListener("click", () => { if (!batchBusy && batchIndex + 1 < batchItems.length) void showBatchItem(batchIndex + 1); });
+    $("#batch-remove").addEventListener("click", async () => {
+      if (batchBusy || batchItems.length <= 1) return;
+      batchItems.splice(batchIndex, 1);
+      if (batchItems.length === 1) {
+        const only = batchItems[0];
+        batchItems = [];
+        updateBatchBar();
+        await loadPhoto(only.file);
+        return;
+      }
+      await showBatchItem(Math.min(batchIndex, batchItems.length - 1));
+    });
+    $("#batch-auto-all").addEventListener("click", async () => {
+      if (batchBusy || !isBatchMode()) return;
+      batchBusy = true;
+      updateBatchBar();
+      const pending = batchItems.map((it, idx) => (it.status === "ready" ? -1 : idx)).filter(idx => idx >= 0);
+      try {
+        await pending.reduce((chain, idx) => chain.then(() => autoRectifyBatchIndex(idx)), Promise.resolve());
+        await showBatchItem(batchIndex);
+        const summary = ArchivitoBatchCapture.summarizeDigitizerQueue(batchItems);
+        setStatus(`Lote listo: ${summary.ready}/${summary.total} hojas enderezadas. Revisá o pulsá «Guardar carta (${summary.total} hojas)».`);
+      } catch (error) {
+        setStatus("Error al procesar el lote: " + error.message, true);
+      } finally {
+        batchBusy = false;
+        updateBatchBar();
+      }
     });
 
     $("#process").addEventListener("click", () => {
-      if (!original || !ArchivitoPerspective.valid(points)) return;
+      if (!original || !ArchivitoPerspective.valid(points) || batchBusy) return;
       const button = $("#process"); button.disabled = true;
       setStatus("Procesando en el dispositivo…");
       // Ceder un frame para que la UI muestre el estado antes del cálculo CPU.
-      requestAnimationFrame(() => setTimeout(() => {
+      requestAnimationFrame(() => setTimeout(async () => {
         try {
-          const context = photo.getContext("2d", {willReadFrequently:true});
-          const pixels = context.getImageData(0,0,photo.width,photo.height);
-          const transformed = ArchivitoPerspective.rectify(pixels, points, 1600);
-          result.width = transformed.width; result.height = transformed.height;
-          result.getContext("2d").putImageData(
-            new ImageData(transformed.data, transformed.width, transformed.height),0,0
-          );
-          $("#empty-result").hidden = true; result.style.display = "block";
-          processedPoints=points.map(p=>({...p}));$("#export").disabled = false;$("#save-archive").disabled = false;
-          setStatus("Vista previa creada (" + result.width + " × " + result.height + " px). El original permanece intacto.");
+          rectifyCurrentToCanvas(points);
+          processedPoints = points.map(p => ({...p}));
+          $("#export").disabled = false;
+          if (isBatchMode()) {
+            const artifacts = await captureArtifactsFromResult(original, processedPoints);
+            Object.assign(batchItems[batchIndex], artifacts, { points: processedPoints, status: "ready" });
+            updateBatchBar();
+            const summary = ArchivitoBatchCapture.summarizeDigitizerQueue(batchItems);
+            setStatus(`Hoja ${batchIndex + 1}/${summary.total} enderezada (${result.width} × ${result.height} px). ${summary.ready}/${summary.total} listas.`);
+          } else {
+            $("#save-archive").disabled = false;
+            setStatus("Vista previa creada (" + result.width + " × " + result.height + " px). El original permanece intacto.");
+          }
         } catch (error) {
           setStatus("No se pudo enderezar: " + error.message, true);
-        } finally {button.disabled = !ArchivitoPerspective.valid(points);}
+        } finally { button.disabled = !ArchivitoPerspective.valid(points); }
       }, 0));
     });
 
@@ -289,9 +482,31 @@
         };
       });
     }
+    async function saveBatchArchive(button) {
+      button.disabled=true;setStatus("Guardando lote de hojas y originales en este navegador…");
+      try{
+        const record=ArchivitoBatchCapture.buildMultiPageRecord({
+          id:ArchivitoLocalGeneration.secureUuid(),
+          title:$("#rec-title").value,
+          items:batchItems,
+          now:new Date().toISOString(),
+        });
+        await persistNewRecord(record);
+        setStatus(`Lote guardado en la biblioteca local (${batchItems.length} hojas con originales, derivados y SHA-256). Exportá un respaldo v4.`);
+        button.textContent="Guardada ✓";
+        $("#rec-title").disabled=true;
+        $("#batch-auto-all").disabled=true;$("#batch-remove").disabled=true;
+      }catch(error){
+        console.error(error);
+        setStatus("No se pudo guardar el lote: "+error.message,true);
+        button.disabled=false;
+      }
+    }
     $("#save-archive").addEventListener("click",async()=>{
       const button=$("#save-archive");
-      if(button.disabled||!original||!processedPoints)return;
+      if(button.disabled||batchBusy)return;
+      if(isBatchMode()){await saveBatchArchive(button);return;}
+      if(!original||!processedPoints)return;
       button.disabled=true;setStatus("Guardando carta y fotografía original en este navegador…");
       try{
         const derived=await derivedBlob(result);
@@ -311,7 +526,7 @@
           });
           savedExisting=true;
           button.textContent="Guardada ✓";
-          $("#detect-edges").disabled=true;$("#process").disabled=true;$("#reset").disabled=true;$("#file").disabled=true;
+          $("#camera-btn").disabled=true;$("#detect-edges").disabled=true;$("#process").disabled=true;$("#reset").disabled=true;$("#file").disabled=true;
           $("#rec-title").disabled=true;
           setStatus("Digitalización vinculada a la hoja y cara seleccionadas. El original sigue intacto. Volvé a la biblioteca y exportá un respaldo v4.");
           return;
@@ -353,7 +568,7 @@
         if(!query)return;
         $("#capture-target").hidden=false;
         $("#capture-target-info").textContent="Cargando hoja desde la biblioteca…";
-        $("#file").disabled=true;
+        $("#file").disabled=true;$("#file").multiple=false;$("#camera-btn").disabled=true;
         const snapshot=await ArchivitoCaptureExisting.load(query);
         existingTarget=snapshot;
         $("#rec-title").value=snapshot.title;$("#rec-title").disabled=true;
@@ -361,18 +576,18 @@
         const face=query.side==="front"?"frente":"reverso";
         $("#capture-target-info").textContent=snapshot.title+" · hoja "+(snapshot.pageIndex+1)+"/"+snapshot.totalPages+" · "+face;
         if(snapshot.original){
-          $("#file-label").hidden=true;$("#file").hidden=true;
+          $("#file-label").hidden=true;$("#file").hidden=true;$("#camera-btn").hidden=true;
           $("#existing-image-hint").hidden=false;
           await loadPhoto(snapshot.original);
         }else{
           // Sólo el reverso puede carecer de original.
           $("#file-label").textContent="Fotografía original del reverso";
-          $("#file").disabled=false;
-          setStatus("Este reverso no tiene foto. Subí una y se guardará como original junto al recorte.");
+          $("#file").disabled=false;$("#camera-btn").disabled=false;
+          setStatus("Este reverso no tiene foto. Subí una o tomala con la cámara y se guardará como original junto al recorte.");
         }
       }catch(error){
         invalidTarget=true;
-        $("#file").disabled=true;$("#detect-edges").disabled=true;$("#reset").disabled=true;
+        $("#file").disabled=true;$("#camera-btn").disabled=true;$("#detect-edges").disabled=true;$("#reset").disabled=true;
         $("#process").disabled=true;$("#save-archive").disabled=true;
         $("#capture-target").hidden=false;
         $("#capture-target-info").textContent="No se puede abrir el destino";

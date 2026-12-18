@@ -1,16 +1,16 @@
 # Hoja de ruta y plan de ejecución — Archivito
 
-**Línea base:** 2026-11-22 · **Última actualización de estado:** 2026-12-18 (`main` `3d6d79a` · cierre formal `0.5A` — organización avanzada).  
+**Línea base:** 2026-11-22 · **Última actualización de estado:** 2026-12-18 (`main` `1ab9ae3` + cierre `0.5B` — lectura y captura avanzada).  
 Los estados expresan sólo avances comprobados en este repositorio, pruebas automatizadas en CI o validaciones manuales explícitamente confirmadas.
 
 > **Actualización de estado (18/12/2026):**
-> - **En `main` y producción HTTPS:** Iteración 0 (`0.2`, PR #5–#6), Iteración 1 (`0.3A`, PR #7–#9, Issue #2 cerrado), Iteración 2 (`0.3B.1` visor Three.js, PR #11, Issue #3 cerrado), **Iteración 3 — preservación completa** (`0.4A.1` PR #18, `0.4A.2` PR #63 Issue #4 cerrado, `0.4B` completo PR #64 y #66), **Plan Rector `QA-01` cerrado al 100 %** (PR #67–#87 + acta `QA-01.6`), **Cloud 1.0 (`CLOUD-01..07`, PR #88–#106, Issues #13–#16 cerrados)** sobre Cloudflare Workers Static Assets + Supabase Free (`E.5.6` MD5 `d010b597b7cc21cae66b9fa09d01e3d0` intacto, cuota 900 MB, lease 120 s, clave custodiada sólo Google [`ADR-0004`](decisiones/ADR-0004-acceso-solo-google-clave-custodiada.md), perfiles cifrados de pareja y Realtime RLS), y **Línea `0.5A` — Organización avanzada (`RF-21`, `RF-22`, `RF-23`, PR #107–#111, `archivito-shell-v12`)** completada y validada en producción.
-> - **Entregables verificados de `0.5A`:** colecciones temáticas con vista dedicada y filtros clicables (`RF-22`), metadatos ampliados de procedencia (`RF-23`: lugar, estado físico y precisión de fecha), relación bidireccional **sobre → carta/recuerdos → hojas** con reordenamiento (`RF-21`), cifrado E2E sin cambios SQL sobre `E.5.6`, y animación universal de apertura de sobre (giro 3D 180° conservando el color real del sobre, apertura pausada de solapa SVG y carta emergiendo).
-> - **Calidad certificada en `main` (`3d6d79a`, SonarCloud CI):** **`0` vulnerabilidades (`A`)**, **`0` bugs (`A`)**, **`0` hotspots**, **`12` code smells (`A`)**, **cobertura global `92,8 %`**, **`1,9 %` duplicación global**, Quality Gate **`OK`**, suites funcionales Node + Playwright Chromium/Firefox + Pages + PostgreSQL 17 (`sql-lab`) aprobadas.
-> - **Próximo foco habilitado — Línea de producto `0.5B` (Lectura y captura avanzada):**
->   1. Transcripción manual editable por cara y buscable en biblioteca (`RF-27`).
->   2. Detección asistida automática de bordes corregible (`RF-25`).
->   3. Captura por cámara/lote móvil (`RF-26`).
+> - **En `main` y producción HTTPS:** Iteración 0 (`0.2`, PR #5–#6), Iteración 1 (`0.3A`, PR #7–#9, Issue #2 cerrado), Iteración 2 (`0.3B.1` visor Three.js, PR #11, Issue #3 cerrado), **Iteración 3 — preservación completa** (`0.4A.1` PR #18, `0.4A.2` PR #63 Issue #4 cerrado, `0.4B` completo PR #64 y #66), **Plan Rector `QA-01` cerrado al 100 %** (PR #67–#87 + acta `QA-01.6`), **Cloud 1.0 (`CLOUD-01..07`, PR #88–#106, Issues #13–#16 cerrados)** sobre Cloudflare Workers Static Assets + Supabase Free (`E.5.6` MD5 `d010b597b7cc21cae66b9fa09d01e3d0` intacto, cuota 900 MB, lease 120 s, clave custodiada sólo Google [`ADR-0004`](decisiones/ADR-0004-acceso-solo-google-clave-custodiada.md), perfiles cifrados de pareja y Realtime RLS), **Iteración 4 — `0.5A` Organización avanzada (`RF-21`, `RF-22`, `RF-23`, PR #107–#111)** y **Iteración 5 — `0.5B` Lectura y captura avanzada (`RF-25`, `RF-26`, `RF-27`, PR #112–#114, `archivito-shell-v15`)** completadas.
+> - **Entregables verificados de `0.5B`:** transcripción manual editable por cara (frente/reverso) cifrada E2E, sin re-subida de imágenes y buscable en biblioteca (`RF-27`, PR #112), motor local de detección asistida de bordes corregible sin dependencias externas (`RF-25`, `app/edge-detect.js`, PR #113), y captura por cámara trasera móvil (`capture="environment"`) + carga y digitalización en lote multi-hoja (`RF-26`, `app/batch-capture.js`, PR #114).
+> - **Calidad certificada en `main` (SonarCloud CI):** **`0` vulnerabilidades (`A`)**, **`0` bugs (`A`)**, **`0` hotspots**, **`A` mantenibilidad**, **cobertura global `> 92 %`** y cobertura New Code `> 93 %`, Quality Gate **`OK`**, suites funcionales Node + Playwright Chromium/Firefox + Pages + PostgreSQL 17 (`sql-lab`) aprobadas.
+> - **Próxima evolución opcional (post-`0.5B`):**
+>   1. Pliegues 3D aproximados y ajuste fino táctil (`0.3B.2` · `RF-18`).
+>   2. OCR manuscrito local opcional con revisión humana (`0.6` · `RF-28`, sin envío a servidores).
+>   3. Limpieza física (GC) de bloques purgados o backend Cloudflare R2 (10 GB gratis) cuando el uso real lo justifique.
 >
 > El detalle completo está en [Mapa funcional y prioridades](MAPA_FUNCIONAL_Y_PRIORIDADES.md), [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMPARTIDO.md), [Activación Hosted Fase 4](CLOUD_04_FASE4_ACTIVACION_HOSTED.md), [Migración HTTPS y pausa de Supabase](CLOUD_04_MIGRACION_Y_PAUSA_SUPABASE.md), [ADR-0004](decisiones/ADR-0004-acceso-solo-google-clave-custodiada.md), [Plan Rector QA-01](qa/PLAN_RECTOR_QA_01.md) y [Acta de cierre QA-01](qa/ACTA_CIERRE_QA_01.md).
 
@@ -99,15 +99,22 @@ Ver detalle de criterios en [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMP
 
 ---
 
+## Iteración 5 — 0.5B: lectura y captura avanzada (**Completada en `main` — PR #112–#114**)
+
+**Entregables verificados**
+- **Transcripción manual editable por cara y buscable (`RF-27`, PR #112):** campos cifrados E2E `frontTranscript` y `backTranscript` por hoja (máx. 12 000 caracteres/cara) en `archive-v3.js`, `sync-v3-contract.mjs`, `sync-incremental.mjs`, `sync-library-bridge.mjs` (sin re-subida de imágenes al transcribir) y `sync-comments-merge.mjs`; búsqueda integrada en `organization.js` (`buildSearchHaystack`), panel de lectura/edición por cara en el visor de `app/index.html` y pruebas unitarias + E2E (`tests/test_transcripts.mjs`, `tests/test_transcripts_ui.py`).
+- **Detección asistida de bordes corregible (`RF-25`, PR #113):** motor local puro `app/edge-detect.js` (`ArchivitoEdgeDetect`: mediana perimetral, mapa de distancia RGB 3×3, umbral de Otsu, componente conexa BFS, envolvente convexa y cuadrilátero de área máxima) integrado en `app/digitalizar.html` con autodetección al cargar, botón «Detectar bordes» y ajuste manual fino siempre habilitado (`tests/test_edge_detect.mjs`, `tests/test_digitalizacion.py`).
+- **Captura por cámara y carga en lote móvil (`RF-26`, PR #114):** planificador puro `app/batch-capture.js` (`ArchivitoBatchCapture`), botones `📷 Tomar foto` (`capture="environment"`) y carga en lote (`1 foto = 1 hoja` o `Pares frente + reverso`) en el editor de `app/index.html`, cola multi-hoja con «Enderezar pendientes» automático y guardado atómico v3 en `app/digitalizar.html`, caché PWA `archivito-shell-v15` y pruebas unitarias + E2E (`tests/test_batch_capture.mjs`, `tests/test_batch_capture_ui.py`).
+
+---
+
 ## Próxima secuencia sugerida
 
-1. **Línea de producto `0.5B` (Lectura y captura avanzada):**
-   - Transcripción manual editable por cara y buscable en biblioteca (`RF-27`).
-   - Detección asistida de bordes corregible (`RF-25`).
-   - Captura por cámara/lote móvil (`RF-26`).
-2. **Evolución opcional (`0.3B.2` / `0.6` / Storage):**
-   - Pliegues 3D aproximados y ajuste fino táctil (`RF-18`), OCR manuscrito local opcional (`RF-28`), limpieza física (GC) de bloques purgados o backend Cloudflare R2 (10 GB gratis) cuando el uso real lo justifique.
-3. **Disciplina continua post-`QA-01`:** mantener en todo nuevo PR el estándar certificado (`A/A/A`, `0` vulnerabilidades/bugs/hotspots, `>= 80 %` cobertura real en New Code y Overall, `0` `NOSONAR` y sin romper los hashes MD5 `E.5.6`).
+1. **Evolución opcional (`0.3B.2` / `0.6` / Storage):**
+   - Pliegues 3D aproximados y ajuste fino táctil (`RF-18`).
+   - OCR manuscrito local opcional con revisión humana, sin enviar contenido a servidores (`RF-28`).
+   - Limpieza física (GC) de bloques purgados o backend Cloudflare R2 (10 GB gratis) cuando el uso real lo justifique.
+2. **Disciplina continua post-`QA-01`:** mantener en todo nuevo PR el estándar certificado (`A/A/A`, `0` vulnerabilidades/bugs/hotspots, `>= 80 %` cobertura real en New Code y Overall, `0` `NOSONAR` y sin romper los hashes MD5 `E.5.6`).
 
 ## Regla de avance
 
