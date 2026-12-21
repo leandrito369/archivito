@@ -19,21 +19,36 @@ export function createThreeViewer(stage, {onFailure=()=>{}}={}) {
   const camera=new THREE.PerspectiveCamera(37,1,.08,100);
   const controls=new OrbitControls(camera,renderer.domElement);
   controls.enableDamping=true;
-  controls.dampingFactor=.075;
-  controls.enablePan=false;
-  controls.minDistance=1.2;
+  controls.dampingFactor=.08;
+  controls.enablePan=true;
+  controls.screenSpacePanning=true;
+  controls.panSpeed=.72;
+  controls.rotateSpeed=.78;
+  controls.zoomSpeed=.88;
+  controls.minDistance=1.1;
   controls.maxDistance=15;
+  controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
   controls.target.set(0,0,0);
-  const ambient=new THREE.AmbientLight(0xffffff,2.0);
+  const ambient=new THREE.AmbientLight(0xffffff,1.85);
   scene.add(ambient);
-  const lamp=new THREE.DirectionalLight(0xffebce,2.6);
-  lamp.position.set(-2,3,5);scene.add(lamp);
+  const lamp=new THREE.DirectionalLight(0xffebce,2.7);
+  lamp.position.set(-2.6,3.2,4.4);scene.add(lamp);
   const fill=new THREE.DirectionalLight(0xcbd8ed,1.35);
-  fill.position.set(2,-2,-4);scene.add(fill);
+  fill.position.set(2.4,-2.2,-4.2);scene.add(fill);
 
   let paper=null,textures=[],pageRevision=0,disposed=false;
-  let side="front",curvature=.28,currentDimensions={width:1.75,height:2.4};
-  let defaultDistance=4;
+  let side="front",curvature=.28,foldMode=math.DEFAULT_FOLD_MODE,foldDepth=math.DEFAULT_FOLD_DEPTH,thickness=math.THICKNESS;
+  let currentDimensions={width:1.75,height:2.4},defaultDistance=4,clampingPan=false,lastTap={time:0,x:0,y:0};
+  const paperOptions=()=>({foldMode,foldDepth,thickness});
+  function clampPan(){
+    if(clampingPan||disposed)return;
+    const c=math.clampPanTarget(controls.target,currentDimensions);
+    const dx=c.x-controls.target.x,dy=c.y-controls.target.y,dz=c.z-controls.target.z;
+    if(Math.abs(dx)<1e-6&&Math.abs(dy)<1e-6&&Math.abs(dz)<1e-6)return;
+    clampingPan=true;controls.target.set(c.x,c.y,c.z);
+    camera.position.x+=dx;camera.position.y+=dy;camera.position.z+=dz;clampingPan=false;
+  }
+  controls.addEventListener("change",clampPan);
   function resize() {
     if(disposed)return;
     const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
@@ -54,6 +69,21 @@ export function createThreeViewer(stage, {onFailure=()=>{}}={}) {
     if(paper)paper.rotation.y=side==="back"?Math.PI:0;
     controls.update();
   }
+  function toggleFocusZoom(){
+    if(disposed)return;
+    const offset=camera.position.clone().sub(controls.target);
+    const nextDist=math.nextDoubleTapDistance(offset.length(),defaultDistance,controls.minDistance);
+    if(Math.abs(nextDist-defaultDistance)<.01)controls.target.set(0,0,0);
+    offset.setLength(nextDist);camera.position.copy(controls.target).add(offset);controls.update();
+  }
+  const onDoubleClick=()=>toggleFocusZoom();
+  const onPointerUp=ev=>{
+    if(ev.pointerType!=="touch"||!ev.isPrimary)return;
+    const res=math.detectDoubleTap(lastTap,performance.now(),ev.clientX,ev.clientY);
+    lastTap=res.nextTap;if(res.triggered)toggleFocusZoom();
+  };
+  renderer.domElement.addEventListener("dblclick",onDoubleClick);
+  renderer.domElement.addEventListener("pointerup",onPointerUp);
   const observer=new ResizeObserver(()=>{resize();});
   observer.observe(stage);
   function disposePaper() {
@@ -95,15 +125,15 @@ export function createThreeViewer(stage, {onFailure=()=>{}}={}) {
     return tex;
   }
   function surface(sideName,w,h) {
-    const geo=new THREE.PlaneGeometry(w,h,32,32);
-    const data=math.surfaceGeometry(w,h,curvature,sideName,32,32);
+    const geo=new THREE.PlaneGeometry(w,h,48,48);
+    const data=math.surfaceGeometry(w,h,curvature,sideName,48,48,paperOptions());
     geo.attributes.position.array.set(data);
     geo.attributes.position.needsUpdate=true;
     geo.computeVertexNormals();
     return geo;
   }
   function edges(w,h) {
-    const data=math.edgeGeometry(w,h,curvature,32);
+    const data=math.edgeGeometry(w,h,curvature,48,paperOptions());
     const geo=new THREE.BufferGeometry();
     geo.setAttribute("position",new THREE.BufferAttribute(data.positions,3));
     geo.setIndex(new THREE.BufferAttribute(data.indices,1));
@@ -120,7 +150,7 @@ export function createThreeViewer(stage, {onFailure=()=>{}}={}) {
     back.geometry=surface("back",currentDimensions.width,currentDimensions.height);
     edge.geometry=edges(currentDimensions.width,currentDimensions.height);
   }
-  async function setPage({front,back,width=3,height=4,curve=.28}) {
+  async function setPage({front,back,width=3,height=4,curve=.28,foldMode:fm,foldDepth:fd,thickness:th}) {
     if(disposed)return;
     const revision=++pageRevision;
     const nextDims=math.dimensions(width,height);
@@ -136,13 +166,16 @@ export function createThreeViewer(stage, {onFailure=()=>{}}={}) {
       disposePaper();
       currentDimensions=nextDims;
       curvature=THREE.MathUtils.clamp(curve,0,1);
+      if(fm!==undefined)foldMode=math.normalizeFoldMode(fm);
+      if(fd!==undefined)foldDepth=math.normalizeFoldDepth(fd);
+      if(th!==undefined)thickness=math.normalizeThickness(th);
       textures=[frontTexture,backTexture];
       paper=new THREE.Group();
       const frontMaterial=new THREE.MeshStandardMaterial({
-        map:frontTexture,side:THREE.FrontSide,roughness:1,metalness:0
+        map:frontTexture,side:THREE.FrontSide,roughness:.94,metalness:0
       });
       const backMaterial=new THREE.MeshStandardMaterial({
-        map:backTexture,side:THREE.FrontSide,roughness:1,metalness:0
+        map:backTexture,side:THREE.FrontSide,roughness:.94,metalness:0
       });
       const frontMesh=new THREE.Mesh(surface("front",nextDims.width,nextDims.height),frontMaterial);
       frontMesh.name="front";paper.add(frontMesh);
@@ -170,16 +203,28 @@ export function createThreeViewer(stage, {onFailure=()=>{}}={}) {
     curvature=THREE.MathUtils.clamp(Number(value),0,1);
     rebuildGeometry();
   }
+  function setFold(nextMode,nextDepth) {
+    if(nextMode!==undefined)foldMode=math.normalizeFoldMode(nextMode);
+    if(nextDepth!==undefined)foldDepth=math.normalizeFoldDepth(nextDepth);
+    rebuildGeometry();
+  }
+  function setThickness(value) {
+    thickness=math.normalizeThickness(value);
+    rebuildGeometry();
+  }
   function zoom(scale) {
-    const distance=camera.position.length();
-    const targetDistance=THREE.MathUtils.clamp(distance*scale,controls.minDistance,controls.maxDistance);
-    camera.position.multiplyScalar(targetDistance/Math.max(.01,distance));
+    const offset=camera.position.clone().sub(controls.target);
+    const targetDistance=THREE.MathUtils.clamp(offset.length()*scale,controls.minDistance,controls.maxDistance);
+    offset.setLength(targetDistance);camera.position.copy(controls.target).add(offset);
     controls.update();
   }
   function dispose() {
     if(disposed)return;
     disposed=true;++pageRevision;
     renderer.setAnimationLoop(null);
+    controls.removeEventListener("change",clampPan);
+    renderer.domElement.removeEventListener("dblclick",onDoubleClick);
+    renderer.domElement.removeEventListener("pointerup",onPointerUp);
     observer.disconnect();controls.dispose();
     disposePaper();renderer.dispose();
     renderer.domElement.remove();
@@ -190,5 +235,5 @@ export function createThreeViewer(stage, {onFailure=()=>{}}={}) {
   resize();reset();
   renderer.setAnimationLoop(()=>{if(disposed){return;}
     controls.update();renderer.render(scene,camera);});
-  return {setPage,showSide,setCurvature,zoom,reset,dispose};
+  return {setPage,showSide,setCurvature,setFold,setThickness,toggleFocusZoom,zoom,reset,dispose};
 }

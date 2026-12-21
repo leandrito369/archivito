@@ -122,17 +122,22 @@ test("QA-01.2D (S9383): visor-3d-data maneja refresh() y #toggle-2d sin rechazos
 
   const makeEl = id => {
     const classes = new Set();
+    const listeners = new Map();
+    const defaults = { "fold-mode": "none", "fold-depth": "55", thickness: "25" };
     return {
       id,
       textContent: "",
       href: "",
       src: "",
-      value: "28",
+      value: defaults[id] ?? "28",
       disabled: false,
       hidden: false,
       style: {},
       onclick: null,
       oninput: null,
+      onchange: null,
+      addEventListener(ev, fn) { listeners.set(ev, fn); },
+      dispatch(ev, payload) { listeners.get(ev)?.(payload); },
       classList: {
         toggle(name, force) {
           if (force) classes.add(name);
@@ -148,13 +153,16 @@ test("QA-01.2D (S9383): visor-3d-data maneja refresh() y #toggle-2d sin rechazos
 
   const ids = [
     "status", "return-link", "page-position", "prev", "next", "front", "back",
-    "sources", "toggle-2d", "reset", "zoom-in", "zoom-out", "curve",
+    "sources", "toggle-2d", "reset", "zoom-in", "zoom-out", "curve", "curve-value",
+    "fold-mode", "fold-depth", "fold-depth-value", "thickness", "thickness-value",
     "webgl-stage", "flat-view", "hint", "flat-image", "noimage", "title", "detail"
   ];
   const elements = new Map(ids.map(id => [`#${id}`, makeEl(id)]));
   const docListeners = new Map();
   const winListeners = new Map();
   const revoked = [];
+  const paperMath = require("../app/paper-math.js");
+  prev.ArchivitoPaperMath = globalThis.ArchivitoPaperMath;
 
   const frontBlob = new Blob([new Uint8Array([1, 2, 3])], { type: "image/png" });
   const frontDerivedBlob = new Blob([new Uint8Array([7, 8, 9])], { type: "image/png" });
@@ -214,6 +222,7 @@ test("QA-01.2D (S9383): visor-3d-data maneja refresh() y #toggle-2d sin rechazos
     globalThis.indexedDB = fakeIndexedDB;
     globalThis.ArchivitoArchiveV3 = archiveV3;
     globalThis.ArchivitoImageMobile = { orientedSize: async () => ({ width: 3, height: 4, orientation: 1 }) };
+    globalThis.ArchivitoPaperMath = paperMath;
     URL.createObjectURL = () => "blob:mock-url";
     URL.revokeObjectURL = u => revoked.push(u);
 
@@ -223,8 +232,17 @@ test("QA-01.2D (S9383): visor-3d-data maneja refresh() y #toggle-2d sin rechazos
 
     assert.equal(elements.get("#title").textContent, "Carta 3D unitaria");
     assert.equal(elements.get("#page-position").textContent, "Hoja 1 / 2");
+    assert.equal(elements.get("#fold-mode").disabled, true);
+    assert.equal(elements.get("#thickness").disabled, true);
 
-    // Navegación (ejercita refresh() en modo 2D) y conmutación #toggle-2d (ejercita void enable3D()).
+    // Navegación (ejercita refresh() en modo 2D) y swipe táctil horizontal.
+    elements.get("#flat-view").dispatch("touchstart", { touches: [{ clientX: 200, clientY: 100 }] });
+    elements.get("#flat-view").dispatch("touchend", { changedTouches: [{ clientX: 90, clientY: 105 }] });
+    assert.equal(elements.get("#page-position").textContent, "Hoja 2 / 2");
+    elements.get("#flat-view").dispatch("touchstart", { touches: [{ clientX: 90, clientY: 100 }] });
+    elements.get("#flat-view").dispatch("touchend", { changedTouches: [{ clientX: 210, clientY: 102 }] });
+    assert.equal(elements.get("#page-position").textContent, "Hoja 1 / 2");
+
     elements.get("#next").onclick();
     assert.equal(elements.get("#page-position").textContent, "Hoja 2 / 2");
     elements.get("#prev").onclick();
@@ -241,16 +259,23 @@ test("QA-01.2D (S9383): visor-3d-data maneja refresh() y #toggle-2d sin rechazos
     assert.equal(elements.get("#page-position").textContent, "Hoja 2 / 2");
     docListeners.get("keydown")({ key: "ArrowLeft", target: { tagName: "DIV" } });
     assert.equal(elements.get("#page-position").textContent, "Hoja 1 / 2");
+    docListeners.get("keydown")({ key: "f", target: { tagName: "DIV" } });
+    assert.equal(elements.get("#back").classList.has("active"), true);
+    docListeners.get("keydown")({ key: "F", target: { tagName: "DIV" } });
+    assert.equal(elements.get("#front").classList.has("active"), true);
     winListeners.get("pagehide")();
     assert.ok(revoked.length > 0);
     assert.equal(unhandled, null);
 
-    // Segundo escenario: modo 3D activo (cubre todas las ramas de refresh() y #toggle-2d sin atribuir cobertura sintética a visor-three.js).
+    // Segundo escenario: modo 3D activo (cubre pliegues, grosor, atajos y #toggle-2d).
     const mockViewerSource = `export function createThreeViewer() {
       return {
         setPage: async () => {},
         showSide() {},
         setCurvature() {},
+        setFold() {},
+        setThickness() {},
+        toggleFocusZoom() {},
         zoom() {},
         reset() {},
         dispose() {}
@@ -271,6 +296,19 @@ test("QA-01.2D (S9383): visor-3d-data maneja refresh() y #toggle-2d sin rechazos
       require(resolved);
       await new Promise(r => setTimeout(r, 30));
       assert.match(elements.get("#status").textContent, /Three\.js local activo/);
+      assert.equal(elements.get("#fold-mode").disabled, false);
+      assert.equal(elements.get("#fold-depth").disabled, true);
+
+      // Cambiar pliegue aproximado habilita #fold-depth y actualiza lecturas.
+      elements.get("#fold-mode").value = "trifold-h";
+      elements.get("#fold-mode").onchange();
+      assert.equal(elements.get("#fold-depth").disabled, false);
+      elements.get("#fold-depth").value = "75";
+      elements.get("#fold-depth").oninput();
+      assert.equal(elements.get("#fold-depth-value").textContent, "75 %");
+      elements.get("#thickness").value = "60";
+      elements.get("#thickness").oninput();
+      assert.equal(elements.get("#thickness-value").textContent, "Cartulina");
 
       // Con visor 3D activo (flat=false): refresh() ejecuta update() y void redraw().
       elements.get("#next").onclick();
@@ -287,11 +325,17 @@ test("QA-01.2D (S9383): visor-3d-data maneja refresh() y #toggle-2d sin rechazos
       elements.get("#zoom-in").onclick();
       elements.get("#zoom-out").onclick();
       elements.get("#reset").onclick();
+      elements.get("#curve").value = "50";
       elements.get("#curve").oninput({ target: { value: "50" } });
+      assert.equal(elements.get("#curve-value").textContent, "50 %");
+      docListeners.get("keydown")({ key: "+", target: { tagName: "DIV" } });
+      docListeners.get("keydown")({ key: "-", target: { tagName: "DIV" } });
+      docListeners.get("keydown")({ key: "0", target: { tagName: "DIV" } });
       winListeners.get("pagehide")();
       assert.equal(unhandled, null);
     } finally {
       hook.deregister();
+      globalThis.ArchivitoPaperMath = prev.ArchivitoPaperMath;
     }
   } finally {
     process.off("unhandledRejection", onUnhandled);
