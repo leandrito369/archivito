@@ -1,16 +1,15 @@
 # Hoja de ruta y plan de ejecución — Archivito
 
-**Línea base:** 2026-11-22 · **Última actualización de estado:** 2026-12-18 (`main` `1ab9ae3` + cierre `0.5B` — lectura y captura avanzada).  
+**Línea base:** 2026-11-22 · **Última actualización de estado:** 2026-12-21 (`main` `fedb9cb` + cierre `0.3B.2` — pliegues 3D aproximados y ajuste fino táctil).  
 Los estados expresan sólo avances comprobados en este repositorio, pruebas automatizadas en CI o validaciones manuales explícitamente confirmadas.
 
-> **Actualización de estado (18/12/2026):**
-> - **En `main` y producción HTTPS:** Iteración 0 (`0.2`, PR #5–#6), Iteración 1 (`0.3A`, PR #7–#9, Issue #2 cerrado), Iteración 2 (`0.3B.1` visor Three.js, PR #11, Issue #3 cerrado), **Iteración 3 — preservación completa** (`0.4A.1` PR #18, `0.4A.2` PR #63 Issue #4 cerrado, `0.4B` completo PR #64 y #66), **Plan Rector `QA-01` cerrado al 100 %** (PR #67–#87 + acta `QA-01.6`), **Cloud 1.0 (`CLOUD-01..07`, PR #88–#106, Issues #13–#16 cerrados)** sobre Cloudflare Workers Static Assets + Supabase Free (`E.5.6` MD5 `d010b597b7cc21cae66b9fa09d01e3d0` intacto, cuota 900 MB, lease 120 s, clave custodiada sólo Google [`ADR-0004`](decisiones/ADR-0004-acceso-solo-google-clave-custodiada.md), perfiles cifrados de pareja y Realtime RLS), **Iteración 4 — `0.5A` Organización avanzada (`RF-21`, `RF-22`, `RF-23`, PR #107–#111)** y **Iteración 5 — `0.5B` Lectura y captura avanzada (`RF-25`, `RF-26`, `RF-27`, PR #112–#114, `archivito-shell-v15`)** completadas.
-> - **Entregables verificados de `0.5B`:** transcripción manual editable por cara (frente/reverso) cifrada E2E, sin re-subida de imágenes y buscable en biblioteca (`RF-27`, PR #112), motor local de detección asistida de bordes corregible sin dependencias externas (`RF-25`, `app/edge-detect.js`, PR #113), y captura por cámara trasera móvil (`capture="environment"`) + carga y digitalización en lote multi-hoja (`RF-26`, `app/batch-capture.js`, PR #114).
-> - **Calidad certificada en `main` (SonarCloud CI):** **`0` vulnerabilidades (`A`)**, **`0` bugs (`A`)**, **`0` hotspots**, **`A` mantenibilidad**, **cobertura global `> 92 %`** y cobertura New Code `> 93 %`, Quality Gate **`OK`**, suites funcionales Node + Playwright Chromium/Firefox + Pages + PostgreSQL 17 (`sql-lab`) aprobadas.
-> - **Próxima evolución opcional (post-`0.5B`):**
->   1. Pliegues 3D aproximados y ajuste fino táctil (`0.3B.2` · `RF-18`).
->   2. OCR manuscrito local opcional con revisión humana (`0.6` · `RF-28`, sin envío a servidores).
->   3. Limpieza física (GC) de bloques purgados o backend Cloudflare R2 (10 GB gratis) cuando el uso real lo justifique.
+> **Actualización de estado (21/12/2026):**
+> - **En `main` y producción HTTPS:** Iteración 0 (`0.2`, PR #5–#6), Iteración 1 (`0.3A`, PR #7–#9, Issue #2 cerrado), **Iteración 2 — visor físico WebGL completo** (`0.3B.1` PR #11/#19/#62 + `0.3B.2` `RF-18` PR #115, Issue #3 cerrado), **Iteración 3 — preservación completa** (`0.4A.1` PR #18, `0.4A.2` PR #63 Issue #4 cerrado, `0.4B` completo PR #64 y #66), **Plan Rector `QA-01` cerrado al 100 %** (PR #67–#87 + acta `QA-01.6`), **Cloud 1.0 (`CLOUD-01..07`, PR #88–#106, Issues #13–#16 cerrados)** sobre Cloudflare Workers Static Assets + Supabase Free (`E.5.6` MD5 `d010b597b7cc21cae66b9fa09d01e3d0` intacto, cuota 900 MB, lease 120 s, clave custodiada sólo Google [`ADR-0004`](decisiones/ADR-0004-acceso-solo-google-clave-custodiada.md), perfiles cifrados de pareja y Realtime RLS), **Iteración 4 — `0.5A` Organización avanzada (`RF-21`, `RF-22`, `RF-23`, PR #107–#111)** e **Iteración 5 — `0.5B` Lectura y captura avanzada (`RF-25`, `RF-26`, `RF-27`, PR #112–#114)** completadas (`archivito-shell-v16`).
+> - **Entregables verificados de `0.3B.2` (`RF-18`):** 5 perfiles de pliegue 3D aproximado (`none`, `half-h`, `trifold-h`, `half-v`, `quarter`) sobre malla `48×48` con intensidad regulable, grosor variable (`Fino`/`Normal`/`Cartulina`) con cantos sellados, desplazamiento (*pan*) acotado a 2 dedos, doble toque/doble clic de zoom de lectura, swipe horizontal en modo 2D y controles táctiles ≥ 44 px.
+> - **Calidad certificada en `main` (SonarCloud CI):** **`0` vulnerabilidades (`A`)**, **`0` bugs (`A`)**, **`0` hotspots**, **`A` mantenibilidad**, **cobertura global `92,9 %`** y duplicación global `1,7 %`, Quality Gate **`OK`**, suites funcionales Node + Playwright Chromium/Firefox + Pages + PostgreSQL 17 (`sql-lab`) aprobadas.
+> - **Próxima evolución opcional:**
+>   1. OCR manuscrito local opcional con revisión humana (`0.6` · `RF-28`, sin envío a servidores).
+>   2. Limpieza física (GC) de bloques purgados o backend Cloudflare R2 (10 GB gratis) cuando el uso real lo justifique.
 >
 > El detalle completo está en [Mapa funcional y prioridades](MAPA_FUNCIONAL_Y_PRIORIDADES.md), [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMPARTIDO.md), [Activación Hosted Fase 4](CLOUD_04_FASE4_ACTIVACION_HOSTED.md), [Migración HTTPS y pausa de Supabase](CLOUD_04_MIGRACION_Y_PAUSA_SUPABASE.md), [ADR-0004](decisiones/ADR-0004-acceso-solo-google-clave-custodiada.md), [Plan Rector QA-01](qa/PLAN_RECTOR_QA_01.md) y [Acta de cierre QA-01](qa/ACTA_CIERRE_QA_01.md).
 
@@ -37,14 +36,11 @@ Los estados expresan sólo avances comprobados en este repositorio, pruebas auto
 
 ---
 
-## Iteración 2 — 0.3B: visor físico WebGL (**0.3B.1 completada en `main` — PR #11, #19, #62 · Issue #3 cerrado**)
+## Iteración 2 — 0.3B: visor físico WebGL (**Completada en `main` — `0.3B.1` y `0.3B.2` · PR #11, #19, #62, #115 · Issue #3 cerrado**)
 
 **Entregables verificados**
-- Visor Three.js local (`app/visor-3d.html`, `app/visor-three.js`, `app/paper-math.js`, `app/visor-3d-data.js`) con frente, dorso, grosor, curvatura regulable, órbita, zoom y cambio de página.
-- Fallback 2D permanente ante ausencia o pérdida de WebGL.
-- Empaquetado autónomo de Three.js en `dist/app/visor-three.js` sin publicar `node_modules` (`scripts/build-pages.mjs`, `tests/test_pages_build.mjs`).
-
-**Pendiente opcional (`0.3B.2`):** pliegues aproximados adicionales y ajuste fino táctil (`RF-18`).
+- **0.3B.1 (PR #11, #19, #62):** visor Three.js local (`app/visor-3d.html`, `app/visor-three.js`, `app/paper-math.js`, `app/visor-3d-data.js`) con frente, dorso, grosor, curvatura regulable, órbita, zoom y cambio de página, fallback 2D permanente y empaquetado autónomo de Three.js en `dist/app/visor-three.js` sin publicar `node_modules`.
+- **0.3B.2 (`RF-18`, PR #115):** 5 perfiles de pliegue 3D aproximado (`none`, `half-h`, `trifold-h`, `half-v`, `quarter`) sobre malla `48×48` con intensidad regulable, grosor variable (`Fino`/`Normal`/`Cartulina`) con cantos sellados, ajuste fino táctil (2 dedos zoom + pan acotado, doble toque de lectura, swipe horizontal en 2D y controles ≥ 44 px) y caché `archivito-shell-v16`.
 
 ---
 
@@ -110,8 +106,7 @@ Ver detalle de criterios en [Plan de acceso web compartido](PLAN_ACCESO_WEB_COMP
 
 ## Próxima secuencia sugerida
 
-1. **Evolución opcional (`0.3B.2` / `0.6` / Storage):**
-   - Pliegues 3D aproximados y ajuste fino táctil (`RF-18`).
+1. **Evolución opcional (`0.6` / Storage):**
    - OCR manuscrito local opcional con revisión humana, sin enviar contenido a servidores (`RF-28`).
    - Limpieza física (GC) de bloques purgados o backend Cloudflare R2 (10 GB gratis) cuando el uso real lo justifique.
 2. **Disciplina continua post-`QA-01`:** mantener en todo nuevo PR el estándar certificado (`A/A/A`, `0` vulnerabilidades/bugs/hotspots, `>= 80 %` cobertura real en New Code y Overall, `0` `NOSONAR` y sin romper los hashes MD5 `E.5.6`).

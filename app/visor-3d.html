@@ -11,15 +11,17 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-  <title>Archivito · Visor físico 0.3B.1</title>
+  <title>Archivito · Visor físico 0.3B.2</title>
   <style>
     :root{color-scheme:dark;--text:#f6eddb;--muted:#bfad96;--gold:#e4c294;--line:#5c4937;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
     *{box-sizing:border-box}
     body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 20% 0%,#37291f,#13100e 55%);color:var(--text)}
-    button{font:inherit;cursor:pointer;background:#352c24;border:1px solid #705943;color:var(--text);padding:10px 13px;border-radius:10px}
-    button:disabled{opacity:.4;cursor:not-allowed}
-    button:hover:not(:disabled){background:#47382b;border-color:#b39067}
-    button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #f4cd96;outline-offset:3px}
+    button,select{font:inherit;background:#352c24;border:1px solid #705943;color:var(--text);padding:10px 13px;border-radius:10px}
+    button{cursor:pointer}
+    select{width:100%;font-size:13px}
+    button:disabled,select:disabled,input:disabled{opacity:.4;cursor:not-allowed}
+    button:hover:not(:disabled),select:hover:not(:disabled){background:#47382b;border-color:#b39067}
+    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f4cd96;outline-offset:3px}
     a{color:#eac79a}
     .shell{width:min(1380px,97vw);margin:0 auto;padding:23px 0 32px}
     .heading{display:flex;justify-content:space-between;gap:20px;align-items:center;margin-bottom:15px;flex-wrap:wrap}
@@ -27,33 +29,36 @@
     h1{font:normal clamp(26px,3vw,38px)/1.2 Georgia,serif;margin:8px 0 5px}
     p{margin:6px 0;color:var(--muted);font-size:13px;line-height:1.6}
     .link{display:inline-block;border:1px solid var(--line);border-radius:12px;padding:10px 14px;text-decoration:none}
-    .workspace{display:grid;grid-template-columns:minmax(0,1fr) 275px;min-height:550px;border:1px solid var(--line);border-radius:19px;overflow:hidden;background:#241e19}
+    .workspace{display:grid;grid-template-columns:minmax(0,1fr) 295px;min-height:570px;border:1px solid var(--line);border-radius:19px;overflow:hidden;background:#241e19}
     .stage{position:relative;min-height:500px;background:radial-gradient(ellipse at 45% 40%,#46362b,#19140f 78%);overflow:hidden}
     #webgl-stage{position:absolute;inset:0;width:100%;height:100%}
     .webgl-canvas{display:block;width:100%;height:100%;touch-action:none}
-    .flat{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:28px}
+    .flat{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:28px;touch-action:pan-y}
     .flat img{object-fit:contain;max-width:min(85%,640px);max-height:90%;image-orientation:from-image;background:#e9dac1;box-shadow:15px 21px 30px #0009}
     .noimage{display:none;padding:24px;background:#eddbbc;color:#513b28;text-align:center;border-radius:3px}
-    .hint{position:absolute;bottom:15px;left:10px;right:10px;font-size:11px;letter-spacing:.08em;text-align:center;color:#d9bda4;pointer-events:none}
-    .controls{background:#241e19;border-left:1px solid var(--line);padding:20px;display:flex;flex-direction:column;gap:22px}
+    .hint{position:absolute;bottom:14px;left:10px;right:10px;font-size:11px;letter-spacing:.06em;text-align:center;color:#d9bda4;pointer-events:none;text-shadow:0 1px 4px #000a}
+    .controls{background:#241e19;border-left:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:18px}
     .group{display:grid;gap:8px}
     .group label,.group .label{text-transform:uppercase;letter-spacing:.12em;font-size:10px;color:#bc9a77;font-weight:700}
+    .range-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+    .range-value{font-size:11px;color:var(--gold);font-variant-numeric:tabular-nums}
     .buttonrow{display:flex;gap:7px;flex-wrap:wrap}
     .buttonrow button{flex:1;white-space:nowrap;font-size:12px;padding:9px}
     button.active{background:#a3825f;color:#18120c;border-color:#e9c799;font-weight:700}
-    input[type=range]{width:100%;accent-color:#e6bd85}
+    input[type=range]{width:100%;accent-color:#e6bd85;min-height:28px}
     #status{display:block;padding:11px 13px;border:1px solid #745b41;background:#2d241d;border-radius:10px;margin:12px 0;font-size:12px;color:#dfc4a5}
     #status.error{border-color:#ad7466;color:#ffb4ac}
     .pages{display:flex;justify-content:center;align-items:center;gap:18px;flex-wrap:wrap;padding:14px}
     .pages button{font-size:12px}
     #page-position{font-size:13px;min-width:80px;text-align:center}
-    .notice{border-top:1px solid #514334;padding-top:13px;font-size:12px;color:#aa9a87}
+    .notice{border-top:1px solid #514334;padding-top:12px;font-size:12px;color:#aa9a87}
     [hidden]{display:none!important}
     @media(max-width:780px){
       .workspace{grid-template-columns:1fr}
-      .stage{min-height:440px}
-      .controls{border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px}
+      .stage{min-height:430px}
+      .controls{border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:14px}
       .controls .notice{grid-column:1/-1}
+      .controls button,.controls select,.pages button{min-height:44px}
       .heading{align-items:flex-start}
     }
     @media(max-width:440px){.controls{grid-template-columns:1fr}.stage{min-height:360px}.flat{padding:14px}}
@@ -69,9 +74,9 @@
   <main class="shell">
     <header class="heading">
       <div>
-        <div class="eyebrow">Archivito · Laboratorio 0.3B.1</div>
+        <div class="eyebrow">Archivito · Visor físico 0.3B.2</div>
         <h1 id="title">Visor físico de cartas</h1>
-        <p id="detail">Papel curvado con frente y reverso independientes, sin alterar las fotografías originales.</p>
+        <p id="detail">Papel con frente, reverso, pliegues aproximados y grosor regulable, sin alterar las fotografías originales.</p>
       </div>
       <a class="link" href="./index.html" id="return-link">← Volver a la biblioteca</a>
     </header>
@@ -83,7 +88,7 @@
           <img id="flat-image" alt="Fotografía seleccionada del recuerdo" hidden>
           <div class="noimage" id="noimage">Esta cara todavía no tiene fotografía.</div>
         </div>
-        <div class="hint" id="hint">Arrastrá para girar · rueda para acercar · frente/reverso desde los botones</div>
+        <div class="hint" id="hint">1 dedo gira · 2 dedos acercan y desplazan · doble toque hace zoom de lectura</div>
       </section>
       <aside class="controls" aria-label="Controles de visualización">
         <section class="group">
@@ -92,19 +97,34 @@
           <button id="sources">Ver fotos originales</button>
         </section>
         <section class="group">
-          <div class="label">Movimiento</div>
+          <div class="label">Forma aproximada del papel</div>
+          <div class="range-head"><label for="curve">Curvatura</label><span class="range-value" id="curve-value">28 %</span></div>
+          <input id="curve" type="range" min="0" max="100" value="28" aria-label="Curvatura del papel">
+          <label for="fold-mode">Pliegue aproximado</label>
+          <select id="fold-mode" aria-label="Tipo de pliegue aproximado">
+            <option value="none">Sin pliegue</option>
+            <option value="half-h">Doblada en 2 (horizontal)</option>
+            <option value="trifold-h">Tríptico de sobre (en 3)</option>
+            <option value="half-v">Pliegue vertical (folleto)</option>
+            <option value="quarter">En cuartos (cruz)</option>
+          </select>
+          <div class="range-head"><label for="fold-depth">Intensidad del pliegue</label><span class="range-value" id="fold-depth-value">55 %</span></div>
+          <input id="fold-depth" type="range" min="0" max="100" value="55" aria-label="Intensidad del pliegue aproximado">
+          <div class="range-head"><label for="thickness">Grosor del papel</label><span class="range-value" id="thickness-value">Normal</span></div>
+          <input id="thickness" type="range" min="8" max="75" value="25" aria-label="Grosor del papel">
+        </section>
+        <section class="group">
+          <div class="label">Movimiento y tacto</div>
           <div class="buttonrow"><button id="zoom-in">Zoom +</button><button id="zoom-out">Zoom −</button></div>
           <div class="buttonrow"><button id="reset">Reiniciar cámara</button></div>
-          <label for="curve">Curvatura aproximada</label>
-          <input id="curve" type="range" min="0" max="100" value="28" aria-label="Curvatura del papel">
         </section>
         <section class="group">
           <div class="label">Accesibilidad</div>
-          <button id="toggle-2d">Probar modo 3D</button>
-          <p>La vista 2D permite seguir leyendo si WebGL no funciona o Three.js aún no está instalado.</p>
+          <button id="toggle-2d">Activar visor 3D</button>
+          <p>La vista 2D siempre está disponible si WebGL no funciona. Atajos: F gira, +/− zoom, 0 reinicia, ←/→ cambia hoja.</p>
         </section>
         <section class="notice">
-          <strong>Privacidad:</strong> las texturas proceden de tu IndexedDB. El renderizador no envía las fotografías a servidores. Instalá Three.js una vez con <code>npm install</code>.
+          <strong>Privacidad y alcance:</strong> las texturas proceden de tu IndexedDB local y no se envían a servidores. Los pliegues y el grosor son una aproximación interactiva, no un escaneo 3D ni fotogrametría de dobleces reales.
         </section>
       </aside>
     </div>
